@@ -1,0 +1,1935 @@
+---
+// =============================================================================
+// CRIPTOGRAFÍA CON MATRICES (CIFRADO DE HILL) — 2.º BACHILLERATO
+// =============================================================================
+---
+
+<div class="hill-lab" data-hill-lab>
+  <!-- BARRA DE AULA SUPERIOR -->
+  <div class="hill-classroom-bar">
+    <div class="hill-bar-title">
+      <span class="hill-badge">2.º BACH · ÁLGEBRA MATRICIAL</span>
+      <h2>Criptografía con Matrices (Cifrado de Hill)</h2>
+    </div>
+
+    <div class="hill-bar-actions">
+      <button
+        type="button"
+        class="hill-ctrl-btn"
+        data-hill-projector
+        aria-pressed="false"
+        title="Aumentar el tamaño de matrices y textos para proyectar en clase"
+      >
+        <span>🖥️ Modo Pizarra</span>
+      </button>
+      <button
+        type="button"
+        class="hill-ctrl-btn"
+        data-hill-copy-prompt
+        title="Copiar clave y mensaje cifrado para examen o Moodle"
+      >
+        <span>📋 Copiar enunciado</span>
+      </button>
+      <button
+        type="button"
+        class="hill-ctrl-btn"
+        data-hill-copy-sol
+        title="Copiar determinante, inversa y solución completa"
+      >
+        <span>✅ Copiar solución</span>
+      </button>
+      <span class="hill-copy-toast" data-hill-toast role="status" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <!-- NAVEGACIÓN DE 3 PESTAÑAS -->
+  <div class="hill-subtabs" role="tablist" aria-label="Modos de Criptografía con Matrices">
+    <button type="button" role="tab" aria-selected="true" class="hill-subtab is-active" data-hill-tab="lab">
+      <span>01 · Cifrar y Descifrar</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="hill-subtab" data-hill-tab="singular">
+      <span>02 · ¿Por qué falla det(A) = 0?</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="hill-subtab" data-hill-tab="spy">
+      <span>03 · Reto Espía (A·M = C)</span>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PESTAÑA 1: CIFRAR Y DESCIFRAR                                         -->
+  <!-- ===================================================================== -->
+  <section class="hill-panel is-active" data-hill-panel="lab">
+    <details class="hill-guide-card" open>
+      <summary>¿Cómo funciona el cifrado con matrices? (Guía rápida en 3 pasos)</summary>
+      <div class="hill-steps-grid">
+        <div class="hill-step-item">
+          <span class="step-badge">1</span>
+          <div>
+            <strong>Texto → Matriz M</strong>
+            <p>Cada letra pasa a número (<code>␣=0, A=1…</code>) y se agrupa en <strong>columnas de 3</strong> (rellenando con <code>0</code> si sobran huecos).</p>
+          </div>
+        </div>
+        <div class="hill-step-item">
+          <span class="step-badge">2</span>
+          <div>
+            <strong>Cifrar (C = A · M)</strong>
+            <p>Multiplicamos la clave <code>A</code> <strong>por la izquierda</strong>. El orden importa porque el producto de matrices no es conmutativo.</p>
+          </div>
+        </div>
+        <div class="hill-step-item">
+          <span class="step-badge">3</span>
+          <div>
+            <strong>Descifrar (M = A⁻¹ · C)</strong>
+            <p>Como <code>A⁻¹ · (A · M) = I · M = M</code>, solo podremos recuperar el texto si existe <code>A⁻¹</code> (es decir, si <code>det(A) ≠ 0</code>).</p>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <div class="hill-top-grid">
+      <!-- Editor de matriz clave A -->
+      <div class="hill-card">
+        <div class="hill-card-head">
+          <h3>Matriz clave A (3×3)</h3>
+          <div class="hill-presets">
+            <button type="button" class="hill-preset-btn" data-preset="unimodular">Unimodular limpia</button>
+            <button type="button" class="hill-preset-btn" data-preset="random">Aleatoria (det = ±1)</button>
+            <button type="button" class="hill-preset-btn" data-preset="fractions">Con fracciones</button>
+            <button type="button" class="hill-preset-btn is-danger" data-preset="singular">Trampa (det = 0)</button>
+          </div>
+        </div>
+
+        <div class="hill-matrix-editor-wrap">
+          <span class="hill-eq-label">A =</span>
+          <div class="matrix-bracketed">
+            <div class="matrix-grid-3x3" data-key-grid>
+              {Array.from({ length: 9 }).map((_, idx) => (
+                <input
+                  type="number"
+                  step="1"
+                  class="matrix-cell-input"
+                  data-key-cell={idx}
+                  aria-label={`Elemento A fila ${Math.floor(idx / 3) + 1} columna ${(idx % 3) + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="hill-options-row">
+          <label class="hill-check">
+            <input type="checkbox" data-opt-enie />
+            <span>Activar Ñ (28 símbolos)</span>
+          </label>
+          <label class="hill-check">
+            <input type="checkbox" data-opt-mod />
+            <span>Modo Hill clásico (módulo N)</span>
+          </label>
+        </div>
+
+        <details class="hill-alphabet-details">
+          <summary>Tabla de equivalencias letra ↔ número</summary>
+          <div class="hill-alphabet-grid" data-alphabet-table></div>
+        </details>
+      </div>
+
+      <!-- Diagnóstico de la clave -->
+      <div class="hill-card">
+        <div class="hill-card-head">
+          <h3>Diagnóstico de la clave</h3>
+          <span class="hill-status-pill" data-key-status>Invertible entera</span>
+        </div>
+
+        <div class="hill-diag-metrics">
+          <div class="hill-metric">
+            <span class="metric-label">Determinante det(A)</span>
+            <strong class="metric-val" data-key-det>1</strong>
+          </div>
+          <div class="hill-metric" data-mod-metric hidden>
+            <span class="metric-label">Condición Hill clásico</span>
+            <strong class="metric-val" data-key-gcd>mcd(1, 27) = 1</strong>
+          </div>
+        </div>
+
+        <div class="hill-mod-note" data-mod-note hidden></div>
+
+        <details class="hill-sarrus-details">
+          <summary>Ver regla de Sarrus paso a paso</summary>
+          <div class="hill-sarrus-box" data-sarrus-box></div>
+        </details>
+
+        <div class="hill-inv-wrap">
+          <span class="hill-eq-label" data-inv-label>A⁻¹ =</span>
+          <div data-key-inv-matrix></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Entrada de mensaje o secuencia cifrada -->
+    <div class="hill-card hill-io-card">
+      <div class="hill-io-head">
+        <div class="hill-mode-switch" role="group" aria-label="Dirección de operación">
+          <button type="button" class="hill-mode-btn is-active" data-io-mode="encrypt">
+            Cifrar mensaje (C = A · M)
+          </button>
+          <button type="button" class="hill-mode-btn" data-io-mode="decrypt">
+            Descifrar mensaje (M = A⁻¹ · C)
+          </button>
+        </div>
+        <span class="hill-io-hint" data-io-hint>
+          Escribe texto: se normalizan tildes y se empaqueta en columnas de 3.
+        </span>
+      </div>
+
+      <div class="hill-io-inputs">
+        <label class="hill-input-label" for="hill-main-input" data-io-input-label>
+          Mensaje original
+        </label>
+        <input
+          id="hill-main-input"
+          type="text"
+          class="hill-text-input"
+          value="MATEMATICAS"
+          data-main-input
+          placeholder="Escribe un mensaje (ej. MATEMATICAS)..."
+        />
+      </div>
+
+      <div class="hill-result-banner" data-result-banner></div>
+    </div>
+
+    <!-- Flujo visual A · M = C con producto escalar interactivo -->
+    <div class="hill-card hill-visual-card">
+      <div class="hill-card-head">
+        <h3 data-visual-title>Producto matricial: A · M = C</h3>
+        <span class="hill-hover-tip">Pasa el ratón o haz clic sobre cualquier celda del resultado para ver su producto escalar</span>
+      </div>
+
+      <div class="hill-equation-stage" data-equation-stage></div>
+
+      <div class="hill-dot-inspector" data-dot-inspector>
+        Selecciona o pasa el cursor sobre una celda de la matriz resultado para inspeccionar fila × columna.
+      </div>
+    </div>
+
+    <details class="hill-guide-card">
+      <summary>¿Por qué usamos C = A · M y no C = M · A? (Dimensiones y despeje en PAU)</summary>
+      <div class="hill-steps-grid">
+        <div class="hill-step-item">
+          <span class="step-badge">1</span>
+          <div>
+            <strong>Compatibilidad de dimensiones</strong>
+            <p>Al agrupar el mensaje en columnas de 3 letras, <code>M</code> es de tamaño <code>3 × k</code>. El producto <code>A · M</code> es <code>(3×3)·(3×k) = 3×k</code> y siempre existe; en cambio <code>M · A</code> sería <code>(3×k)·(3×3)</code> y ni siquiera se podría multiplicar salvo que <code>k = 3</code> (9 letras exactas).</p>
+          </div>
+        </div>
+        <div class="hill-step-item">
+          <span class="step-badge">2</span>
+          <div>
+            <strong>¿Se podría usar C = M · A?</strong>
+            <p>Sí, pero habría que empaquetar cada bloque de 3 letras en <strong>filas</strong> (<code>M</code> de tamaño <code>k × 3</code>) y multiplicar por la derecha. Por convención en Álgebra Lineal se usan vectores columna y <code>f(x) = A · x</code>.</p>
+          </div>
+        </div>
+        <div class="hill-step-item">
+          <span class="step-badge">3</span>
+          <div>
+            <strong>Truco clave para Selectividad / PAU</strong>
+            <p>Como el producto no es conmutativo, el lado de la inversa depende de dónde esté la incógnita: para descifrar (<code>A·M = C</code>, incógnita <code>M</code>) multiplicamos por la <strong>izquierda</strong> (<code>M = A⁻¹·C</code>); en el Reto Espía (incógnita <code>A</code>), por la <strong>derecha</strong> (<code>A = C·M⁻¹</code>).</p>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PESTAÑA 2: ¿POR QUÉ FALLA det(A) = 0?                                 -->
+  <!-- ===================================================================== -->
+  <section class="hill-panel" data-hill-panel="singular">
+    <div class="hill-card">
+      <div class="hill-card-head">
+        <div>
+          <h3>Colisión inevitable cuando det(A) = 0</h3>
+          <p class="hill-subdesc">
+            Cuando <code>det(A) = 0</code>, una fila es combinación lineal de las otras y la matriz «aplasta» información. Siempre existe un desplazamiento <em>v ≠ (0, 0, 0)</em> que cumple <em>A · v = (0, 0, 0)</em>: al sumárselo a un mensaje, obtienes otro mensaje distinto que cifra exactamente igual.
+          </p>
+        </div>
+        <div class="hill-presets">
+          <button type="button" class="hill-preset-btn" data-sing-preset="1">Ejemplo filas dobles</button>
+          <button type="button" class="hill-preset-btn" data-sing-preset="2">Ejemplo suma de filas</button>
+          <button type="button" class="hill-preset-btn" data-sing-preset="3">Ejemplo rango 1</button>
+        </div>
+      </div>
+
+      <div class="hill-sing-editor">
+        <span class="hill-eq-label">A =</span>
+        <div class="matrix-bracketed">
+          <div class="matrix-grid-3x3" data-sing-grid>
+            {Array.from({ length: 9 }).map((_, idx) => (
+              <input
+                type="number"
+                step="1"
+                class="matrix-cell-input"
+                data-sing-cell={idx}
+                aria-label={`Matriz singular fila ${Math.floor(idx / 3) + 1} columna ${(idx % 3) + 1}`}
+              />
+            ))}
+          </div>
+        </div>
+        <div class="hill-metric">
+          <span class="metric-label">det(A)</span>
+          <strong class="metric-val" data-sing-det>0</strong>
+        </div>
+      </div>
+
+      <div class="hill-collision-stage" data-collision-stage></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PESTAÑA 3: RETO ESPÍA (A · M = C  =>  A = C · M⁻¹)                    -->
+  <!-- ===================================================================== -->
+  <section class="hill-panel" data-hill-panel="spy">
+    <div class="hill-card">
+      <div class="hill-card-head">
+        <div>
+          <h3>Misión: Romper la clave secreta A</h3>
+          <p class="hill-subdesc">
+            Has interceptado un mensaje completo <em>C</em>. Sabes que los primeros 9 caracteres corresponden a una cabecera conocida <em>M</em> (3×3 invertible). Deduce <strong>A</strong> para descifrar el resto:
+          </p>
+          <div class="hill-equation-callout">
+            <code>A · M = C  ⇒  (A · M) · M⁻¹ = C · M⁻¹  ⇒  A · I = C · M⁻¹  ⇒  <strong>A = C · M⁻¹</strong></code>
+            <span>¡Ojo al orden! Como <code>M</code> está a la derecha de <code>A</code>, multiplicamos por <code>M⁻¹</code> <strong>por la derecha</strong> en ambos lados.</span>
+          </div>
+        </div>
+        <button type="button" class="hill-preset-btn" data-spy-new>🎲 Nuevo reto</button>
+      </div>
+
+      <div class="hill-spy-brief" data-spy-brief></div>
+
+      <div class="hill-spy-solve">
+        <div class="hill-spy-input-box">
+          <span class="hill-eq-label">Tu clave A =</span>
+          <div class="matrix-bracketed">
+            <div class="matrix-grid-3x3" data-spy-grid>
+              {Array.from({ length: 9 }).map((_, idx) => (
+                <input
+                  type="number"
+                  step="1"
+                  class="matrix-cell-input"
+                  data-spy-cell={idx}
+                  aria-label={`Clave deducida fila ${Math.floor(idx / 3) + 1} columna ${(idx % 3) + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+          <button type="button" class="hill-primary-btn" data-spy-check>Comprobar clave y descifrar</button>
+        </div>
+
+        <div class="hill-spy-hints">
+          <div class="hill-presets">
+            <button type="button" class="hill-preset-btn" data-spy-hint="1">Pista 1: Ver M</button>
+            <button type="button" class="hill-preset-btn" data-spy-hint="2">Pista 2: Ver M⁻¹</button>
+            <button type="button" class="hill-preset-btn" data-spy-hint="3">Pista 3: Ver A = C·M⁻¹</button>
+          </div>
+          <div class="hill-spy-hint-output" data-spy-hint-box></div>
+        </div>
+      </div>
+
+      <div class="hill-spy-feedback" data-spy-feedback></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  import {
+    rat,
+    formatRat,
+    isIntRat,
+    isZeroRat,
+    gcd,
+    toMatrix3x3,
+    det3x3,
+    sarrusBreakdown,
+    inverse3x3,
+    inverse3x3Mod,
+    mulMatrices,
+    applyModMatrix,
+    dotProductBreakdown,
+    encodeTextToMatrix,
+    decodeMatrixToText,
+    encodeNumbersToMatrix,
+    matrixToFlatNumbers,
+    codeToChar,
+    generateUnimodular3x3,
+    findSingularCollision,
+    generateSpyChallenge,
+    getAlphabet,
+    modPositive,
+    type Rational,
+    type Matrix3x3,
+    type SpyChallenge,
+  } from '../lib/hillCrypto';
+
+  document.querySelectorAll<HTMLElement>('[data-hill-lab]').forEach((root) => {
+    // =========================================================================
+    // ESTADO
+    // =========================================================================
+    let keyNums: number[][] = [
+      [1, 1, 1],
+      [1, 2, 2],
+      [2, 3, 4],
+    ];
+    let singularNums: number[][] = [
+      [1, 2, 3],
+      [2, 4, 6],
+      [1, 1, 1],
+    ];
+    let includeEnie = false;
+    let classicMod = false;
+    let ioMode: 'encrypt' | 'decrypt' = 'encrypt';
+    let activeTab: 'lab' | 'singular' | 'spy' = 'lab';
+    let selectedCell: { row: number; col: number } | null = { row: 0, col: 0 };
+
+    // Datos calculados actuales para inspección interactiva y copiar
+    let currentLeftMat: Rational[][] = [];
+    let currentRightMat: Rational[][] = [];
+    let currentResMat: Rational[][] = [];
+    let currentModValue: number | undefined = undefined;
+    let currentSpy: SpyChallenge = generateSpyChallenge(false);
+    let spyRevealed = false;
+
+    // =========================================================================
+    // HELPERS DE RENDERIZADO DE MATRICES Y FRACCIONES
+    // =========================================================================
+    const renderRatHtml = (r: Rational): string => {
+      if (r.den === 1) return `<span class="rat-int">${r.num}</span>`;
+      return `<span class="rat-frac"><span class="rat-num">${r.num}</span><span class="rat-den">${r.den}</span></span>`;
+    };
+
+    const renderMatrixHtml = (
+      mat: Rational[][],
+      opts: {
+        role?: 'left' | 'right' | 'result' | 'static';
+        highlightRow?: number | null;
+        highlightCol?: number | null;
+        selected?: { row: number; col: number } | null;
+        title?: string;
+        colLabels?: string[];
+      } = {},
+    ): string => {
+      const cols = mat[0]?.length ?? 0;
+      const role = opts.role ?? 'static';
+      const gridStyle = `grid-template-columns: repeat(${cols}, minmax(2.4rem, auto));`;
+      const cellsHtml = mat
+        .map((row, rIdx) =>
+          row
+            .map((cell, cIdx) => {
+              const classes = ['rmat-cell'];
+              if (role === 'left' && opts.highlightRow === rIdx) classes.push('is-hl');
+              if (role === 'right' && opts.highlightCol === cIdx) classes.push('is-hl');
+              if (role === 'result') {
+                classes.push('is-clickable');
+                if (opts.selected?.row === rIdx && opts.selected?.col === cIdx) {
+                  classes.push('is-selected');
+                }
+              }
+              const attrs =
+                role === 'result'
+                  ? `data-res-row="${rIdx}" data-res-col="${cIdx}" tabindex="0" role="button"`
+                  : '';
+              return `<span class="${classes.join(' ')}" ${attrs}>${renderRatHtml(cell)}</span>`;
+            })
+            .join(''),
+        )
+        .join('');
+
+      const colHeadersHtml =
+        opts.colLabels && opts.colLabels.length === cols
+          ? `<div class="rmat-col-headers" style="${gridStyle}">${opts.colLabels
+              .map((lbl, cIdx) => {
+                const isHl =
+                  (role === 'right' && opts.highlightCol === cIdx) ||
+                  (role === 'result' && opts.selected?.col === cIdx);
+                return `<span class="rmat-col-head${isHl ? ' is-hl' : ''}">${lbl}</span>`;
+              })
+              .join('')}</div>`
+          : '';
+
+      const bracketHtml = `
+        <div class="matrix-bracketed is-display">
+          <div class="rmat-grid" style="${gridStyle}">
+            ${cellsHtml}
+          </div>
+        </div>
+      `;
+
+      if (opts.title || colHeadersHtml) {
+        return `
+          <div class="mat-named-wrap">
+            ${opts.title ? `<span class="mat-caption">${opts.title}</span>` : ''}
+            ${colHeadersHtml}
+            ${bracketHtml}
+          </div>
+        `;
+      }
+
+      return bracketHtml;
+    };
+
+    const getColumnLetterLabels = (mat: Rational[][]): string[] | undefined => {
+      if (mat.length !== 3 || !mat[0]?.length) return undefined;
+      const cols = mat[0].length;
+      const alphaLen = getAlphabet(includeEnie).length;
+      const labels: string[] = [];
+      for (let c = 0; c < cols; c++) {
+        const chars: string[] = [];
+        for (let r = 0; r < 3; r++) {
+          const val = mat[r][c];
+          if (!isIntRat(val) || val.num < 0 || val.num >= alphaLen) return undefined;
+          const ch = codeToChar(val.num, includeEnie);
+          chars.push(ch === ' ' ? '␣' : ch);
+        }
+        labels.push(chars.join('·'));
+      }
+      return labels;
+    };
+
+    const formatFactor = (r: Rational): string => {
+      const s = formatRat(r);
+      return r.num < 0 ? `(${s})` : s;
+    };
+
+    // =========================================================================
+    // REFERENCIAS DOM
+    // =========================================================================
+    const projectorBtn = root.querySelector<HTMLButtonElement>('[data-hill-projector]');
+    const copyPromptBtn = root.querySelector<HTMLButtonElement>('[data-hill-copy-prompt]');
+    const copySolBtn = root.querySelector<HTMLButtonElement>('[data-hill-copy-sol]');
+    const toastEl = root.querySelector<HTMLElement>('[data-hill-toast]');
+
+    const subtabs = root.querySelectorAll<HTMLButtonElement>('[data-hill-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-hill-panel]');
+
+    const keyInputs = root.querySelectorAll<HTMLInputElement>('[data-key-cell]');
+    const optEnie = root.querySelector<HTMLInputElement>('[data-opt-enie]');
+    const optMod = root.querySelector<HTMLInputElement>('[data-opt-mod]');
+    const alphaTableEl = root.querySelector<HTMLElement>('[data-alphabet-table]');
+
+    const keyStatusEl = root.querySelector<HTMLElement>('[data-key-status]');
+    const keyDetEl = root.querySelector<HTMLElement>('[data-key-det]');
+    const modMetricEl = root.querySelector<HTMLElement>('[data-mod-metric]');
+    const modNoteEl = root.querySelector<HTMLElement>('[data-mod-note]');
+    const keyGcdEl = root.querySelector<HTMLElement>('[data-key-gcd]');
+    const sarrusBoxEl = root.querySelector<HTMLElement>('[data-sarrus-box]');
+    const invLabelEl = root.querySelector<HTMLElement>('[data-inv-label]');
+    const invMatrixEl = root.querySelector<HTMLElement>('[data-key-inv-matrix]');
+
+    const ioModeBtns = root.querySelectorAll<HTMLButtonElement>('[data-io-mode]');
+    const ioHintEl = root.querySelector<HTMLElement>('[data-io-hint]');
+    const ioInputLabelEl = root.querySelector<HTMLElement>('[data-io-input-label]');
+    const mainInputEl = root.querySelector<HTMLInputElement>('[data-main-input]');
+    const resultBannerEl = root.querySelector<HTMLElement>('[data-result-banner]');
+    const visualTitleEl = root.querySelector<HTMLElement>('[data-visual-title]');
+    const eqStageEl = root.querySelector<HTMLElement>('[data-equation-stage]');
+    const dotInspectorEl = root.querySelector<HTMLElement>('[data-dot-inspector]');
+
+    const singInputs = root.querySelectorAll<HTMLInputElement>('[data-sing-cell]');
+    const singDetEl = root.querySelector<HTMLElement>('[data-sing-det]');
+    const collisionStageEl = root.querySelector<HTMLElement>('[data-collision-stage]');
+
+    const spyBriefEl = root.querySelector<HTMLElement>('[data-spy-brief]');
+    const spyInputs = root.querySelectorAll<HTMLInputElement>('[data-spy-cell]');
+    const spyHintBoxEl = root.querySelector<HTMLElement>('[data-spy-hint-box]');
+    const spyFeedbackEl = root.querySelector<HTMLElement>('[data-spy-feedback]');
+
+    const showToast = (msg: string) => {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      window.setTimeout(() => {
+        if (toastEl.textContent === msg) toastEl.textContent = '';
+      }, 2400);
+    };
+
+    // =========================================================================
+    // RENDER PESTAÑA 1: LABORATORIO PRINCIPAL
+    // =========================================================================
+    const syncKeyInputs = () => {
+      keyInputs.forEach((inp) => {
+        const idx = Number(inp.dataset.keyCell);
+        const r = Math.floor(idx / 3);
+        const c = idx % 3;
+        inp.value = String(keyNums[r][c]);
+      });
+    };
+
+    const renderAlphabet = () => {
+      if (!alphaTableEl) return;
+      const alpha = getAlphabet(includeEnie);
+      alphaTableEl.innerHTML = alpha
+        .map(
+          (ch, idx) =>
+            `<span class="alpha-chip"><strong>${ch === ' ' ? '␣' : ch}</strong><small>${idx}</small></span>`,
+        )
+        .join('');
+    };
+
+    const renderDotInspector = () => {
+      if (!dotInspectorEl || !currentResMat.length || !selectedCell) {
+        if (dotInspectorEl) {
+          dotInspectorEl.textContent = 'Pasa el ratón o haz clic sobre una celda de la matriz resultado para ver el producto escalar.';
+        }
+        return;
+      }
+      const { row, col } = selectedCell;
+      if (row >= currentResMat.length || col >= (currentResMat[0]?.length ?? 0)) return;
+      const step = dotProductBreakdown(currentLeftMat, currentRightMat, row, col, currentModValue);
+      const expr = step.terms
+        .map((t) => `${formatFactor(t.a)}·${formatFactor(t.b)}`)
+        .join(' + ');
+      const modStr =
+        step.modResult !== undefined && currentModValue !== undefined
+          ? ` ≡ <strong>${formatRat(step.modResult)}</strong> (mód ${currentModValue})`
+          : '';
+      const rightLabels = ioMode === 'encrypt' ? getColumnLetterLabels(currentRightMat) : undefined;
+      const tagLabel =
+        ioMode === 'encrypt'
+          ? `Fila ${row + 1} de A × Columna ${col + 1} de M${rightLabels?.[col] ? ` ("${rightLabels[col].replace(/·/g, '')}")` : ''}`
+          : `Fila ${row + 1} de A⁻¹ × Columna ${col + 1} de C`;
+      dotInspectorEl.innerHTML = `
+        <span class="dot-tag">${tagLabel}</span>
+        <code>${expr} = <strong>${formatRat(step.sum)}</strong>${modStr}</code>
+      `;
+    };
+
+    const renderEquationStage = () => {
+      if (!eqStageEl) return;
+      if (!currentLeftMat.length || !currentRightMat.length || !currentResMat.length) {
+        eqStageEl.innerHTML = '<p class="hill-muted">No se puede calcular el producto matricial porque la matriz no es invertible.</p>';
+        return;
+      }
+      const hlRow = selectedCell ? selectedCell.row : null;
+      const hlCol = selectedCell ? selectedCell.col : null;
+
+      const leftTitle = ioMode === 'encrypt' ? 'Clave A' : 'Inversa A⁻¹';
+      const rightTitle = ioMode === 'encrypt' ? 'Mensaje M' : 'Cifrado C';
+      const resTitle = ioMode === 'encrypt' ? 'Cifrado C' : 'Mensaje M';
+      const rightLabels = ioMode === 'encrypt' ? getColumnLetterLabels(currentRightMat) : undefined;
+      const resLabels =
+        ioMode === 'decrypt'
+          ? getColumnLetterLabels(currentResMat)
+          : classicMod
+            ? getColumnLetterLabels(currentResMat)
+            : undefined;
+
+      eqStageEl.innerHTML = `
+        ${renderMatrixHtml(currentLeftMat, { role: 'left', highlightRow: hlRow, title: leftTitle })}
+        <span class="hill-op-sym">·</span>
+        ${renderMatrixHtml(currentRightMat, { role: 'right', highlightCol: hlCol, title: rightTitle, colLabels: rightLabels })}
+        <span class="hill-op-sym">${currentModValue ? `≡<sub>(mód ${currentModValue})</sub>` : '='}</span>
+        ${renderMatrixHtml(currentResMat, { role: 'result', selected: selectedCell, title: resTitle, colLabels: resLabels })}
+      `;
+
+      eqStageEl.querySelectorAll<HTMLElement>('[data-res-row]').forEach((cellEl) => {
+        const updateSel = () => {
+          selectedCell = {
+            row: Number(cellEl.dataset.resRow),
+            col: Number(cellEl.dataset.resCol),
+          };
+          renderEquationStage();
+          renderDotInspector();
+        };
+        cellEl.addEventListener('mouseenter', updateSel);
+        cellEl.addEventListener('click', updateSel);
+        cellEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            updateSel();
+          }
+        });
+      });
+    };
+
+    const renderLab = () => {
+      const A = toMatrix3x3(keyNums);
+      const sarrus = sarrusBreakdown(A);
+      const det = sarrus.det;
+      const alphaLen = getAlphabet(includeEnie).length;
+      const inv = inverse3x3(A);
+      const invMod = classicMod ? inverse3x3Mod(A, alphaLen) : null;
+
+      if (keyDetEl) keyDetEl.textContent = formatRat(det);
+
+      if (modMetricEl && keyGcdEl) {
+        modMetricEl.hidden = !classicMod;
+        if (classicMod) {
+          const g = gcd(det.num, alphaLen);
+          keyGcdEl.textContent = `mcd(${det.num}, ${alphaLen}) = ${g}`;
+        }
+      }
+
+      if (modNoteEl) {
+        modNoteEl.hidden = !classicMod;
+        if (classicMod) {
+          const coprimeHint =
+            alphaLen === 27
+              ? 'no puede ser múltiplo de 3'
+              : 'no puede ser par ni múltiplo de 7';
+          modNoteEl.innerHTML = `
+            <strong>¿Qué cambia en el modo Hill clásico (mód ${alphaLen})?</strong>
+            Para que el resultado vuelva a convertirse en letras (<code>0–${alphaLen - 1}</code>), se toma el <strong>resto al dividir entre ${alphaLen}</strong>. En aritmética modular, <code>det(A)</code> solo tiene inverso si es coprimo con ${alphaLen} (<code>mcd(det(A), ${alphaLen}) = 1</code>, es decir, ${coprimeHint}).
+          `;
+        }
+      }
+
+      if (sarrusBoxEl) {
+        sarrusBoxEl.innerHTML = `
+          <div><strong>Diagonales principales (+):</strong> ${sarrus.posTerms.map(formatRat).join(' + ')} = <strong>${formatRat(sarrus.posSum)}</strong></div>
+          <div><strong>Diagonales secundarias (−):</strong> ${sarrus.negTerms.map(formatRat).join(' + ')} = <strong>${formatRat(sarrus.negSum)}</strong></div>
+          <div><strong>Determinante:</strong> ${formatRat(sarrus.posSum)} − (${formatRat(sarrus.negSum)}) = <strong>${formatRat(det)}</strong></div>
+        `;
+      }
+
+      // Estado visual de la clave
+      if (keyStatusEl) {
+        keyStatusEl.classList.remove('is-ok', 'is-warn', 'is-err');
+        if (isZeroRat(det)) {
+          keyStatusEl.textContent = 'No invertible: mensaje irrecuperable';
+          keyStatusEl.classList.add('is-err');
+        } else if (classicMod) {
+          if (invMod) {
+            keyStatusEl.textContent = `Invertible mód ${alphaLen}`;
+            keyStatusEl.classList.add('is-ok');
+          } else {
+            keyStatusEl.textContent = `No invertible mód ${alphaLen} (mcd ≠ 1)`;
+            keyStatusEl.classList.add('is-err');
+          }
+        } else if (Math.abs(det.num) === 1 && det.den === 1) {
+          keyStatusEl.textContent = 'Invertible entera (unimodular)';
+          keyStatusEl.classList.add('is-ok');
+        } else {
+          keyStatusEl.textContent = 'Invertible con fracciones';
+          keyStatusEl.classList.add('is-warn');
+        }
+      }
+
+      if (invLabelEl) {
+        invLabelEl.textContent = classicMod ? `A⁻¹ (mód ${alphaLen}) =` : 'A⁻¹ =';
+      }
+
+      if (invMatrixEl) {
+        const displayInv = classicMod ? invMod : inv;
+        invMatrixEl.innerHTML = displayInv
+          ? renderMatrixHtml(displayInv)
+          : '<span class="hill-no-inv">No existe inversa</span>';
+      }
+
+      // Cifrado o descifrado
+      const rawInput = mainInputEl?.value ?? '';
+      currentModValue = classicMod ? alphaLen : undefined;
+
+      if (ioMode === 'encrypt') {
+        if (visualTitleEl) {
+          visualTitleEl.textContent = classicMod
+            ? `Producto matricial: C ≡ A · M (mód ${alphaLen})`
+            : 'Producto matricial: A · M = C';
+        }
+        const { matrix: M } = encodeTextToMatrix(rawInput, includeEnie);
+        const rawC = mulMatrices(A, M);
+        const C = classicMod ? applyModMatrix(rawC, alphaLen) : rawC;
+        currentLeftMat = A;
+        currentRightMat = M;
+        currentResMat = C;
+
+        const flatC = matrixToFlatNumbers(C) ?? [];
+        if (resultBannerEl) {
+          if (classicMod) {
+            const cipherText = decodeMatrixToText(C, includeEnie, false) ?? '';
+            resultBannerEl.innerHTML = `
+              <div><strong>Texto cifrado (Hill mód ${alphaLen}):</strong> <code class="hill-code-out">${cipherText}</code></div>
+              <div><strong>Vector numérico:</strong> <code>${flatC.join(' ')}</code></div>
+            `;
+          } else {
+            resultBannerEl.innerHTML = `
+              <div><strong>Mensaje cifrado (vector columna a columna):</strong> <code class="hill-code-out">${flatC.join(' ')}</code></div>
+            `;
+          }
+        }
+      } else {
+        if (visualTitleEl) {
+          visualTitleEl.textContent = classicMod
+            ? `Producto matricial: M ≡ A⁻¹ · C (mód ${alphaLen})`
+            : 'Producto matricial: A⁻¹ · C = M';
+        }
+        const activeInv = classicMod ? invMod : inv;
+        // Parsear números separados por espacios/comas o texto si está en modo Hill clásico
+        const parsedNums = rawInput
+          .trim()
+          .split(/[\s,;]+/)
+          .filter(Boolean)
+          .map(Number)
+          .filter((n) => Number.isFinite(n));
+
+        let C: Rational[][];
+        if (parsedNums.length > 0 && /^[\d\s,;-]+$/.test(rawInput.trim())) {
+          C = encodeNumbersToMatrix(parsedNums);
+        } else {
+          C = encodeTextToMatrix(rawInput, includeEnie).matrix;
+        }
+
+        if (!activeInv) {
+          currentLeftMat = [];
+          currentRightMat = [];
+          currentResMat = [];
+          if (resultBannerEl) {
+            resultBannerEl.innerHTML =
+              '<span class="hill-err-msg">No se puede descifrar porque la matriz clave no tiene inversa válida.</span>';
+          }
+        } else {
+          const rawM = mulMatrices(activeInv, C);
+          const M = classicMod ? applyModMatrix(rawM, alphaLen) : rawM;
+          currentLeftMat = activeInv;
+          currentRightMat = C;
+          currentResMat = M;
+
+          const decoded = decodeMatrixToText(M, includeEnie, true);
+          if (resultBannerEl) {
+            if (decoded !== null) {
+              resultBannerEl.innerHTML = `
+                <div><strong>Mensaje descifrado:</strong> <code class="hill-code-out">${decoded || '(vacío)'}</code></div>
+              `;
+            } else {
+              resultBannerEl.innerHTML =
+                '<span class="hill-err-msg">El resultado contiene fracciones: esta clave o secuencia cifrada no corresponde a texto entero.</span>';
+            }
+          }
+        }
+      }
+
+      if (
+        selectedCell &&
+        (selectedCell.row >= currentResMat.length || selectedCell.col >= (currentResMat[0]?.length ?? 0))
+      ) {
+        selectedCell = currentResMat.length ? { row: 0, col: 0 } : null;
+      }
+
+      renderEquationStage();
+      renderDotInspector();
+    };
+
+    // =========================================================================
+    // RENDER PESTAÑA 2: ¿POR QUÉ FALLA det(A) = 0?
+    // =========================================================================
+    const syncSingInputs = () => {
+      singInputs.forEach((inp) => {
+        const idx = Number(inp.dataset.singCell);
+        inp.value = String(singularNums[Math.floor(idx / 3)][idx % 3]);
+      });
+    };
+
+    const renderSingularDemo = () => {
+      const A = toMatrix3x3(singularNums);
+      const det = det3x3(A);
+      if (singDetEl) singDetEl.textContent = formatRat(det);
+      if (!collisionStageEl) return;
+
+      if (!isZeroRat(det)) {
+        collisionStageEl.innerHTML = `
+          <div class="hill-warn-box">
+            Esta matriz tiene <strong>det(A) = ${formatRat(det)} ≠ 0</strong>, por lo que sí es invertible y no produce colisiones. Prueba a hacer una fila combinación lineal de las otras (o usa un preset).
+          </div>
+        `;
+        return;
+      }
+
+      const col = findSingularCollision(singularNums, includeEnie);
+      if (!col) return;
+
+      const m1Mat = [[rat(col.block1[0])], [rat(col.block1[1])], [rat(col.block1[2])]];
+      const m2Mat = [[rat(col.block2[0])], [rat(col.block2[1])], [rat(col.block2[2])]];
+      const cMat = [[rat(col.cipherVector[0])], [rat(col.cipherVector[1])], [rat(col.cipherVector[2])]];
+
+      const w1 = col.word1.replace(/ /g, '␣');
+      const w2 = col.word2.replace(/ /g, '␣');
+
+      collisionStageEl.innerHTML = `
+        <div class="hill-kernel-pill">
+          Desplazamiento invisible encontrado: <strong>v = (${col.kernelVector.join(', ')})</strong> (cumple <code>A · v = (0, 0, 0)</code>). Fíjate que <strong>Bloque 2 = Bloque 1 + v</strong>:
+        </div>
+        <div class="hill-collision-grid">
+          <div class="hill-collision-card">
+            <div class="coll-word">Bloque 1: <strong>"${w1}"</strong></div>
+            <div class="coll-eq">
+              ${renderMatrixHtml(A, { title: 'A' })} <span class="hill-op-sym">·</span> ${renderMatrixHtml(m1Mat, { title: 'Bloque 1' })} <span class="hill-op-sym">=</span> ${renderMatrixHtml(cMat, { title: 'Mismo cifrado C' })}
+            </div>
+          </div>
+          <div class="hill-collision-card">
+            <div class="coll-word">Bloque 2: <strong>"${w2}"</strong></div>
+            <div class="coll-eq">
+              ${renderMatrixHtml(A, { title: 'A' })} <span class="hill-op-sym">·</span> ${renderMatrixHtml(m2Mat, { title: 'Bloque 2' })} <span class="hill-op-sym">=</span> ${renderMatrixHtml(cMat, { title: 'Mismo cifrado C' })}
+            </div>
+          </div>
+        </div>
+        <p class="hill-collision-note">
+          Si solo recibes el código <code>(${col.cipherVector.join(', ')})</code>, es imposible saber si el mensaje original era <strong>"${w1}"</strong> o <strong>"${w2}"</strong>. Por eso, si <code>det(A) = 0</code>, el cifrado es irreversible.
+        </p>
+      `;
+    };
+
+    // =========================================================================
+    // RENDER PESTAÑA 3: RETO ESPÍA
+    // =========================================================================
+    const renderSpy = () => {
+      if (!spyBriefEl) return;
+      const flatKnownC = matrixToFlatNumbers(currentSpy.knownC) ?? [];
+      const flatFullC = matrixToFlatNumbers(currentSpy.fullC) ?? [];
+      const restC = flatFullC.slice(9);
+
+      spyBriefEl.innerHTML = `
+        <div class="spy-item">
+          <span class="metric-label">Cabecera conocida (9 caracteres → M)</span>
+          <code class="spy-code">"${currentSpy.knownHeader.replace(/ /g, '␣')}"</code>
+        </div>
+        <div class="spy-item">
+          <span class="metric-label">Bloque cifrado de cabecera (C<sub>cabecera</sub>)</span>
+          <div class="spy-matrices-row">
+            ${renderMatrixHtml(currentSpy.knownC)}
+            <code class="spy-flat">[${flatKnownC.join(', ')}]</code>
+          </div>
+        </div>
+        <div class="spy-item">
+          <span class="metric-label">Resto del mensaje interceptado</span>
+          <code class="spy-flat">${restC.join(' ')}</code>
+        </div>
+      `;
+    };
+
+    const loadNewSpy = () => {
+      currentSpy = generateSpyChallenge(includeEnie);
+      spyRevealed = false;
+      spyInputs.forEach((inp) => {
+        inp.value = '';
+      });
+      if (spyHintBoxEl) spyHintBoxEl.innerHTML = '';
+      if (spyFeedbackEl) spyFeedbackEl.innerHTML = '';
+      renderSpy();
+    };
+
+    // =========================================================================
+    // EVENTOS DE INTERFAZ
+    // =========================================================================
+    projectorBtn?.addEventListener('click', () => {
+      const next = !root.classList.contains('is-projector');
+      root.classList.toggle('is-projector', next);
+      projectorBtn.setAttribute('aria-pressed', String(next));
+      projectorBtn.classList.toggle('is-active', next);
+    });
+
+    subtabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.hillTab as 'lab' | 'singular' | 'spy';
+        if (!target) return;
+        activeTab = target;
+        subtabs.forEach((t) => {
+          const on = t.dataset.hillTab === target;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('is-active', p.dataset.hillPanel === target);
+        });
+      });
+    });
+
+    keyInputs.forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.dataset.keyCell);
+        const val = Number(inp.value);
+        keyNums[Math.floor(idx / 3)][idx % 3] = Number.isFinite(val) ? Math.trunc(val) : 0;
+        renderLab();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        if (p === 'unimodular') {
+          keyNums = [
+            [1, 1, 1],
+            [1, 2, 2],
+            [2, 3, 4],
+          ];
+        } else if (p === 'random') {
+          keyNums = generateUnimodular3x3(true);
+        } else if (p === 'fractions') {
+          keyNums = [
+            [1, 1, 0],
+            [0, 2, 1],
+            [1, 0, 1],
+          ];
+        } else if (p === 'singular') {
+          keyNums = [
+            [1, 2, 3],
+            [2, 4, 6],
+            [1, 1, 1],
+          ];
+        }
+        syncKeyInputs();
+        renderLab();
+      });
+    });
+
+    optEnie?.addEventListener('change', () => {
+      includeEnie = optEnie.checked;
+      renderAlphabet();
+      renderLab();
+      renderSingularDemo();
+      loadNewSpy();
+    });
+
+    optMod?.addEventListener('change', () => {
+      classicMod = optMod.checked;
+      renderLab();
+    });
+
+    ioModeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.ioMode as 'encrypt' | 'decrypt';
+        ioMode = mode;
+        ioModeBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (mode === 'encrypt') {
+          if (ioInputLabelEl) ioInputLabelEl.textContent = 'Mensaje original';
+          if (ioHintEl) ioHintEl.textContent = 'Escribe texto: se normalizan tildes y se empaqueta en columnas de 3.';
+          if (mainInputEl) {
+            mainInputEl.placeholder = 'Escribe un mensaje (ej. MATEMATICAS)...';
+            if (/^[\d\s,;-]+$/.test(mainInputEl.value.trim())) {
+              mainInputEl.value = 'MATEMATICAS';
+            }
+          }
+        } else {
+          if (ioInputLabelEl) ioInputLabelEl.textContent = 'Secuencia cifrada (números separados por espacios)';
+          if (ioHintEl) ioHintEl.textContent = 'Pega los números cifrados (ej. 34 61 117 24 38 69) o texto si estás en modo Hill clásico.';
+          const flat = matrixToFlatNumbers(currentResMat);
+          if (mainInputEl && flat && flat.length > 0) {
+            mainInputEl.value = flat.join(' ');
+          }
+        }
+        renderLab();
+      });
+    });
+
+    mainInputEl?.addEventListener('input', renderLab);
+
+    // Pestaña 2 eventos
+    singInputs.forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.dataset.singCell);
+        const val = Number(inp.value);
+        singularNums[Math.floor(idx / 3)][idx % 3] = Number.isFinite(val) ? Math.trunc(val) : 0;
+        renderSingularDemo();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-sing-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.singPreset;
+        if (id === '1') {
+          singularNums = [
+            [1, 2, 3],
+            [2, 4, 6],
+            [1, 1, 1],
+          ];
+        } else if (id === '2') {
+          singularNums = [
+            [1, 0, 2],
+            [0, 1, -1],
+            [1, 1, 1],
+          ];
+        } else {
+          singularNums = [
+            [1, 2, 1],
+            [2, 4, 2],
+            [-1, -2, -1],
+          ];
+        }
+        syncSingInputs();
+        renderSingularDemo();
+      });
+    });
+
+    // Pestaña 3 eventos
+    root.querySelector<HTMLButtonElement>('[data-spy-new]')?.addEventListener('click', loadNewSpy);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-spy-hint]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!spyHintBoxEl) return;
+        const h = btn.dataset.spyHint;
+        if (h === '1') {
+          spyHintBoxEl.innerHTML = `<div class="spy-hint-item"><span>M =</span>${renderMatrixHtml(currentSpy.knownM)}</div>`;
+        } else if (h === '2') {
+          spyHintBoxEl.innerHTML = `<div class="spy-hint-item"><span>M⁻¹ =</span>${renderMatrixHtml(currentSpy.knownMInv)}</div>`;
+        } else {
+          const deduced = toMatrix3x3(currentSpy.secretKey);
+          spyHintBoxEl.innerHTML = `<div class="spy-hint-item"><span>A = C · M⁻¹ =</span>${renderMatrixHtml(deduced)}</div>`;
+        }
+      });
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-spy-check]')?.addEventListener('click', () => {
+      if (!spyFeedbackEl) return;
+      const userMat = [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ];
+      let ok = true;
+      spyInputs.forEach((inp) => {
+        const idx = Number(inp.dataset.spyCell);
+        const v = Number(inp.value);
+        if (inp.value.trim() === '' || !Number.isFinite(v)) ok = false;
+        userMat[Math.floor(idx / 3)][idx % 3] = Math.trunc(v);
+      });
+      if (!ok) {
+        spyFeedbackEl.innerHTML = '<span class="hill-err-msg">Completa las 9 casillas de tu matriz A antes de comprobar.</span>';
+        return;
+      }
+      const match = userMat.every((row, r) => row.every((v, c) => v === currentSpy.secretKey[r][c]));
+      if (match) {
+        spyRevealed = true;
+        spyFeedbackEl.innerHTML = `
+          <div class="hill-success-box">
+            <strong>¡Clave correcta!</strong> Has roto el cifrado. Mensaje completo descifrado:
+            <code class="hill-code-out">${currentSpy.secretMessage.trimEnd()}</code>
+          </div>
+        `;
+      } else {
+        spyFeedbackEl.innerHTML =
+          '<span class="hill-err-msg">Esa matriz no coincide con C<sub>cabecera</sub> · M⁻¹. Revisa tus operaciones o usa una pista.</span>';
+      }
+    });
+
+    // Copiar enunciado y solución para aula
+    const formatMatText = (mat: number[][] | Rational[][]) =>
+      mat
+        .map((row) =>
+          '[ ' +
+          row.map((v) => (typeof v === 'number' ? String(v) : formatRat(v))).join('  ') +
+          ' ]',
+        )
+        .join('\n');
+
+    copyPromptBtn?.addEventListener('click', async () => {
+      let text = '';
+      if (activeTab === 'spy') {
+        const flatC = matrixToFlatNumbers(currentSpy.fullC) ?? [];
+        text = `RETO ESPÍA (Cifrado de Hill)\nCabecera conocida (9 caracteres): "${currentSpy.knownHeader}"\nMensaje cifrado completo:\n${flatC.join(' ')}\n\nCalcula A = C_cabecera · M^-1 y descifra el mensaje completo.`;
+      } else {
+        const A = toMatrix3x3(keyNums);
+        const enc = encodeTextToMatrix(mainInputEl?.value || 'MATEMATICAS', includeEnie);
+        const C = mulMatrices(A, enc.matrix);
+        const flatC = matrixToFlatNumbers(classicMod ? applyModMatrix(C, getAlphabet(includeEnie).length) : C) ?? [];
+        text = `ENUNCIADO CIFRADO DE HILL\nClave A:\n${formatMatText(keyNums)}\n\nMensaje cifrado:\n${flatC.join(' ')}`;
+      }
+      await navigator.clipboard.writeText(text);
+      showToast('Enunciado copiado');
+    });
+
+    copySolBtn?.addEventListener('click', async () => {
+      let text = '';
+      if (activeTab === 'spy') {
+        text = `SOLUCIÓN RETO ESPÍA\nClave A:\n${formatMatText(currentSpy.secretKey)}\n\nMensaje original: ${currentSpy.secretMessage.trimEnd()}`;
+      } else {
+        const A = toMatrix3x3(keyNums);
+        const det = det3x3(A);
+        const inv = inverse3x3(A);
+        text = `SOLUCIÓN CIFRADO DE HILL\ndet(A) = ${formatRat(det)}\n` +
+          (inv ? `A^-1:\n${formatMatText(inv)}\n` : 'No invertible\n') +
+          `Texto original: ${encodeTextToMatrix(mainInputEl?.value || 'MATEMATICAS', includeEnie).normalized}`;
+      }
+      await navigator.clipboard.writeText(text);
+      showToast('Solución copiada');
+    });
+
+    // Inicialización
+    syncKeyInputs();
+    syncSingInputs();
+    renderAlphabet();
+    renderLab();
+    renderSingularDemo();
+    loadNewSpy();
+  });
+</script>
+
+<style>
+  .hill-lab {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    --hill-scale: 1;
+  }
+
+  .hill-lab.is-projector {
+    --hill-scale: 1.24;
+  }
+
+  .hill-classroom-bar {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    justify-content: space-between;
+    padding: 0.9rem 1.15rem;
+  }
+
+  .hill-bar-title {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .hill-badge {
+    color: var(--accent-ink);
+    font: 700 0.65rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .hill-bar-title h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.35rem;
+    margin: 0;
+  }
+
+  .hill-bar-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .hill-ctrl-btn,
+  .hill-preset-btn,
+  .hill-mode-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 600 0.76rem/1.1 var(--mono);
+    padding: 0.5rem 0.75rem;
+    transition: all 0.15s ease;
+  }
+
+  .hill-ctrl-btn:hover,
+  .hill-preset-btn:hover,
+  .hill-mode-btn:hover {
+    border-color: var(--accent);
+    color: var(--ink-strong);
+  }
+
+  .hill-ctrl-btn.is-active,
+  .hill-mode-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #090d16;
+  }
+
+  .hill-preset-btn.is-danger {
+    border-color: color-mix(in srgb, #ef4444 45%, var(--line));
+    color: #ef4444;
+  }
+
+  .hill-copy-toast {
+    color: #10b981;
+    font: 700 0.74rem/1 var(--mono);
+  }
+
+  .hill-subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .hill-subtab {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    font: 700 0.78rem/1 var(--mono);
+    padding: 0.65rem 1rem;
+    transition: all 0.15s ease;
+  }
+
+  .hill-subtab.is-active {
+    background: var(--invert-bg);
+    border-color: var(--invert-bg);
+    color: var(--invert-fg);
+  }
+
+  .hill-panel {
+    display: none;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .hill-panel.is-active {
+    display: flex;
+  }
+
+  .hill-top-grid {
+    display: grid;
+    gap: 1.1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 920px) {
+    .hill-top-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hill-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.15rem;
+  }
+
+  .hill-card-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: space-between;
+  }
+
+  .hill-card-head h3 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.08rem;
+    margin: 0;
+  }
+
+  .hill-subdesc {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.45;
+    margin: 0.3rem 0 0;
+  }
+
+  .hill-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .hill-matrix-editor-wrap,
+  .hill-inv-wrap,
+  .hill-sing-editor {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .hill-eq-label {
+    color: var(--ink-strong);
+    font: 700 calc(1rem * var(--hill-scale))/1 var(--mono);
+  }
+
+  .hill-lab :global(.matrix-bracketed) {
+    align-items: center;
+    display: inline-flex;
+    padding: 0.45rem 0.95rem;
+    position: relative;
+  }
+
+  .hill-lab :global(.matrix-bracketed::before),
+  .hill-lab :global(.matrix-bracketed::after) {
+    bottom: 2px;
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    top: 2px;
+    width: 11px;
+  }
+
+  .hill-lab :global(.matrix-bracketed::before) {
+    border-left: 2.5px solid var(--ink-strong);
+    border-radius: 100% 0 0 100% / 50% 0 0 50%;
+    left: 0;
+  }
+
+  .hill-lab :global(.matrix-bracketed::after) {
+    border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+    border-right: 2.5px solid var(--ink-strong);
+    right: 0;
+  }
+
+  .matrix-grid-3x3 {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(3, minmax(3rem, 3.8rem));
+  }
+
+  .matrix-cell-input {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    color: var(--ink-strong);
+    font: 700 calc(0.95rem * var(--hill-scale))/1.2 var(--mono);
+    padding: 0.45rem 0.25rem;
+    text-align: center;
+    width: 100%;
+  }
+
+  .matrix-cell-input:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  .hill-options-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .hill-check {
+    align-items: center;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.86rem;
+    gap: 0.4rem;
+  }
+
+  .hill-alphabet-details summary,
+  .hill-sarrus-details summary {
+    color: var(--accent-ink);
+    cursor: pointer;
+    font: 600 0.78rem/1.3 var(--mono);
+  }
+
+  .hill-alphabet-grid {
+    display: grid;
+    gap: 0.35rem;
+    grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr));
+    margin-top: 0.65rem;
+  }
+
+  .hill-lab :global(.alpha-chip) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    justify-content: space-between;
+    padding: 0.25rem 0.4rem;
+  }
+
+  .hill-lab :global(.alpha-chip small) {
+    color: var(--muted);
+  }
+
+  .hill-status-pill {
+    border-radius: 999px;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.35rem 0.7rem;
+  }
+
+  .hill-status-pill.is-ok {
+    background: color-mix(in srgb, #10b981 18%, transparent);
+    border: 1px solid #10b981;
+    color: #10b981;
+  }
+
+  .hill-status-pill.is-warn {
+    background: color-mix(in srgb, #f59e0b 18%, transparent);
+    border: 1px solid #f59e0b;
+    color: #f59e0b;
+  }
+
+  .hill-status-pill.is-err {
+    background: color-mix(in srgb, #ef4444 18%, transparent);
+    border: 1px solid #ef4444;
+    color: #ef4444;
+  }
+
+  .hill-diag-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .hill-metric {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.55rem 0.85rem;
+  }
+
+  .metric-label {
+    color: var(--muted);
+    font: 600 0.68rem/1.2 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .metric-val {
+    color: var(--ink-strong);
+    font: 700 calc(1.05rem * var(--hill-scale))/1.2 var(--mono);
+  }
+
+  .hill-sarrus-box {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    font: 500 0.82rem/1.5 var(--mono);
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+    padding: 0.65rem 0.8rem;
+  }
+
+  .hill-io-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .hill-mode-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .hill-io-hint,
+  .hill-hover-tip,
+  .hill-muted {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .hill-input-label {
+    color: var(--muted);
+    display: block;
+    font: 700 0.72rem/1.2 var(--mono);
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+  }
+
+  .hill-text-input {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink-strong);
+    font: 600 calc(1rem * var(--hill-scale))/1.3 var(--mono);
+    padding: 0.65rem 0.85rem;
+    width: 100%;
+  }
+
+  .hill-result-banner {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.92rem;
+    gap: 0.35rem;
+    padding: 0.75rem 0.95rem;
+  }
+
+  .hill-lab :global(.hill-code-out) {
+    color: var(--accent-ink);
+    font: 700 calc(1rem * var(--hill-scale))/1.4 var(--mono);
+    word-break: break-word;
+  }
+
+  .hill-equation-stage {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    overflow-x: auto;
+    padding: 0.4rem 0;
+  }
+
+  .hill-lab :global(.hill-op-sym) {
+    color: var(--muted);
+    font: 700 calc(1.2rem * var(--hill-scale))/1 var(--mono);
+  }
+
+  .hill-lab :global(.rmat-grid) {
+    align-items: center;
+    display: grid;
+    gap: 0.35rem 0.55rem;
+  }
+
+  .hill-lab :global(.rmat-cell) {
+    align-items: center;
+    border-radius: 6px;
+    color: var(--ink-strong);
+    display: inline-flex;
+    font: 700 calc(0.92rem * var(--hill-scale))/1.1 var(--mono);
+    justify-content: center;
+    min-height: 2rem;
+    padding: 0.2rem 0.35rem;
+    transition: background-color 0.14s ease, transform 0.14s ease;
+  }
+
+  .hill-lab :global(.rmat-cell.is-hl) {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    outline: 1px solid var(--accent);
+  }
+
+  .hill-lab :global(.rmat-cell.is-clickable) {
+    cursor: pointer;
+  }
+
+  .hill-lab :global(.rmat-cell.is-clickable:hover),
+  .hill-lab :global(.rmat-cell.is-selected) {
+    background: var(--accent);
+    color: #090d16;
+  }
+
+  .hill-lab :global(.rat-frac) {
+    align-items: center;
+    display: inline-flex;
+    flex-direction: column;
+    font-size: 0.82em;
+    line-height: 1.05;
+  }
+
+  .hill-lab :global(.rat-num) {
+    border-bottom: 1.5px solid currentColor;
+    padding: 0 0.15rem 1px;
+  }
+
+  .hill-lab :global(.rat-den) {
+    padding-top: 1px;
+  }
+
+  .hill-dot-inspector {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    font: 500 calc(0.88rem * var(--hill-scale))/1.4 var(--mono);
+    gap: 0.65rem;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .hill-lab :global(.dot-tag) {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    border-radius: 999px;
+    color: var(--accent-ink);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+  }
+
+  .hill-lab :global(.hill-no-inv),
+  .hill-lab :global(.hill-err-msg) {
+    color: #ef4444;
+    font: 600 0.86rem/1.4 var(--mono);
+  }
+
+  .hill-lab :global(.hill-warn-box) {
+    background: color-mix(in srgb, #f59e0b 14%, transparent);
+    border: 1px solid #f59e0b;
+    border-radius: 10px;
+    padding: 0.8rem 1rem;
+  }
+
+  .hill-lab :global(.hill-success-box) {
+    background: color-mix(in srgb, #10b981 16%, transparent);
+    border: 1px solid #10b981;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .hill-lab :global(.hill-kernel-pill) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 0.9rem;
+    margin-bottom: 0.85rem;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .hill-lab :global(.hill-collision-grid) {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 760px) {
+    .hill-lab :global(.hill-collision-grid) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hill-lab :global(.hill-collision-card) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.9rem;
+  }
+
+  .hill-lab :global(.coll-eq) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .hill-lab :global(.hill-collision-note) {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin: 0.85rem 0 0;
+  }
+
+  .hill-spy-brief {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .hill-lab :global(.spy-item) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .hill-lab :global(.spy-code),
+  .hill-lab :global(.spy-flat) {
+    color: var(--accent-ink);
+    font: 700 0.92rem/1.4 var(--mono);
+    word-break: break-word;
+  }
+
+  .hill-lab :global(.spy-matrices-row) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .hill-spy-solve {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: auto 1fr;
+  }
+
+  @media (max-width: 820px) {
+    .hill-spy-solve {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hill-spy-input-box {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .hill-primary-btn {
+    background: var(--invert-bg);
+    border: 0;
+    border-radius: 8px;
+    color: var(--invert-fg);
+    cursor: pointer;
+    font: 700 0.78rem/1 var(--mono);
+    padding: 0.7rem 1rem;
+    text-transform: uppercase;
+  }
+
+  .hill-spy-hint-output {
+    margin-top: 0.75rem;
+  }
+
+  .hill-lab :global(.spy-hint-item) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    font: 700 0.95rem/1 var(--mono);
+    gap: 0.75rem;
+  }
+
+  .hill-guide-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 14px;
+    padding: 0.85rem 1.1rem;
+  }
+
+  .hill-guide-card summary {
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.88rem/1.3 var(--display);
+    list-style: none;
+  }
+
+  .hill-guide-card summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .hill-guide-card summary::before {
+    color: var(--accent-ink);
+    content: '▸ ';
+    font-family: var(--mono);
+  }
+
+  .hill-guide-card[open] summary::before {
+    content: '▾ ';
+  }
+
+  .hill-steps-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.8rem;
+  }
+
+  @media (max-width: 820px) {
+    .hill-steps-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hill-step-item {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.7rem 0.85rem;
+  }
+
+  .step-badge {
+    align-items: center;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    border-radius: 999px;
+    color: var(--accent-ink);
+    display: inline-flex;
+    flex-shrink: 0;
+    font: 700 0.78rem/1 var(--mono);
+    height: 1.65rem;
+    justify-content: center;
+    width: 1.65rem;
+  }
+
+  .hill-step-item strong {
+    color: var(--ink-strong);
+    display: block;
+    font-size: 0.88rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .hill-step-item p {
+    color: var(--muted);
+    font-size: 0.81rem;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .hill-mod-note {
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .hill-equation-callout {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.65rem;
+    padding: 0.7rem 0.9rem;
+  }
+
+  .hill-equation-callout code {
+    color: var(--ink-strong);
+    font: 600 calc(0.86rem * var(--hill-scale))/1.4 var(--mono);
+  }
+
+  .hill-equation-callout span {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .hill-lab :global(.mat-named-wrap) {
+    align-items: center;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .hill-lab :global(.mat-caption) {
+    color: var(--accent-ink);
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .hill-lab :global(.rmat-col-headers) {
+    display: grid;
+    gap: 0.35rem 0.55rem;
+    padding: 0 0.95rem;
+    width: 100%;
+  }
+
+  .hill-lab :global(.rmat-col-head) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: var(--muted);
+    font: 700 0.66rem/1 var(--mono);
+    letter-spacing: 0.02em;
+    padding: 0.22rem 0.3rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .hill-lab :global(.rmat-col-head.is-hl) {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+</style>

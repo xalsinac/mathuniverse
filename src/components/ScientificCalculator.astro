@@ -1016,135 +1016,26 @@ const { compact = false } = Astro.props;
       if (!chassisEl) return;
 
       // Si estamos en la ventana popup independiente (?pip=1), el botón la cierra
-      if (isStandalonePopup && !('documentPictureInPicture' in window)) {
+      if (isStandalonePopup) {
         window.close();
         return;
       }
 
-      // Si ya está abierta la ventana PiP nativa, acoplarla de vuelta
-      if (activePipWindow && !activePipWindow.closed) {
-        restoreFromPiP();
-        return;
-      }
-
-      // 1. Intentar Document Picture-in-Picture API nativa (Always-on-Top OS Window)
-      const docPiP = (window as unknown as {
-        documentPictureInPicture?: {
-          requestWindow: (opts: { width: number; height: number }) => Promise<Window>;
-        };
-      }).documentPictureInPicture;
-
-      if (docPiP) {
-        try {
-          const pipWin = await docPiP.requestWindow({
-            width: 440,
-            height: 675,
-          });
-          activePipWindow = pipWin;
-
-          pipWin.document.title = 'Calculadora Científica — Math Universe';
-          pipWin.document.documentElement.dataset.theme =
-            document.documentElement.dataset.theme || 'dark';
-
-          // Copiar hojas de estilo de la página principal para conservar el diseño exacto
-          Array.from(document.querySelectorAll('style, link[rel="stylesheet"]')).forEach(
-            (node) => {
-              pipWin.document.head.appendChild(node.cloneNode(true));
-            },
-          );
-
-          // Ajustes específicos para la ventana flotante compacta PiP
-          const pipCustomStyle = pipWin.document.createElement('style');
-          pipCustomStyle.textContent = `
-            html, body {
-              margin: 0;
-              padding: 0;
-              background: var(--bg-raised, #14161d);
-              color: var(--ink, #f4f3ef);
-              height: 100%;
-              overflow-x: hidden;
-            }
-            .calc-chassis.is-in-pip {
-              border: 0 !important;
-              box-shadow: none !important;
-              min-height: 100vh;
-              display: flex;
-              flex-direction: column;
-            }
-            .calc-chassis.is-in-pip .vpam-badge {
-              display: none;
-            }
-            .calc-chassis.is-in-pip .calc-hud-bar {
-              padding: 0.45rem 0.65rem;
-              position: sticky;
-              top: 0;
-              z-index: 10;
-            }
-            .calc-chassis.is-in-pip .calc-screen {
-              margin: 0.55rem;
-              padding: 0.65rem 0.8rem;
-            }
-            .calc-chassis.is-in-pip .screen-natural-expr {
-              min-height: 3.1rem;
-              font-size: 1.25rem;
-            }
-            .calc-chassis.is-in-pip .screen-main-result {
-              font-size: 1.55rem;
-            }
-            .calc-chassis.is-in-pip .calc-keypad {
-              padding: 0 0.55rem 0.65rem;
-              gap: 0.4rem;
-            }
-            .calc-chassis.is-in-pip .key {
-              min-height: 2.35rem;
-            }
-          `;
-          pipWin.document.head.appendChild(pipCustomStyle);
-
-          chassisEl.classList.add('is-in-pip');
-          pipWin.document.body.appendChild(chassisEl);
-
-          if (pipDockNotice) pipDockNotice.hidden = false;
-          if (pipLabelEl) pipLabelEl.textContent = 'ACOPLAR ↙';
-
-          // Permitir escribir directamente con el teclado físico cuando la ventana PiP tiene el foco
-          pipWin.document.addEventListener('keydown', handlePhysicalKeyboard);
-
-          // Sincronizar cambios de tema claro/oscuro con la ventana PiP
-          const themeObserver = new MutationObserver(() => {
-            if (activePipWindow && !activePipWindow.closed) {
-              activePipWindow.document.documentElement.dataset.theme =
-                document.documentElement.dataset.theme || 'dark';
-            }
-          });
-          themeObserver.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ['data-theme'],
-          });
-
-          pipWin.addEventListener('pagehide', () => {
-            themeObserver.disconnect();
-            restoreFromPiP();
-          });
-
-          // Avisar a contenedores externos (ej. modal flotante en Selectividad) que se abrió PiP
-          window.dispatchEvent(new CustomEvent('calc-pip-opened'));
-          return;
-        } catch {
-          // Si falla o el usuario cancela, continuamos al fallback popup
-        }
-      }
-
-      // 2. Respaldo Universal (Safari / Firefox): Ventana emergente compacta tipo app de escritorio
+      // Ventana flotante independiente y persistente: no se cierra al cambiar de página en el navegador
       const popupW = 440;
-      const popupH = 680;
+      const popupH = 675;
       const left = Math.max(20, window.screen.availWidth - popupW - 40);
       const top = 60;
-      window.open(
-        '/herramientas?pip=1',
+      const theme = document.documentElement.dataset.theme || 'dark';
+      const win = window.open(
+        `/calc?pip=1&theme=${encodeURIComponent(theme)}`,
         'MathUniverseCalculatorPiP',
         `popup=yes,width=${popupW},height=${popupH},left=${left},top=${top},resizable=yes,scrollbars=yes`,
       );
+      if (win) {
+        win.focus();
+      }
+      window.dispatchEvent(new CustomEvent('calc-pip-opened'));
     };
 
     pipToggleBtn?.addEventListener('click', launchPiP);

@@ -124,6 +124,11 @@ import { site } from '../config/site';
     </style>
   </head>
   <body class="calc-standalone-body">
+    <script is:inline>
+      if (new URLSearchParams(window.location.search).get('pip') === '1') {
+        document.body.classList.add('is-pip-popup');
+      }
+    </script>
     <!-- Barra superior técnica de la WebApp Standalone -->
     <header class="calc-top-header">
       <div class="calc-top-left">
@@ -224,6 +229,14 @@ import { site } from '../config/site';
         } catch (_) {}
       });
 
+      // Sincronizar tema en tiempo real si cambia en la pestaña principal
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'math-universe-theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
+          document.documentElement.dataset.theme = e.newValue;
+          updateCalcCrossLinks(e.newValue);
+        }
+      });
+
       // Lógica de Instalación PWA (beforeinstallprompt)
       let deferredPrompt: any = null;
       const installBtn = document.querySelector<HTMLButtonElement>('[data-pwa-install]');
@@ -257,6 +270,20 @@ import { site } from '../config/site';
         display: flex;
         flex-direction: column;
         min-height: 100dvh;
+      }
+
+      .calc-standalone-body.is-pip-popup .calc-top-header {
+        display: none;
+      }
+
+      .calc-standalone-body.is-pip-popup .calc-main-stage {
+        padding: 0;
+        align-items: stretch;
+      }
+
+      .calc-standalone-body.is-pip-popup .calc-container-wrap {
+        max-width: 100%;
+        width: 100%;
       }
 
       /* Barra superior de la App */
