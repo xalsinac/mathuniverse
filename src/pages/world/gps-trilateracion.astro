@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import GpsTrilaterationLab from '../../components/GpsTrilaterationLab.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Trilateración y GPS — Math World | ${site.name}`}
+  description="Descubre paso a paso cómo tu móvil sabe en qué calle estás usando satélites a 20.000 km: pulsos de luz, circunferencias, el cuarto satélite y la relatividad de Einstein."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / GPS"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="gps-page">
+    <div class="gps-container">
+      <a href="/world" class="gps-back-link">← Volver a Math World</a>
+
+      <header class="gps-head">
+        <span class="gps-kicker">📍 CIUDAD, MAPAS Y GPS · 4.º ESO – BACH</span>
+        <h1>¿Cómo sabe tu móvil en qué calle estás usando satélites a 20.000 km?</h1>
+        <p class="gps-math">
+          <strong>Radiografía matemática:</strong> Circunferencias, esferas, distancias (<code>d = c · t</code>) y sistemas de 4 ecuaciones con 4 incógnitas.
+        </p>
+      </header>
+
+      <GpsTrilaterationLab />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .gps-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .gps-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .gps-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .gps-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .gps-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .gps-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .gps-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .gps-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .gps-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>

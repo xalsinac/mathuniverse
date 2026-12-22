@@ -1,0 +1,2146 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { site } from '../../config/site';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import { NOTATION_MOVES, GUIDE_BASICS, GUIDE_2X2, GUIDE_3X3, GUIDE_CFOP, MATH_EXPERIMENTS } from '../../data/rubikGuides';
+
+const renderMath = (latex: string, displayMode = true) => {
+  try {
+    return katex.renderToString(latex, { displayMode, throwOnError: false });
+  } catch {
+    return latex;
+  }
+};
+
+const estadosFormula = renderMath(
+  String.raw`\frac{8! \cdot 3^7 \cdot 12! \cdot 2^{10}}{2} = 43\,252\,003\,274\,489\,856\,000 \approx 4{,}32 \times 10^{19}`,
+  true,
+);
+
+const estados2x2Formula = renderMath(
+  String.raw`7! \cdot 3^6 = 3\,674\,160 \approx 3{,}67 \times 10^{6}`,
+  true,
+);
+---
+
+<BaseLayout
+  title={`Cubo de Rubik Studio (2×2 y 3×3) — Math World | ${site.name}`}
+  description="Aprende a resolver el cubo de Rubik 2×2 y 3×3 con un simulador 3D interactivo paso a paso, notación viva, cronómetro WCA y la teoría matemática que lo explica."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Cubo de Rubik"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <div class="rubik-shell" id="rubikShell" data-rubik-root>
+    <!-- =====================================================================
+         SIDEBAR LATERAL COLAPSABLE (ESTILO MATH SIMULATOR)
+         ===================================================================== -->
+    <aside class="rubik-sidebar" id="rubikSidebar" aria-label="Navegación del tutorial de Cubo de Rubik">
+      <div class="sidebar-inner">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <span class="sb-kicker">MATH WORLD · STUDIO 3D</span>
+            <div class="sb-title-row">
+              <span class="sb-icon" aria-hidden="true">🧊</span>
+              <h2>Cubo de Rubik</h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="sidebar-collapse-btn"
+            id="rubikSidebarCollapse"
+            title="Colapsar panel lateral"
+            aria-label="Colapsar panel lateral"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-scroll" aria-label="Secciones del curso">
+          <div class="sb-group">
+            <span class="sb-group-title">INICIO</span>
+            <button type="button" class="sb-link is-active" data-rk-section="intro">
+              <span class="sb-dot" style="--dc:#bef264;"></span>
+              <span class="sb-num">✦</span>
+              <span class="sb-label">Bienvenida</span>
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-group-title">FUNDAMENTOS</span>
+            <button type="button" class="sb-link" data-rk-section="notacion">
+              <span class="sb-dot" style="--dc:#84cc16;"></span>
+              <span class="sb-num">00</span>
+              <span class="sb-label">Anatomía y Notación</span>
+            </button>
+          </div>
+
+          <div class="sb-group" data-sb-group="basicos">
+            <button type="button" class="sb-link" data-rk-section="basicos">
+              <span class="sb-dot" style="--dc:#22d3ee;"></span>
+              <span class="sb-num">01</span>
+              <span class="sb-label">Primeros Movimientos</span>
+              <span class="sb-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="sb-sublist">
+              {GUIDE_BASICS.map((s) => (
+                <button type="button" class="sb-sublink" data-rk-jump={`basicos::${s.id}`}>
+                  <span>{s.num}.</span> {s.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="sb-group" data-sb-group="guia2x2">
+            <span class="sb-group-title">MÉTODOS PRINCIPIANTES</span>
+            <button type="button" class="sb-link" data-rk-section="guia2x2">
+              <span class="sb-dot" style="--dc:#38bdf8;"></span>
+              <span class="sb-num">02</span>
+              <span class="sb-label">Guía 2×2 (3 pasos)</span>
+              <span class="sb-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="sb-sublist">
+              {GUIDE_2X2.map((s) => (
+                <button type="button" class="sb-sublink" data-rk-jump={`guia2x2::${s.id}`}>
+                  <span>{s.num}.</span> {s.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="sb-group" data-sb-group="guia3x3">
+            <button type="button" class="sb-link" data-rk-section="guia3x3">
+              <span class="sb-dot" style="--dc:#f59e0b;"></span>
+              <span class="sb-num">03</span>
+              <span class="sb-label">Guía 3×3 (7 pasos)</span>
+              <span class="sb-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="sb-sublist">
+              {GUIDE_3X3.map((s) => (
+                <button type="button" class="sb-sublink" data-rk-jump={`guia3x3::${s.id}`}>
+                  <span>{s.num}.</span> {s.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="sb-group" data-sb-group="cfop">
+            <span class="sb-group-title">MÉTODO AVANZADO</span>
+            <button type="button" class="sb-link" data-rk-section="cfop">
+              <span class="sb-dot" style="--dc:#f43f5e;"></span>
+              <span class="sb-num">04</span>
+              <span class="sb-label">CFOP / Fridrich</span>
+              <span class="sb-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="sb-sublist">
+              {GUIDE_CFOP.map((s) => (
+                <button type="button" class="sb-sublink" data-rk-jump={`cfop::${s.id}`}>
+                  <span>{s.num}.</span> {s.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-group-title">ENTRENAMIENTO</span>
+            <button type="button" class="sb-link" data-rk-section="practica">
+              <span class="sb-dot" style="--dc:#10b981;"></span>
+              <span class="sb-num">05</span>
+              <span class="sb-label">Cubo Libre y Cronómetro</span>
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-group-title">EL PORQUÉ MATEMÁTICO</span>
+            <button type="button" class="sb-link" data-rk-section="mates">
+              <span class="sb-dot" style="--dc:#a855f7;"></span>
+              <span class="sb-num">06</span>
+              <span class="sb-label">Las Mates del Cubo</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sb-mode-switch" role="group" aria-label="Tamaño del cubo">
+            <button type="button" class="sb-size-btn" data-cube-size="2">2×2</button>
+            <button type="button" class="sb-size-btn is-active" data-cube-size="3">3×3</button>
+          </div>
+          <a href="/world" class="sb-back">← Volver a Math World</a>
+        </div>
+      </div>
+
+      <!-- Mini-rail superior para desplegar cuando está colapsado en escritorio -->
+      <button
+        type="button"
+        class="sidebar-rail-expand"
+        id="rubikRailExpand"
+        title="Expandir menú lateral"
+        aria-label="Expandir menú lateral"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </aside>
+
+    <!-- BOTÓN FLOTANTE SUPERIOR PARA MÓVIL -->
+    <button type="button" class="sidebar-expand-btn" id="rubikSidebarExpand" aria-label="Abrir índice del tutorial">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+      <span>Índice</span>
+    </button>
+    <div class="sidebar-backdrop" id="rubikBackdrop" aria-hidden="true"></div>
+
+    <!-- =====================================================================
+         BANCO DE TRABAJO PRINCIPAL (CONTENIDO + VISOR 3D STICKY)
+         ===================================================================== -->
+    <main class="rubik-main">
+      <div class="rubik-workbench is-intro" id="rubikWorkbench">
+        <!-- CABECERA DE BIENVENIDA (VISIBLE SOLO EN INTRO CON CUBO CENTRADO) -->
+        <header class="intro-hero-top">
+          <span class="rk-kicker">BIENVENIDO A RUBIK STUDIO · 2×2 Y 3×3</span>
+          <h1>Aprende a resolver el Cubo de Rubik, paso a paso y sin prisas.</h1>
+          <p>
+            Bienvenido a este pequeño curso interactivo para aprender a resolver un cubo de Rubik desde cero. No hace falta tener «mente de genio» ni memorizar fórmulas imposibles: con un par de ideas claras y un poco de práctica, cualquiera puede conseguirlo.
+          </p>
+        </header>
+
+        <!-- COLUMNA IZQUIERDA: CONTENIDO DE LAS SECCIONES -->
+        <div class="rubik-content">
+          <!-- ===== ✦ · BIENVENIDA ===== -->
+          <section class="rk-panel is-active" data-rk-panel="intro">
+            <div class="intro-story-grid">
+              <article class="intro-story-card is-lime">
+                <h2>Qué encontrarás aquí</h2>
+                <p>
+                  Una guía visual y guiada desde los <strong>primeros movimientos intuitivos</strong> hasta el método <strong>2×2</strong>, el <strong>3×3 completo</strong> y el nivel avanzado <strong>CFOP / Fridrich</strong>.
+                </p>
+                <p>
+                  Además, tendrás un <strong>laboratorio con cronómetro</strong> para practicar y un apartado donde descubrirás las <strong>matemáticas reales</strong> que esconden los giros del cubo.
+                </p>
+              </article>
+
+              <article class="intro-story-card is-cyan">
+                <h2>No tengas miedo, no tengas prisa</h2>
+                <p>
+                  Todo el mundo puede aprender a resolverlo. No pasa nada si al principio desarmas una cara o te confundes entre <code>R</code> y <code>R'</code>: <strong>es parte del juego</strong>.
+                </p>
+                <p>
+                  Gira el cubo 3D despacio cuantas veces necesites, repite los ejemplos a tu ritmo y vuelve atrás siempre que quieras. Aquí <strong>el ritmo lo marcas tú</strong>.
+                </p>
+              </article>
+            </div>
+
+            <div class="intro-actions">
+              <button type="button" class="rk-next-btn is-lg" data-rk-go="notacion">
+                Empezar el curso (00 · Anatomía y Notación) →
+              </button>
+              <button type="button" class="rk-prev-btn is-lg" data-rk-go="basicos">
+                Saltar a 01 · Primeros Movimientos
+              </button>
+            </div>
+
+            <div class="intro-scroll-cue" id="introScrollCue">
+              <span>↓ O sigue bajando para entrar al curso y llevar el cubo a la derecha</span>
+            </div>
+          </section>
+
+          <!-- ===== 00 · ANATOMÍA Y NOTACIÓN ===== -->
+          <section class="rk-panel" data-rk-panel="notacion">
+            <header class="rk-head">
+              <span class="rk-kicker">00 · FUNDAMENTOS · ANTES DE EMPEZAR</span>
+              <h1>Anatomía del Cubo y Notación Universal</h1>
+              <p>
+                Para leer cualquier algoritmo de Rubik en el mundo solo necesitas <strong>6 letras</strong> (una por cada cara). Pulsa cualquier botón de abajo y observa exactamente qué cara gira en el cubo 3D.
+              </p>
+            </header>
+
+            <div class="rk-card">
+              <h2>Las 3 piezas del cubo 3×3 (y por qué los centros son fijos)</h2>
+              <div class="anatomy-grid">
+                <div class="anat-card is-lime">
+                  <span class="anat-num">6</span>
+                  <strong>Centros (1 color)</strong>
+                  <p>Están atornillados al eje interno: <strong>nunca se mueven de sitio</strong>. El centro define siempre de qué color será esa cara.</p>
+                </div>
+                <div class="anat-card is-cyan">
+                  <span class="anat-num">12</span>
+                  <strong>Aristas (2 colores)</strong>
+                  <p>Viven entre dos centros. Son las piezas que forman las cruces y la segunda capa. (El cubo 2×2 no tiene aristas ni centros).</p>
+                </div>
+                <div class="anat-card is-amber">
+                  <span class="anat-num">8</span>
+                  <strong>Esquinas (3 colores)</strong>
+                  <p>Están en los vértices. Tienen 3 orientaciones posibles cada una (y no se pueden girar sueltas sin romper la simetría).</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="rk-card">
+              <div class="rk-card-head">
+                <h2>Pulsa una letra para ver su giro en el cubo 3D</h2>
+                <span class="rk-legend">
+                  <strong class="hl-lime">R</strong> = horario · <strong class="hl-amber">R'</strong> = antihorario · <strong class="hl-cyan">R2</strong> = 180°
+                </span>
+              </div>
+
+              <div class="notation-grid">
+                {NOTATION_MOVES.map((mv) => (
+                  <button
+                    type="button"
+                    class="notation-btn"
+                    data-play-single={mv.token}
+                    style={`--fc:${mv.faceColor};`}
+                  >
+                    <div class="nb-top">
+                      <span class="nb-token">{mv.token}</span>
+                      <span class="nb-name">{mv.label}</span>
+                    </div>
+                    <p>{mv.desc}</p>
+                  </button>
+                ))}
+              </div>
+
+              <div class="rk-tip">
+                <strong>💡 Truco para no equivocarte con el sentido horario:</strong> imagina que miras <em>de frente</em> a la cara que vas a girar (como si fuera un reloj colgado en la pared). La letra sola gira como las agujas del reloj; la apóstrofe (<code>'</code>, «prima») gira al revés.
+              </div>
+            </div>
+
+            <div class="rk-step-nav">
+              <span></span>
+              <button type="button" class="rk-next-btn" data-rk-go="basicos">
+                Ir a Primeros Movimientos →
+              </button>
+            </div>
+          </section>
+
+          <!-- ===== 01 · PRIMEROS MOVIMIENTOS ===== -->
+          <section class="rk-panel" data-rk-panel="basicos">
+            <header class="rk-head">
+              <span class="rk-kicker">01 · PRIMEROS MOVIMIENTOS · CERO EXPERIENCIA</span>
+              <h1>Antes del método: aprende a «pensar» el cubo</h1>
+              <p>
+                Aquí no memorizas largas secuencias: entiendes <strong>cómo mover una pieza sin destrozar lo demás</strong>, el truco de la <em>Margarita</em> para la cruz blanca y de dónde sale exactamente la famosa «T» lateral.
+              </p>
+            </header>
+
+            <div class="steps-stack">
+              {GUIDE_BASICS.map((step) => (
+                <article class="step-card" id={step.id}>
+                  <div class="sc-head">
+                    <span class="sc-num is-cyan">{step.num}</span>
+                    <div>
+                      <h2>{step.title}</h2>
+                      <p class="sc-sub">{step.subtitle}</p>
+                    </div>
+                  </div>
+                  <p class="sc-body" set:html={step.goalHtml} />
+                  {step.tipHtml && <div class="rk-tip" set:html={`<strong>💡 Truco:</strong> ${step.tipHtml}`} />}
+                  <div class="alg-list">
+                    {step.algs.map((a) => (
+                      <div class="alg-row">
+                        <div class="alg-meta">
+                          <strong>{a.name}</strong>
+                          <code class="alg-code">{a.alg}</code>
+                          {a.note && <small>{a.note}</small>}
+                        </div>
+                        <button
+                          type="button"
+                          class="alg-play-btn"
+                          data-load-alg={a.alg}
+                          data-alg-size="3"
+                          data-alg-focus={step.focus}
+                          data-alg-ytop={step.yellowTop ? '1' : '0'}
+                          data-alg-label={`Básico · ${a.name}`}
+                        >
+                          ▶ Ver en 3D
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div class="rk-step-nav">
+              <button type="button" class="rk-prev-btn" data-rk-go="notacion">← Notación</button>
+              <button type="button" class="rk-next-btn" data-rk-go="guia2x2">
+                Ir a la Guía 2×2 (3 pasos) →
+              </button>
+            </div>
+          </section>
+
+          <!-- ===== 02 · GUÍA 2×2 ===== -->
+          <section class="rk-panel" data-rk-panel="guia2x2">
+            <header class="rk-head">
+              <span class="rk-kicker">02 · MÉTODO 2×2 · PRINCIPIANTES</span>
+              <h1>Resolver el Cubo 2×2 en 3 pasos</h1>
+              <p>
+                El <strong>2×2</strong> es ideal para coger soltura porque solo tiene <strong>8 esquinas</strong>. Todo lo que aprendas aquí te servirá después directamente en el 3×3.
+              </p>
+            </header>
+
+            <div class="steps-stack">
+              {GUIDE_2X2.map((step) => (
+                <article class="step-card" id={step.id}>
+                  <div class="sc-head">
+                    <span class="sc-num">{step.num}</span>
+                    <div>
+                      <h2>{step.title}</h2>
+                      <p class="sc-sub">{step.subtitle}</p>
+                    </div>
+                  </div>
+                  <p class="sc-body" set:html={step.goalHtml} />
+                  {step.tipHtml && <div class="rk-tip" set:html={`<strong>💡 Truco:</strong> ${step.tipHtml}`} />}
+                  <div class="alg-list">
+                    {step.algs.map((a) => (
+                      <div class="alg-row">
+                        <div class="alg-meta">
+                          <strong>{a.name}</strong>
+                          <code class="alg-code">{a.alg}</code>
+                          {a.note && <small>{a.note}</small>}
+                        </div>
+                        <button
+                          type="button"
+                          class="alg-play-btn"
+                          data-load-alg={a.alg}
+                          data-alg-size="2"
+                          data-alg-focus={step.focus}
+                          data-alg-ytop={step.yellowTop ? '1' : '0'}
+                          data-alg-label={`2×2 · ${a.name}`}
+                        >
+                          ▶ Ver en 3D
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div class="rk-step-nav">
+              <button type="button" class="rk-prev-btn" data-rk-go="basicos">← Primeros Movimientos</button>
+              <button type="button" class="rk-next-btn" data-rk-go="guia3x3">
+                Ir a la Guía 3×3 (7 pasos) →
+              </button>
+            </div>
+          </section>
+
+          <!-- ===== 03 · GUÍA 3×3 ===== -->
+          <section class="rk-panel" data-rk-panel="guia3x3">
+            <header class="rk-head">
+              <span class="rk-kicker">03 · MÉTODO 3×3 · POR CAPAS (PRINCIPIANTES)</span>
+              <h1>Resolver el Cubo 3×3 en 7 pasos</h1>
+              <p>
+                El método clásico inspirado en Ruwix: primero la <span class="hl-lime">capa blanca</span>, luego el <span class="hl-cyan">cinturón central</span> y por último la <span class="hl-amber">capa amarilla</span>. Pulsa <strong>▶ Ver en 3D</strong> en cualquier algoritmo para ver exactamente cómo resuelve ese caso.
+              </p>
+            </header>
+
+            <div class="steps-stack">
+              {GUIDE_3X3.map((step) => (
+                <article class="step-card" id={step.id}>
+                  <div class="sc-head">
+                    <span class="sc-num is-amber">{step.num}</span>
+                    <div>
+                      <h2>{step.title}</h2>
+                      <p class="sc-sub">{step.subtitle}</p>
+                    </div>
+                  </div>
+                  <p class="sc-body" set:html={step.goalHtml} />
+                  {step.tipHtml && <div class="rk-tip" set:html={`<strong>💡 Truco:</strong> ${step.tipHtml}`} />}
+                  {step.warnHtml && <div class="rk-warn" set:html={`⚠️ ${step.warnHtml}`} />}
+                  <div class="alg-list">
+                    {step.algs.map((a) => (
+                      <div class="alg-row">
+                        <div class="alg-meta">
+                          <strong>{a.name}</strong>
+                          <code class="alg-code">{a.alg}</code>
+                          {a.note && <small>{a.note}</small>}
+                        </div>
+                        <button
+                          type="button"
+                          class="alg-play-btn"
+                          data-load-alg={a.alg}
+                          data-alg-size="3"
+                          data-alg-focus={step.focus}
+                          data-alg-ytop={step.yellowTop ? '1' : '0'}
+                          data-alg-label={`3×3 · Paso ${step.num} · ${a.name}`}
+                        >
+                          ▶ Ver en 3D
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div class="rk-step-nav">
+              <button type="button" class="rk-prev-btn" data-rk-go="guia2x2">← Guía 2×2</button>
+              <button type="button" class="rk-next-btn" data-rk-go="cfop">
+                Ir al Método Avanzado CFOP →
+              </button>
+            </div>
+          </section>
+
+          <!-- ===== 04 · MÉTODO AVANZADO (CFOP / FRIDRICH) ===== -->
+          <section class="rk-panel" data-rk-panel="cfop">
+            <header class="rk-head">
+              <span class="rk-kicker">04 · MÉTODO AVANZADO · CFOP / FRIDRICH</span>
+              <h1>El método de los campeones (CFOP)</h1>
+              <p>
+                Cuando ya dominas el método de principiantes, el siguiente salto es <strong>CFOP</strong> (<em>Cross → F2L → OLL → PLL</em>, popularizado por Jessica Fridrich). Inspirado en el enfoque gradual de Ruwix: primero aprendes F2L intuitivo, luego <strong>2-Look OLL</strong> y <strong>2-Look PLL</strong>.
+              </p>
+            </header>
+
+            <div class="cfop-banner">
+              <div class="cb-pill is-c"><strong>C</strong><span>Cross abajo</span></div>
+              <div class="cb-pill is-f"><strong>F</strong><span>2 capas juntas</span></div>
+              <div class="cb-pill is-o"><strong>O</strong><span>Orientar amarillo</span></div>
+              <div class="cb-pill is-p"><strong>P</strong><span>Permutar última</span></div>
+            </div>
+
+            <div class="steps-stack">
+              {GUIDE_CFOP.map((step) => (
+                <article class="step-card" id={step.id}>
+                  <div class="sc-head">
+                    <span class="sc-num is-rose">{step.num}</span>
+                    <div>
+                      <h2>{step.title}</h2>
+                      <p class="sc-sub">{step.subtitle}</p>
+                    </div>
+                  </div>
+                  <p class="sc-body" set:html={step.goalHtml} />
+                  {step.tipHtml && <div class="rk-tip" set:html={`<strong>💡 Truco:</strong> ${step.tipHtml}`} />}
+                  <div class="alg-list">
+                    {step.algs.map((a) => (
+                      <div class="alg-row">
+                        <div class="alg-meta">
+                          <strong>{a.name}</strong>
+                          <code class="alg-code">{a.alg}</code>
+                          {a.note && <small>{a.note}</small>}
+                        </div>
+                        <button
+                          type="button"
+                          class="alg-play-btn"
+                          data-load-alg={a.alg}
+                          data-alg-size="3"
+                          data-alg-focus={step.focus}
+                          data-alg-ytop={step.yellowTop ? '1' : '0'}
+                          data-alg-label={`CFOP · ${a.name}`}
+                        >
+                          ▶ Ver en 3D
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div class="rk-step-nav">
+              <button type="button" class="rk-prev-btn" data-rk-go="guia3x3">← Guía 3×3</button>
+              <button type="button" class="rk-next-btn" data-rk-go="practica">
+                Ir a Práctica y Cronómetro →
+              </button>
+            </div>
+          </section>
+
+          <!-- ===== 05 · CUBO LIBRE Y CRONÓMETRO ===== -->
+          <section class="rk-panel" data-rk-panel="practica">
+            <header class="rk-head">
+              <span class="rk-kicker">05 · LABORATORIO DE ENTRENAMIENTO</span>
+              <h1>Cubo Libre, Mezclas WCA y Cronómetro</h1>
+              <p>
+                Genera una mezcla oficial para practicar con tu cubo físico o resuelve directamente en el visor 3D usando la botonera.
+              </p>
+            </header>
+
+            <div class="rk-card">
+              <div class="rk-card-head">
+                <h2>Generador de mezclas</h2>
+                <div class="btn-row">
+                  <button type="button" class="rk-act-btn is-primary" id="btnScrambleCube">🔀 Mezclar cubo 3D</button>
+                  <button type="button" class="rk-act-btn" id="btnResetCube">✅ Cubo resuelto</button>
+                </div>
+              </div>
+              <div class="scramble-box" id="scrambleOutput">Pulsa «Mezclar cubo 3D» para generar una mezcla WCA.</div>
+
+              <div class="movepad-grid">
+                {['R', "R'", 'L', "L'", 'U', "U'", 'D', "D'", 'F', "F'", 'B', "B'"].map((mv) => (
+                  <button type="button" class="pad-btn" data-play-single={mv}>{mv}</button>
+                ))}
+              </div>
+            </div>
+
+            <div class="rk-card timer-card">
+              <div class="rk-card-head">
+                <h2>Cronómetro de Speedcubing</h2>
+                <button type="button" class="rk-act-btn" id="btnTimerReset">Limpiar historial</button>
+              </div>
+
+              <button type="button" class="timer-display" id="timerBtn" title="Pulsa o usa la barra espaciadora">
+                <span class="td-time" id="timerValue">00.00</span>
+                <span class="td-hint" id="timerHint">Pulsa aquí o la barra espaciadora para empezar / parar</span>
+              </button>
+
+              <div class="timer-stats">
+                <div class="ts-pill"><span>Último</span><strong id="tsLast">—</strong></div>
+                <div class="ts-pill is-best"><span>Mejor</span><strong id="tsBest">—</strong></div>
+                <div class="ts-pill"><span>Media (máx. 5)</span><strong id="tsAvg">—</strong></div>
+              </div>
+              <div class="timer-history" id="timerHistory"></div>
+            </div>
+
+            <div class="rk-step-nav">
+              <button type="button" class="rk-prev-btn" data-rk-go="cfop">← CFOP / Fridrich</button>
+              <button type="button" class="rk-next-btn" data-rk-go="mates">
+                Ir a las Matemáticas del Cubo →
+              </button>
+            </div>
+          </section>
+
+          <!-- ===== 06 · LAS MATEMÁTICAS DEL CUBO ===== -->
+          <section class="rk-panel" data-rk-panel="mates">
+            <header class="rk-head">
+              <span class="rk-kicker">06 · COMBINATORIA Y TEORÍA DE GRUPOS</span>
+              <h1>Las Matemáticas ocultas del Cubo de Rubik</h1>
+              <p>
+                Detrás de un juguete de plástico de 1974 vive uno de los mejores ejemplos tangibles de <span class="hl-violet">combinatoria</span>, <span class="hl-cyan">permutaciones</span> e <span class="hl-amber">invariantes</span>.
+              </p>
+            </header>
+
+            <div class="rk-card">
+              <h2>¿Por qué hay 43 trillones de estados en el 3×3?</h2>
+              <div class="math-box" set:html={estadosFormula} />
+              <div class="factors-grid">
+                <div class="fac-item"><strong>8!</strong><span>Permutaciones posibles de las 8 esquinas.</span></div>
+                <div class="fac-item"><strong>3⁷</strong><span>Orientaciones de esquina (la 8.ª queda obligada por suma mód 3).</span></div>
+                <div class="fac-item"><strong>12!</strong><span>Permutaciones posibles de las 12 aristas.</span></div>
+                <div class="fac-item"><strong>2¹⁰</strong><span>Orientaciones de arista (la 12.ª queda obligada por paridad).</span></div>
+                <div class="fac-item is-warn"><strong>÷ 2</strong><span>No puedes intercambiar 2 piezas sueltas sin alterar otras dos.</span></div>
+              </div>
+              <p class="sc-sub" style="margin-top:0.5rem;">En el <strong>2×2</strong> (con una esquina fijada como referencia) las combinaciones bajan a:</p>
+              <div class="math-box is-sm" set:html={estados2x2Formula} />
+            </div>
+
+            <div class="rk-card">
+              <div class="rk-card-head">
+                <h2>Orden de un algoritmo (experimento en vivo)</h2>
+                <span class="rk-legend" id="orderCounter">Ciclos: 0</span>
+              </div>
+              <p class="sc-body">
+                Si repites <strong>cualquier</strong> secuencia fija de giros sobre un cubo resuelto, tarde o temprano <strong>siempre vuelve al estado inicial</strong> (el número de repeticiones se llama <span class="hl-violet">orden</span> en Teoría de Grupos).
+              </p>
+              <div class="steps-stack">
+                {MATH_EXPERIMENTS.map((ex) => (
+                  <div class="alg-row">
+                    <div class="alg-meta">
+                      <strong>{ex.name} · Orden {ex.order}</strong>
+                      <code class="alg-code">{ex.alg}</code>
+                      <small>{ex.summary}</small>
+                    </div>
+                    <button
+                      type="button"
+                      class="alg-play-btn"
+                      data-cycle-alg={ex.alg}
+                      data-cycle-order={ex.order}
+                    >
+                      ↻ Repetir ×1
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div class="anatomy-grid">
+              <div class="anat-card is-lime">
+                <span class="anat-num">20</span>
+                <strong>Número de Dios</strong>
+                <p>En 2010 se demostró (con ordenadores de Google) que <strong>cualquier</strong> mezcla del 3×3 se resuelve en como máximo <strong>20 giros</strong>.</p>
+              </div>
+              <div class="anat-card is-cyan">
+                <span class="anat-num">ABA⁻¹B⁻¹</span>
+                <strong>Conmutadores</strong>
+                <p>La mayoría de algoritmos hacen algo, lo deshacen ligeramente desplazado y dejan casi todo intacto salvo unas pocas piezas.</p>
+              </div>
+              <div class="anat-card is-rose">
+                <span class="anat-num">1/12</span>
+                <strong>Cubo imposible</strong>
+                <p>Si desmontas el cubo y giras <strong>una sola esquina</strong>, rompes la invariante de suma mód 3: ¡no existe ninguna secuencia que lo resuelva!</p>
+              </div>
+            </div>
+
+            <div class="rk-step-nav">
+              <button type="button" class="rk-prev-btn" data-rk-go="practica">← Práctica y Cronómetro</button>
+              <button type="button" class="rk-next-btn" data-rk-go="notacion">↺ Volver al Inicio</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- COLUMNA DERECHA: VISOR 3D INTERACTIVO STICKY -->
+        <aside class="rubik-stage-col" aria-label="Visor 3D interactivo del cubo de Rubik">
+          <div class="stage-sticky">
+            <div class="stage-topbar">
+              <div class="st-left">
+                <span class="status-pill is-ok" id="cubeSolvedBadge">✅ Resuelto</span>
+                <span class="stage-label" id="stageActiveLabel">Cubo 3×3 libre</span>
+              </div>
+              <div class="st-right">
+                <button type="button" class="mini-btn" id="btnToggleSize" title="Cambiar entre 2×2 y 3×3">3×3</button>
+                <button type="button" class="mini-btn" id="btnResetCam" title="Centrar cámara">↺ Vista</button>
+              </div>
+            </div>
+
+            <div class="cube-canvas-wrap">
+              <canvas id="rubikCanvas" width="420" height="420" aria-label="Cubo de Rubik 3D interactivo"></canvas>
+              <div class="canvas-drag-tip">Arrastra para rotar el cubo</div>
+            </div>
+
+            <!-- SECUENCIA ACTIVA -->
+            <div class="active-alg-strip" id="activeAlgStrip">
+              <span class="aas-empty">Pulsa una letra o «▶ Ver en 3D» en cualquier paso</span>
+            </div>
+
+            <!-- CONTROLES DE REPRODUCCIÓN -->
+            <div class="player-bar">
+              <button type="button" class="pl-btn is-primary" id="btnPlayPause">▶ Play</button>
+              <button type="button" class="pl-btn" id="btnStepOnce">⏭ 1 giro</button>
+              <button type="button" class="pl-btn" id="btnResetCase">⏮ Reiniciar</button>
+              <select id="speedSelect" class="speed-select" aria-label="Velocidad de animación">
+                <option value="520">Lento</option>
+                <option value="320" selected>Normal</option>
+                <option value="170">Rápido</option>
+              </select>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    applyAlgorithm,
+    applyMove,
+    cloneCube,
+    createSolvedCube,
+    drawCube3D,
+    generateScramble,
+    invertAlgorithm,
+    isCubeSolved,
+    parseAlgorithm,
+    parseMove,
+    type CubeCamera,
+    type CubeMove,
+    type CubeState,
+    type Cubie,
+    type Sticker,
+  } from '../../lib/rubikEngine';
+  import type { FocusMode } from '../../data/rubikGuides';
+
+  const root = document.querySelector<HTMLElement>('[data-rubik-root]');
+  if (root) {
+    const shell = document.getElementById('rubikShell')!;
+    const sidebar = document.getElementById('rubikSidebar')!;
+    const backdrop = document.getElementById('rubikBackdrop')!;
+    const canvas = document.getElementById('rubikCanvas') as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+
+    const solvedBadge = document.getElementById('cubeSolvedBadge')!;
+    const stageLabel = document.getElementById('stageActiveLabel')!;
+    const algStrip = document.getElementById('activeAlgStrip')!;
+    const btnPlayPause = document.getElementById('btnPlayPause') as HTMLButtonElement;
+    const btnToggleSize = document.getElementById('btnToggleSize') as HTMLButtonElement;
+    const speedSelect = document.getElementById('speedSelect') as HTMLSelectElement;
+    const orderCounter = document.getElementById('orderCounter');
+
+    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+
+    // DPR HiDPI
+    const LOGICAL_SIZE = 420;
+    const setupCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(LOGICAL_SIZE * dpr);
+      canvas.height = Math.round(LOGICAL_SIZE * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    setupCanvas();
+
+    // Estado principal del cubo
+    const state = {
+      cube: createSolvedCube(3, true),
+      initialSnapshot: createSolvedCube(3, true),
+      focus: 'all' as FocusMode,
+      camera: { yaw: -0.62, pitch: 0.52 } as CubeCamera,
+      dragging: false,
+      lastPt: { x: 0, y: 0 },
+      queue: [] as CubeMove[],
+      algMoves: [] as CubeMove[],
+      algIdx: 0,
+      playing: false,
+      anim: null as null | { move: CubeMove; start: number; dur: number; advanceAlg: boolean },
+      cycleAlg: '',
+      cycleCount: 0,
+      autoOrbit: true,
+    };
+
+    const makeDimFilter = (mode: FocusMode, size: 2 | 3) => {
+      if (mode === 'all') return undefined;
+      return (c: Cubie, s: Sticker) => {
+        const isCenter = size === 3 && Math.abs(c.home[0]) + Math.abs(c.home[1]) + Math.abs(c.home[2]) === 2;
+        if (isCenter) return false;
+        const hasWhite = c.stickers.some((st) => st.color === 'W');
+        const hasYellow = c.stickers.some((st) => st.color === 'Y');
+        if (mode === 'cross') {
+          const isEdge = Math.abs(c.home[0]) + Math.abs(c.home[1]) + Math.abs(c.home[2]) === 4;
+          return !(isEdge && hasWhite) || (s.color !== 'W' && !c.stickers.some((st) => st.color === 'W'));
+        }
+        if (mode === 'firstLayer') return !hasWhite;
+        if (mode === 'f2l') return hasYellow;
+        return false;
+      };
+    };
+
+    const renderFrame = (now = performance.now()) => {
+      let activeAnim: { move: CubeMove; progress: number } | null = null;
+      if (state.anim) {
+        const p = Math.min(1, (now - state.anim.start) / state.anim.dur);
+        if (p >= 1) {
+          const finished = state.anim;
+          applyMove(state.cube, finished.move);
+          state.anim = null;
+          if (finished.advanceAlg) state.algIdx++;
+          updateStatusUI();
+          if (state.queue.length > 0) {
+            const next = state.queue.shift()!;
+            state.anim = { move: next, start: now, dur: Number(speedSelect.value), advanceAlg: state.playing || finished.advanceAlg };
+          } else {
+            state.playing = false;
+            btnPlayPause.textContent = '▶ Play';
+          }
+        } else {
+          activeAnim = { move: state.anim.move, progress: p };
+        }
+      } else if (state.playing && state.algIdx < state.algMoves.length) {
+        const mv = state.algMoves[state.algIdx];
+        state.anim = { move: mv, start: now, dur: Number(speedSelect.value), advanceAlg: true };
+        activeAnim = { move: mv, progress: 0 };
+        renderAlgStrip();
+      } else if (state.playing) {
+        state.playing = false;
+        btnPlayPause.textContent = '▶ Play';
+      }
+
+      drawCube3D(ctx, LOGICAL_SIZE, LOGICAL_SIZE, state.cube, {
+        camera: state.camera,
+        dark: isDark(),
+        activeAnim,
+        dimFilter: makeDimFilter(state.focus, state.cube.size),
+      });
+    };
+
+    const updateStatusUI = () => {
+      const solved = isCubeSolved(state.cube);
+      solvedBadge.textContent = solved ? '✅ Resuelto' : '🧩 En curso';
+      solvedBadge.classList.toggle('is-ok', solved);
+      solvedBadge.classList.toggle('is-wip', !solved);
+      btnToggleSize.textContent = `${state.cube.size}×${state.cube.size}`;
+      document.querySelectorAll<HTMLButtonElement>('[data-cube-size]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.cubeSize) === state.cube.size);
+      });
+      renderAlgStrip();
+    };
+
+    const renderAlgStrip = () => {
+      if (state.algMoves.length === 0) {
+        algStrip.innerHTML = '<span class="aas-empty">Pulsa una letra o «▶ Ver en 3D» en cualquier paso</span>';
+        return;
+      }
+      algStrip.innerHTML = state.algMoves
+        .map((m, idx) => {
+          const cls = idx === state.algIdx ? ' is-now' : idx < state.algIdx ? ' is-done' : '';
+          return `<span class="alg-chip${cls}">${m.token}</span>`;
+        })
+        .join('');
+    };
+
+    const setCubeSize = (size: 2 | 3) => {
+      state.playing = false;
+      state.anim = null;
+      state.queue = [];
+      state.algMoves = [];
+      state.algIdx = 0;
+      state.focus = 'all';
+      state.cycleAlg = '';
+      state.cycleCount = 0;
+      if (orderCounter) orderCounter.textContent = 'Ciclos: 0';
+      state.cube = createSolvedCube(size, true);
+      state.initialSnapshot = cloneCube(state.cube);
+      stageLabel.textContent = `Cubo ${size}×${size} libre`;
+      btnPlayPause.textContent = '▶ Play';
+      updateStatusUI();
+    };
+
+    const enqueueSingleMove = (token: string) => {
+      const mv = parseMove(token);
+      if (!mv) return;
+      if (state.anim) {
+        state.queue.push(mv);
+      } else {
+        state.anim = { move: mv, start: performance.now(), dur: Number(speedSelect.value), advanceAlg: false };
+      }
+    };
+
+    const loadAlgorithmCase = (alg: string, size: 2 | 3, focus: FocusMode, yellowTop: boolean, label: string) => {
+      state.playing = false;
+      state.anim = null;
+      state.queue = [];
+      const solved = createSolvedCube(size, yellowTop);
+      // Invertimos el algoritmo para dejar el cubo listo en el "antes" del caso
+      applyAlgorithm(solved, invertAlgorithm(alg));
+      state.cube = solved;
+      state.initialSnapshot = cloneCube(solved);
+      state.focus = focus;
+      state.algMoves = parseAlgorithm(alg);
+      state.algIdx = 0;
+      stageLabel.textContent = label;
+      btnPlayPause.textContent = '⏸ Pausa';
+      updateStatusUI();
+      state.playing = true;
+    };
+
+    // Eventos cámara 3D
+    canvas.addEventListener('pointerdown', (e) => {
+      state.dragging = true;
+      state.autoOrbit = false;
+      state.lastPt = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = 'grabbing';
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const dx = e.clientX - state.lastPt.x;
+      const dy = e.clientY - state.lastPt.y;
+      state.lastPt = { x: e.clientX, y: e.clientY };
+      state.camera.yaw -= dx * 0.011;
+      state.camera.pitch = Math.max(-1.25, Math.min(1.25, state.camera.pitch + dy * 0.011));
+    });
+    const endDrag = () => {
+      state.dragging = false;
+      canvas.style.cursor = 'grab';
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    // Controles del visor
+    document.getElementById('btnResetCam')?.addEventListener('click', () => {
+      state.camera = { yaw: -0.62, pitch: 0.52 };
+    });
+    btnToggleSize.addEventListener('click', () => setCubeSize(state.cube.size === 3 ? 2 : 3));
+    document.querySelectorAll<HTMLButtonElement>('[data-cube-size]').forEach((b) => {
+      b.addEventListener('click', () => setCubeSize(Number(b.dataset.cubeSize) === 2 ? 2 : 3));
+    });
+
+    btnPlayPause.addEventListener('click', () => {
+      if (state.algMoves.length === 0) return;
+      if (state.algIdx >= state.algMoves.length) {
+        state.cube = cloneCube(state.initialSnapshot);
+        state.algIdx = 0;
+      }
+      state.playing = !state.playing;
+      btnPlayPause.textContent = state.playing ? '⏸ Pausa' : '▶ Play';
+      renderAlgStrip();
+    });
+
+    document.getElementById('btnStepOnce')?.addEventListener('click', () => {
+      if (state.algMoves.length === 0 || state.anim) return;
+      state.playing = false;
+      btnPlayPause.textContent = '▶ Play';
+      if (state.algIdx < state.algMoves.length) {
+        state.anim = {
+          move: state.algMoves[state.algIdx],
+          start: performance.now(),
+          dur: Number(speedSelect.value),
+          advanceAlg: true,
+        };
+        renderAlgStrip();
+      }
+    });
+
+    document.getElementById('btnResetCase')?.addEventListener('click', () => {
+      state.playing = false;
+      state.anim = null;
+      state.queue = [];
+      state.cube = cloneCube(state.initialSnapshot);
+      state.algIdx = 0;
+      btnPlayPause.textContent = '▶ Play';
+      updateStatusUI();
+    });
+
+    // Botones de notación y algoritmos en el contenido
+    root.querySelectorAll<HTMLButtonElement>('[data-play-single]').forEach((btn) => {
+      btn.addEventListener('click', () => enqueueSingleMove(btn.dataset.playSingle || ''));
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-load-alg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const alg = btn.dataset.loadAlg || '';
+        const size = Number(btn.dataset.algSize) === 2 ? 2 : 3;
+        const focus = (btn.dataset.algFocus as FocusMode) || 'all';
+        const ytop = btn.dataset.algYtop !== '0';
+        const label = btn.dataset.algLabel || 'Algoritmo';
+        loadAlgorithmCase(alg, size, focus, ytop, label);
+      });
+    });
+
+    // Experimentos matemáticos (orden / ciclos)
+    root.querySelectorAll<HTMLButtonElement>('[data-cycle-alg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const alg = btn.dataset.cycleAlg || '';
+        if (state.cycleAlg !== alg || state.cube.size !== 3) {
+          setCubeSize(3);
+          state.cycleAlg = alg;
+          state.cycleCount = 0;
+        }
+        state.cycleCount++;
+        const moves = parseAlgorithm(alg);
+        state.algMoves = moves;
+        state.algIdx = 0;
+        state.queue = [...moves];
+        const first = state.queue.shift();
+        if (first && !state.anim) {
+          state.anim = { move: first, start: performance.now(), dur: 170, advanceAlg: true };
+        }
+        if (orderCounter) {
+          orderCounter.textContent = `Ciclos de ${alg}: ${state.cycleCount} / ${btn.dataset.cycleOrder}`;
+        }
+      });
+    });
+
+    // Mezcla y Reset en Práctica
+    const scrambleOut = document.getElementById('scrambleOutput')!;
+    document.getElementById('btnScrambleCube')?.addEventListener('click', () => {
+      const scr = generateScramble(state.cube.size);
+      scrambleOut.textContent = scr;
+      state.playing = false;
+      state.anim = null;
+      state.queue = [];
+      state.focus = 'all';
+      state.cube = createSolvedCube(state.cube.size, true);
+      applyAlgorithm(state.cube, scr);
+      state.initialSnapshot = cloneCube(state.cube);
+      state.algMoves = parseAlgorithm(scr);
+      state.algIdx = state.algMoves.length;
+      stageLabel.textContent = `Mezcla ${state.cube.size}×${state.cube.size}`;
+      updateStatusUI();
+    });
+
+    document.getElementById('btnResetCube')?.addEventListener('click', () => {
+      scrambleOut.textContent = 'Cubo resuelto. Pulsa «Mezclar cubo 3D» para empezar.';
+      setCubeSize(state.cube.size);
+    });
+
+    // Cronómetro Speedcubing
+    let timerRunning = false;
+    let timerStart = 0;
+    let timerRaf = 0;
+    let times: number[] = [];
+    const timerVal = document.getElementById('timerValue')!;
+    const timerHint = document.getElementById('timerHint')!;
+    const tsLast = document.getElementById('tsLast')!;
+    const tsBest = document.getElementById('tsBest')!;
+    const tsAvg = document.getElementById('tsAvg')!;
+    const timerHistory = document.getElementById('timerHistory')!;
+
+    const fmtTime = (ms: number) => (ms / 1000).toFixed(2).padStart(5, '0');
+    const updateTimerStats = () => {
+      if (times.length === 0) {
+        tsLast.textContent = '—';
+        tsBest.textContent = '—';
+        tsAvg.textContent = '—';
+        timerHistory.innerHTML = '';
+        return;
+      }
+      tsLast.textContent = `${fmtTime(times[0])} s`;
+      tsBest.textContent = `${fmtTime(Math.min(...times))} s`;
+      const recent = times.slice(0, 5);
+      const avg = recent.reduce((a, b) => a + b, 0) / recent.length;
+      tsAvg.textContent = `${fmtTime(avg)} s`;
+      timerHistory.innerHTML = recent
+        .map((t, i) => `<span class="th-chip">#${times.length - i}: ${fmtTime(t)} s</span>`)
+        .join('');
+    };
+
+    const tickTimer = () => {
+      if (!timerRunning) return;
+      timerVal.textContent = fmtTime(performance.now() - timerStart);
+      timerRaf = requestAnimationFrame(tickTimer);
+    };
+
+    const toggleTimer = () => {
+      if (!timerRunning) {
+        timerRunning = true;
+        timerStart = performance.now();
+        timerHint.textContent = 'Pulsa de nuevo o ESPACIO para parar';
+        tickTimer();
+      } else {
+        timerRunning = false;
+        cancelAnimationFrame(timerRaf);
+        const elapsed = performance.now() - timerStart;
+        timerVal.textContent = fmtTime(elapsed);
+        timerHint.textContent = 'Pulsa aquí o la barra espaciadora para empezar / parar';
+        times.unshift(elapsed);
+        updateTimerStats();
+      }
+    };
+
+    document.getElementById('timerBtn')?.addEventListener('click', toggleTimer);
+    document.getElementById('btnTimerReset')?.addEventListener('click', () => {
+      times = [];
+      timerVal.textContent = '00.00';
+      updateTimerStats();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const practicaActive = document.querySelector('[data-rk-panel="practica"]')?.classList.contains('is-active');
+      if (e.code === 'Space' && practicaActive && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        toggleTimer();
+      }
+    });
+
+    // Navegación lateral tipo acordeón + transición FLIP del cubo (centro ↔ derecha)
+    const workbench = document.getElementById('rubikWorkbench')!;
+    const stageSticky = root.querySelector<HTMLElement>('.stage-sticky')!;
+    const introCue = document.getElementById('introScrollCue');
+    const links = root.querySelectorAll<HTMLButtonElement>('[data-rk-section]');
+    const groups = root.querySelectorAll<HTMLElement>('[data-sb-group]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-rk-panel]');
+    let currentSection = 'intro';
+    let scrollTransitionLock = false;
+
+    const switchSection = (sec: string, anchorId?: string) => {
+      const wasIntro = currentSection === 'intro';
+      const nextIntro = sec === 'intro';
+      const shouldFlip = wasIntro !== nextIntro && window.innerWidth > 1120;
+      const before = shouldFlip ? stageSticky.getBoundingClientRect() : null;
+
+      currentSection = sec;
+      links.forEach((l) => l.classList.toggle('is-active', l.dataset.rkSection === sec));
+      groups.forEach((g) => g.classList.toggle('is-open', g.dataset.sbGroup === sec));
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.rkPanel === sec));
+      workbench.classList.toggle('is-intro', nextIntro);
+
+      if (nextIntro) {
+        if (state.cube.size !== 3) setCubeSize(3);
+        state.focus = 'all';
+        state.autoOrbit = true;
+      } else {
+        state.autoOrbit = false;
+      }
+
+      if (sec === 'guia2x2' && state.cube.size !== 2) setCubeSize(2);
+      if ((sec === 'basicos' || sec === 'guia3x3' || sec === 'cfop') && state.cube.size !== 3) setCubeSize(3);
+      sidebar.classList.remove('mobile-open');
+      backdrop.classList.remove('show');
+
+      if (shouldFlip && before) {
+        const after = stageSticky.getBoundingClientRect();
+        const dx = before.left - after.left;
+        const dy = before.top - after.top;
+        stageSticky.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(${before.width / Math.max(1, after.width)})` },
+            { transform: 'translate(0, 0) scale(1)' },
+          ],
+          { duration: 540, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      }
+
+      if (anchorId) {
+        requestAnimationFrame(() => document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    // Al bajar en la pantalla de bienvenida, desplazar el cubo a la derecha y abrir 00
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (currentSection !== 'intro' || scrollTransitionLock || !introCue) return;
+        if (window.scrollY > 140 && introCue.getBoundingClientRect().top < window.innerHeight - 20) {
+          scrollTransitionLock = true;
+          switchSection('notacion');
+          setTimeout(() => {
+            scrollTransitionLock = false;
+          }, 700);
+        }
+      },
+      { passive: true },
+    );
+
+    links.forEach((btn) => btn.addEventListener('click', () => switchSection(btn.dataset.rkSection || 'intro')));
+    root.querySelectorAll<HTMLButtonElement>('[data-rk-go]').forEach((btn) => {
+      btn.addEventListener('click', () => switchSection(btn.dataset.rkGo || 'notacion'));
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-rk-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [sec, id] = (btn.dataset.rkJump || '').split('::');
+        if (sec) switchSection(sec, id);
+      });
+    });
+
+    // Colapsar / expandir sidebar (mini-rail lateral con flecha arriba en escritorio)
+    document.getElementById('rubikSidebarCollapse')?.addEventListener('click', () => {
+      if (window.innerWidth <= 960) {
+        sidebar.classList.remove('mobile-open');
+        backdrop.classList.remove('show');
+      } else {
+        shell.classList.add('is-collapsed');
+      }
+    });
+    document.getElementById('rubikRailExpand')?.addEventListener('click', () => {
+      shell.classList.remove('is-collapsed');
+    });
+    document.getElementById('rubikSidebarExpand')?.addEventListener('click', () => {
+      sidebar.classList.add('mobile-open');
+      backdrop.classList.add('show');
+    });
+    backdrop.addEventListener('click', () => {
+      sidebar.classList.remove('mobile-open');
+      backdrop.classList.remove('show');
+    });
+
+    // Redibujar en bucle ligero (con giro suave en la pantalla de bienvenida)
+    const loop = (now: number) => {
+      if (currentSection === 'intro' && state.autoOrbit && !state.dragging && !state.anim) {
+        state.camera.yaw += 0.0038;
+      }
+      renderFrame(now);
+      requestAnimationFrame(loop);
+    };
+    updateStatusUI();
+    requestAnimationFrame(loop);
+  }
+</script>
+
+<style>
+  .rubik-shell {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    --sb-width: 278px;
+    display: flex;
+    min-height: calc(100dvh - 64px);
+    position: relative;
+  }
+
+  :global([data-theme="dark"]) .rubik-shell {
+    --world-accent-ink: #a3e635;
+  }
+
+  /* PALABRAS CLAVE EN COLOR */
+  .rubik-shell :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .rubik-shell :global(.hl-lime) { color: #a3e635; }
+  .rubik-shell :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .rubik-shell :global(.hl-cyan) { color: #38bdf8; }
+  .rubik-shell :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .rubik-shell :global(.hl-amber) { color: #fbbf24; }
+  .rubik-shell :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .rubik-shell :global(.hl-rose) { color: #fb7185; }
+  .rubik-shell :global(.hl-violet) { color: #6d28d9; font-weight: 800; }
+  :global([data-theme="dark"]) .rubik-shell :global(.hl-violet) { color: #c084fc; }
+
+  /* ================= SIDEBAR ESTILO MATH SIMULATOR ================= */
+  .rubik-sidebar {
+    background: var(--bg-raised);
+    border-right: 1px solid var(--line);
+    flex-shrink: 0;
+    height: calc(100dvh - 64px);
+    position: sticky;
+    top: 64px;
+    transition: width 0.22s ease, transform 0.24s ease;
+    width: var(--sb-width);
+    z-index: 30;
+  }
+
+  .rubik-shell.is-collapsed .rubik-sidebar {
+    width: 44px;
+  }
+
+  .rubik-shell.is-collapsed .sidebar-inner {
+    display: none;
+  }
+
+  .sidebar-rail-expand {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    display: none;
+    height: 30px;
+    left: 7px;
+    place-items: center;
+    position: absolute;
+    top: 14px;
+    width: 30px;
+  }
+  .sidebar-rail-expand:hover {
+    border-color: var(--world-accent);
+    color: var(--world-accent-ink);
+  }
+  .rubik-shell.is-collapsed .sidebar-rail-expand {
+    display: grid;
+  }
+
+  .sidebar-inner {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .sidebar-header {
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem 1rem 0.9rem;
+  }
+
+  .sb-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.6rem/1 var(--mono);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.28rem;
+  }
+
+  .sb-title-row {
+    align-items: center;
+    display: flex;
+    gap: 0.45rem;
+  }
+  .sb-icon { font-size: 1.25rem; }
+  .sb-title-row h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.12rem;
+    margin: 0;
+  }
+
+  .sidebar-collapse-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    display: grid;
+    height: 30px;
+    place-items: center;
+    width: 30px;
+  }
+  .sidebar-collapse-btn:hover { border-color: var(--world-accent); color: var(--ink-strong); }
+
+  .sidebar-scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1.3rem;
+    overflow-y: auto;
+    padding: 1.1rem 0.78rem;
+  }
+
+  .sb-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+  }
+
+  .sb-group-title {
+    color: var(--muted);
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.1em;
+    padding: 0 0.55rem 0.22rem;
+  }
+
+  .sb-link {
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    font: 700 0.84rem/1.2 var(--sans);
+    gap: 0.5rem;
+    padding: 0.55rem 0.6rem;
+    text-align: left;
+    transition: all 0.14s ease;
+  }
+  .sb-link:hover { background: var(--bg-sunken); color: var(--ink-strong); }
+  .sb-link.is-active {
+    background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-sunken));
+    border-color: color-mix(in srgb, var(--world-accent) 48%, var(--line));
+    color: var(--ink-strong);
+  }
+
+  .sb-dot {
+    background: var(--dc);
+    border-radius: 50%;
+    flex-shrink: 0;
+    height: 8px;
+    width: 8px;
+  }
+  .sb-num {
+    color: var(--muted);
+    font: 700 0.68rem/1 var(--mono);
+  }
+
+  .sb-chev {
+    color: var(--muted);
+    font-size: 0.72rem;
+    margin-left: auto;
+    transition: transform 0.18s ease;
+  }
+  .sb-group.is-open .sb-chev {
+    color: var(--world-accent-ink);
+    transform: rotate(180deg);
+  }
+
+  .sb-sublist {
+    border-left: 1px solid var(--line);
+    display: none;
+    flex-direction: column;
+    gap: 0.34rem;
+    margin: 0.25rem 0 0.2rem 1rem;
+    padding: 0.22rem 0 0.22rem 0.65rem;
+  }
+  .sb-group.is-open .sb-sublist {
+    display: flex;
+  }
+  .sb-sublink {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    font: 500 0.76rem/1.42 var(--sans);
+    padding: 0.32rem 0.45rem;
+    text-align: left;
+  }
+  .sb-sublink:hover { background: var(--bg-sunken); color: var(--ink-strong); }
+  .sb-sublink span { color: var(--world-accent-ink); font-family: var(--mono); font-weight: 700; }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+  }
+  .sb-mode-switch {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    display: grid;
+    gap: 0.2rem;
+    grid-template-columns: 1fr 1fr;
+    padding: 0.2rem;
+  }
+  .sb-size-btn {
+    background: transparent;
+    border: none;
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.4rem;
+  }
+  .sb-size-btn.is-active { background: var(--world-accent); color: #071406; }
+  .sb-back {
+    color: var(--muted);
+    font: 600 0.74rem/1 var(--mono);
+    text-decoration: none;
+  }
+  .sb-back:hover { color: var(--world-accent-ink); }
+
+  .sidebar-expand-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+    color: var(--ink-strong);
+    cursor: pointer;
+    display: none;
+    font: 700 0.72rem/1 var(--mono);
+    gap: 0.3rem;
+    left: 12px;
+    padding: 0.48rem 0.8rem;
+    position: fixed;
+    top: 74px;
+    z-index: 45;
+  }
+
+  .sidebar-backdrop {
+    background: rgba(0, 0, 0, 0.52);
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: fixed;
+    transition: opacity 0.2s ease;
+    z-index: 50;
+  }
+  .sidebar-backdrop.show { opacity: 1; pointer-events: auto; }
+
+  /* ================= WORKBENCH PRINCIPAL + INTRO CENTRADA ================= */
+  .rubik-main {
+    flex: 1;
+    min-width: 0;
+    padding: 2.1rem 1.85rem 5.5rem;
+  }
+
+  .rubik-workbench {
+    display: grid;
+    gap: 2.1rem;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 430px);
+    margin: 0 auto;
+    max-width: 1240px;
+  }
+
+  .intro-hero-top {
+    display: none;
+    max-width: 740px;
+    text-align: center;
+  }
+
+  .rubik-workbench.is-intro {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+    max-width: 860px;
+    padding-bottom: 5rem;
+  }
+
+  .rubik-workbench.is-intro .intro-hero-top {
+    display: block;
+    order: 1;
+  }
+  .intro-hero-top h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.85rem, 3.8vw, 2.75rem);
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+    margin: 0.45rem 0 0.95rem;
+  }
+  .intro-hero-top p {
+    color: var(--muted);
+    font-size: 1.08rem;
+    letter-spacing: 0.012em;
+    line-height: 1.82;
+    margin: 0 auto;
+    max-width: 64ch;
+  }
+
+  .rubik-workbench.is-intro .rubik-stage-col {
+    max-width: 440px;
+    order: 2;
+    width: 100%;
+  }
+  .rubik-workbench.is-intro .stage-sticky {
+    position: static;
+  }
+  .rubik-workbench.is-intro .active-alg-strip,
+  .rubik-workbench.is-intro .player-bar {
+    display: none;
+  }
+  .rubik-workbench.is-intro .rubik-content {
+    order: 3;
+    width: 100%;
+  }
+
+  .intro-story-grid {
+    display: grid;
+    gap: 1.45rem;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .intro-story-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    padding: 1.75rem 1.85rem;
+  }
+  .intro-story-card.is-lime { border-top: 3px solid #84cc16; }
+  .intro-story-card.is-cyan { border-top: 3px solid #38bdf8; }
+  .intro-story-card h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.24rem;
+    margin: 0;
+  }
+  .intro-story-card p {
+    color: var(--muted);
+    font-size: 1rem;
+    letter-spacing: 0.012em;
+    line-height: 1.8;
+    margin: 0;
+  }
+
+  .intro-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    justify-content: center;
+    margin-top: 0.5rem;
+  }
+  .rk-next-btn.is-lg,
+  .rk-prev-btn.is-lg {
+    font-size: 0.82rem;
+    padding: 0.86rem 1.45rem;
+  }
+
+  .intro-scroll-cue {
+    color: var(--muted);
+    font: 600 0.78rem/1.4 var(--mono);
+    letter-spacing: 0.03em;
+    margin-top: 1.25rem;
+    opacity: 0.82;
+    text-align: center;
+  }
+
+  .rk-panel { display: none; }
+  .rk-panel.is-active {
+    display: flex;
+    flex-direction: column;
+    gap: 1.85rem;
+  }
+
+  .rk-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-radius: 18px;
+    padding: 1.65rem 1.85rem;
+  }
+  .rk-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.09em;
+    margin-bottom: 0.55rem;
+  }
+  .rk-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 2.6vw, 2rem);
+    line-height: 1.2;
+    margin: 0 0 0.65rem;
+  }
+  .rk-head p {
+    color: var(--muted);
+    font-size: 1rem;
+    letter-spacing: 0.01em;
+    line-height: 1.74;
+    margin: 0;
+  }
+
+  .rk-card, .step-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.3rem;
+    padding: 1.7rem 1.85rem;
+  }
+  .rk-card h2, .step-card h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.22rem;
+    line-height: 1.26;
+    margin: 0;
+  }
+  .rk-card-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: space-between;
+  }
+  .rk-legend { color: var(--muted); font: 600 0.76rem/1 var(--mono); }
+
+  /* ANATOMÍA */
+  .anatomy-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .anat-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem;
+  }
+  .anat-card.is-lime { border-top: 3px solid #84cc16; }
+  .anat-card.is-cyan { border-top: 3px solid #38bdf8; }
+  .anat-card.is-amber { border-top: 3px solid #f59e0b; }
+  .anat-card.is-rose { border-top: 3px solid #f43f5e; }
+  .anat-num { color: var(--ink-strong); font: 900 1.45rem/1 var(--mono); }
+  .anat-card strong { color: var(--ink-strong); font-size: 0.9rem; }
+  .anat-card p { color: var(--muted); font-size: 0.82rem; line-height: 1.44; margin: 0; }
+
+  /* BOTONERA DE NOTACIÓN */
+  .notation-grid {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  }
+  .notation-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--fc);
+    border-radius: 11px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    padding: 0.65rem 0.78rem;
+    text-align: left;
+    transition: transform 0.12s ease, border-color 0.14s ease;
+  }
+  .notation-btn:hover { border-color: var(--world-accent); transform: translateY(-2px); }
+  .nb-top { align-items: baseline; display: flex; justify-content: space-between; }
+  .nb-token { color: var(--ink-strong); font: 900 1.25rem/1 var(--mono); }
+  .nb-name { color: var(--muted); font: 700 0.64rem/1 var(--mono); text-transform: uppercase; }
+  .notation-btn p { color: var(--muted); font-size: 0.76rem; line-height: 1.35; margin: 0; }
+
+  /* TARJETAS DE PASOS 2x2 y 3x3 */
+  .steps-stack { display: flex; flex-direction: column; gap: 1.85rem; }
+  .sc-head { align-items: center; display: flex; gap: 1rem; }
+  .sc-num {
+    align-items: center;
+    background: color-mix(in srgb, #38bdf8 20%, var(--bg-sunken));
+    border: 1.5px solid #38bdf8;
+    border-radius: 12px;
+    color: #0369a1;
+    display: grid;
+    flex-shrink: 0;
+    font: 900 1.15rem/1 var(--mono);
+    height: 2.5rem;
+    place-items: center;
+    width: 2.5rem;
+  }
+  :global([data-theme="dark"]) .sc-num { color: #7dd3fc; }
+  .sc-num.is-amber {
+    background: color-mix(in srgb, #f59e0b 20%, var(--bg-sunken));
+    border-color: #f59e0b;
+    color: #b45309;
+  }
+  :global([data-theme="dark"]) .sc-num.is-amber { color: #fbbf24; }
+  .sc-num.is-cyan {
+    background: color-mix(in srgb, #22d3ee 20%, var(--bg-sunken));
+    border-color: #22d3ee;
+    color: #0e7490;
+  }
+  :global([data-theme="dark"]) .sc-num.is-cyan { color: #67e8f9; }
+  .sc-num.is-rose {
+    background: color-mix(in srgb, #f43f5e 20%, var(--bg-sunken));
+    border-color: #f43f5e;
+    color: #be123c;
+  }
+  :global([data-theme="dark"]) .sc-num.is-rose { color: #fda4af; }
+
+  .cfop-banner {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .cb-pill {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    gap: 0.55rem;
+    padding: 0.65rem 0.85rem;
+  }
+  .cb-pill strong {
+    font: 900 1.25rem/1 var(--mono);
+  }
+  .cb-pill span {
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .cb-pill.is-c { border-top: 3px solid #84cc16; }
+  .cb-pill.is-c strong { color: var(--world-accent-ink); }
+  .cb-pill.is-f { border-top: 3px solid #38bdf8; }
+  .cb-pill.is-f strong { color: #0284c7; }
+  :global([data-theme="dark"]) .cb-pill.is-f strong { color: #38bdf8; }
+  .cb-pill.is-o { border-top: 3px solid #f59e0b; }
+  .cb-pill.is-o strong { color: #d97706; }
+  :global([data-theme="dark"]) .cb-pill.is-o strong { color: #fbbf24; }
+  .cb-pill.is-p { border-top: 3px solid #f43f5e; }
+  .cb-pill.is-p strong { color: #e11d48; }
+  :global([data-theme="dark"]) .cb-pill.is-p strong { color: #fb7185; }
+  .sc-sub { color: var(--muted); font-size: 0.88rem; line-height: 1.48; margin: 0.28rem 0 0; }
+  .sc-body { color: var(--ink); font-size: 0.99rem; letter-spacing: 0.01em; line-height: 1.76; margin: 0; }
+
+  .rk-tip {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: 0.91rem;
+    letter-spacing: 0.008em;
+    line-height: 1.66;
+    padding: 0.95rem 1.18rem;
+  }
+  .rk-warn {
+    background: color-mix(in srgb, #f59e0b 12%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--line));
+    border-left: 3px solid #f59e0b;
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: 0.91rem;
+    letter-spacing: 0.008em;
+    line-height: 1.66;
+    padding: 0.95rem 1.18rem;
+  }
+
+  .alg-list { display: flex; flex-direction: column; gap: 0.85rem; }
+  .alg-row {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    justify-content: space-between;
+    padding: 0.95rem 1.18rem;
+  }
+  .alg-meta { display: flex; flex: 1; flex-direction: column; gap: 0.25rem; min-width: 180px; }
+  .alg-meta strong { color: var(--ink-strong); font-size: 0.86rem; }
+  .alg-code {
+    color: var(--world-accent-ink);
+    font: 800 1.02rem/1.2 var(--mono);
+    letter-spacing: 0.04em;
+  }
+  .alg-meta small { color: var(--muted); font-size: 0.76rem; }
+
+  .alg-play-btn, .rk-act-btn {
+    background: var(--world-accent);
+    border: 1px solid var(--world-accent);
+    border-radius: 999px;
+    color: #071406;
+    cursor: pointer;
+    font: 800 0.74rem/1 var(--mono);
+    padding: 0.58rem 0.95rem;
+    white-space: nowrap;
+  }
+  .rk-act-btn:not(.is-primary) {
+    background: var(--bg-sunken);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+  /* PRÁCTICA Y CRONÓMETRO */
+  .scramble-box {
+    background: var(--bg-sunken);
+    border: 1px dashed var(--line-strong);
+    border-radius: 11px;
+    color: var(--ink-strong);
+    font: 700 0.94rem/1.45 var(--mono);
+    padding: 0.8rem 1rem;
+    text-align: center;
+  }
+  .movepad-grid {
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .pad-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 800 0.92rem/1 var(--mono);
+    padding: 0.7rem 0.25rem;
+  }
+  .pad-btn:hover { border-color: var(--world-accent); color: var(--world-accent-ink); }
+
+  .timer-display {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1.5px solid color-mix(in srgb, var(--world-accent) 40%, var(--line));
+    border-radius: 16px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.6rem 1rem;
+    width: 100%;
+  }
+  .td-time { color: var(--ink-strong); font: 900 clamp(2.4rem, 5vw, 3.4rem)/1 var(--mono); }
+  .td-hint { color: var(--muted); font-size: 0.82rem; }
+  .timer-stats { display: grid; gap: 0.55rem; grid-template-columns: repeat(3, 1fr); }
+  .ts-pill {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.65rem 0.85rem;
+    text-align: center;
+  }
+  .ts-pill span { color: var(--muted); font: 700 0.64rem/1 var(--mono); text-transform: uppercase; }
+  .ts-pill strong { color: var(--ink-strong); font: 800 1.05rem/1 var(--mono); }
+  .ts-pill.is-best strong { color: var(--world-accent-ink); }
+  .timer-history { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .rubik-shell :global(.th-chip) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font: 600 0.72rem/1 var(--mono);
+    padding: 0.3rem 0.62rem;
+  }
+
+  /* MATEMÁTICAS */
+  .math-box {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow-x: auto;
+    padding: 0.85rem 1rem;
+    text-align: center;
+  }
+  .math-box.is-sm { padding: 0.55rem 0.85rem; }
+  .factors-grid {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .fac-item {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.65rem 0.8rem;
+  }
+  .fac-item strong { color: var(--world-accent-ink); font: 800 1rem/1 var(--mono); }
+  .fac-item span { color: var(--muted); font-size: 0.76rem; line-height: 1.35; }
+  .fac-item.is-warn strong { color: #f43f5e; }
+
+  /* NAVEGACIÓN INFERIOR ENTRE SECCIONES */
+  .rk-step-nav {
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    justify-content: space-between;
+    padding-top: 0.85rem;
+  }
+  .rk-prev-btn, .rk-next-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.76rem/1 var(--mono);
+    padding: 0.62rem 1.05rem;
+  }
+  .rk-next-btn { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  /* ================= VISOR 3D STICKY DERECHA ================= */
+  .stage-sticky {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.95rem;
+    position: sticky;
+    top: 84px;
+  }
+
+  .stage-topbar {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+  .st-left, .st-right { align-items: center; display: flex; gap: 0.42rem; min-width: 0; }
+  .status-pill {
+    border-radius: 999px;
+    font: 700 0.68rem/1 var(--mono);
+    padding: 0.28rem 0.6rem;
+    white-space: nowrap;
+  }
+  .status-pill.is-ok {
+    background: color-mix(in srgb, #10b981 18%, transparent);
+    border: 1px solid #10b981;
+    color: #047857;
+  }
+  :global([data-theme="dark"]) .status-pill.is-ok { color: #34d399; }
+  .status-pill.is-wip {
+    background: color-mix(in srgb, #f59e0b 16%, transparent);
+    border: 1px solid #f59e0b;
+    color: #b45309;
+  }
+  :global([data-theme="dark"]) .status-pill.is-wip { color: #fbbf24; }
+  .stage-label {
+    color: var(--muted);
+    font: 600 0.7rem/1 var(--mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mini-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.7rem/1 var(--mono);
+    padding: 0.36rem 0.58rem;
+  }
+  .mini-btn:hover { border-color: var(--world-accent); }
+
+  .cube-canvas-wrap {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  #rubikCanvas {
+    cursor: grab;
+    display: block;
+    height: auto;
+    touch-action: none;
+    width: 100%;
+  }
+  .canvas-drag-tip {
+    backdrop-filter: blur(6px);
+    background: rgba(5, 16, 10, 0.72);
+    border: 1px solid rgba(163, 230, 53, 0.28);
+    border-radius: 999px;
+    bottom: 0.65rem;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 50%;
+    padding: 0.28rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .active-alg-strip {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    justify-content: center;
+    min-height: 2.35rem;
+    padding: 0.45rem 0.6rem;
+  }
+  .rubik-shell :global(.aas-empty) { color: var(--muted); font-size: 0.74rem; }
+  .rubik-shell :global(.alg-chip) {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--ink);
+    font: 800 0.78rem/1 var(--mono);
+    padding: 0.28rem 0.46rem;
+  }
+  .rubik-shell :global(.alg-chip.is-now) {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+    transform: scale(1.1);
+  }
+  .rubik-shell :global(.alg-chip.is-done) {
+    opacity: 0.42;
+  }
+
+  .player-bar {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: 1.2fr 1fr 1fr auto;
+  }
+  .pl-btn, .speed-select {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.54rem 0.45rem;
+  }
+  .pl-btn.is-primary {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1120px) {
+    .rubik-workbench {
+      grid-template-columns: 1fr;
+    }
+    .rubik-stage-col { order: -1; }
+    .stage-sticky { position: static; }
+  }
+
+  @media (max-width: 960px) {
+    .rubik-sidebar {
+      bottom: 0;
+      height: 100dvh;
+      left: 0;
+      position: fixed;
+      top: 0;
+      transform: translateX(-100%);
+      width: var(--sb-width) !important;
+      z-index: 60;
+    }
+    .rubik-shell.is-collapsed .sidebar-inner { display: flex; }
+    .rubik-shell.is-collapsed .sidebar-rail-expand { display: none; }
+    .rubik-sidebar.mobile-open { transform: translateX(0); }
+    .sidebar-expand-btn { display: inline-flex; }
+    .rubik-main { padding-top: 3.4rem; }
+    .anatomy-grid, .timer-stats, .cfop-banner, .intro-story-grid { grid-template-columns: 1fr; }
+    .movepad-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>

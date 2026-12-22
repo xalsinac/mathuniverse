@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import RecommenderAILab from '../../components/RecommenderAILab.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Recomendadores e IA (Spotify y Netflix) — Math World | ${site.name}`}
+  description="Descubre cómo adivina Spotify o Netflix qué canción o serie te va a gustar usando vectores, producto escalar, similitud coseno y filtrado colaborativo."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Recomendadores e IA"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="rec-page">
+    <div class="rec-container">
+      <a href="/world" class="rec-back-link">← Volver a Math World</a>
+
+      <header class="rec-head">
+        <span class="rec-kicker">🎧 MÓVIL, INTERNET E IA · 1.º – 2.º BACH</span>
+        <h1>¿Cómo adivina Spotify o Netflix qué canción o serie te va a gustar?</h1>
+        <p class="rec-math">
+          <strong>Radiografía matemática:</strong> Vectores en <code>ℝⁿ</code>, producto escalar, similitud coseno y filtrado colaborativo.
+        </p>
+      </header>
+
+      <RecommenderAILab />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .rec-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .rec-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .rec-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .rec-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .rec-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .rec-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .rec-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .rec-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .rec-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>

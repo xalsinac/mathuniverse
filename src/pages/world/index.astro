@@ -1,0 +1,857 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import WorldMurmurationHero from '../../components/WorldMurmurationHero.astro';
+import { site } from '../../config/site';
+import { WORLD_REALMS, worldExperiences } from '../../data/world';
+import { applyAlgorithm, createSolvedCube, FACE_HEX } from '../../lib/rubikEngine';
+
+// Generar un estado 100 % físicamente válido del cubo 3×3 para la portada
+const rubikCoverCube = createSolvedCube(3, true);
+applyAlgorithm(rubikCoverCube, "R U R' U'");
+
+const isoPt = (x: number, y: number, z: number): string => {
+  const px = 160 + (x - z) * 11;
+  const py = 102 + (x + z) * 5.8 - y * 12.2;
+  return `${px.toFixed(1)},${py.toFixed(1)}`;
+};
+
+const rubikCoverFaces = [
+  { pts: [isoPt(-3, 3, -3), isoPt(3, 3, -3), isoPt(3, 3, 3), isoPt(-3, 3, 3)].join(' '), fill: '#0b1610' },
+  { pts: [isoPt(-3, 3, 3), isoPt(3, 3, 3), isoPt(3, -3, 3), isoPt(-3, -3, 3)].join(' '), fill: '#08120c' },
+  { pts: [isoPt(3, 3, 3), isoPt(3, 3, -3), isoPt(3, -3, -3), isoPt(3, -3, 3)].join(' '), fill: '#050d08' },
+];
+
+const rubikCoverStickers: { pts: string; fill: string }[] = [];
+const stH = 0.82;
+for (const c of rubikCoverCube.cubies) {
+  for (const s of c.stickers) {
+    const [dx, dy, dz] = s.dir;
+    if (dx !== 1 && dy !== 1 && dz !== 1) continue;
+    const cx = c.pos[0] + dx;
+    const cy = c.pos[1] + dy;
+    const cz = c.pos[2] + dz;
+    const u: [number, number, number] = dy === 1 ? [1, 0, 0] : dz === 1 ? [1, 0, 0] : [0, 0, -1];
+    const v: [number, number, number] = dy === 1 ? [0, 0, 1] : [0, 1, 0];
+    const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const pts = corners
+      .map(([su, sv]) => isoPt(cx + su * u[0] * stH + sv * v[0] * stH, cy + su * u[1] * stH + sv * v[1] * stH, cz + su * u[2] * stH + sv * v[2] * stH))
+      .join(' ');
+    rubikCoverStickers.push({ pts, fill: FACE_HEX[s.color] });
+  }
+}
+---
+
+<BaseLayout
+  title={`Math World — Matemáticas en el día a día | ${site.name}`}
+  description="Descubre dónde se esconden las matemáticas en tu día a día: mensajes cifrados, DNI, códigos de barras, GPS, recomendaciones de IA, música e hipotecas."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World"
+    ctaHref="/#recursos"
+    ctaLabel="Todas las Apps"
+  />
+
+  <main class="world-page" data-world-root>
+    <!-- HERO CINEMATOGRÁFICO CON BANDADA INTERACTIVA WEBGL -->
+    <WorldMurmurationHero />
+
+    <!-- CATÁLOGO VISUAL EN CRISTAL VERDE -->
+    <section class="world-catalog" id="experiencias">
+      <div class="world-container">
+        <div class="world-toolbar">
+          <div class="world-search-wrap">
+            <input
+              type="search"
+              class="world-search"
+              placeholder="Buscar experiencia (DNI, GPS, matrices, música...)"
+              aria-label="Buscar experiencias de Math World"
+              data-world-search
+            />
+          </div>
+
+          <button
+            type="button"
+            class="xray-toggle-btn"
+            data-xray-toggle
+            aria-pressed="false"
+            title="Revelar la matemática oculta sobre las portadas"
+          >
+            <span aria-hidden="true">🔬</span>
+            <span>Rayos X</span>
+            <span class="xray-state" data-xray-state>OFF</span>
+          </button>
+        </div>
+
+        <!-- CUADRÍCULA VISUAL DE PORTADAS EN CRISTAL VERDE -->
+        <div class="world-grid" data-world-grid>
+          {
+            worldExperiences.map((exp) => {
+              const realm = WORLD_REALMS.find((r) => r.id === exp.realm);
+              const isLive = exp.status === 'live' && Boolean(exp.href);
+              const searchBlob = `${exp.hookQuestion} ${exp.title} ${exp.hiddenMath} ${exp.tags.join(' ')}`.toLowerCase();
+
+              const cardInner = (
+                <>
+                  <div class="wc-cover">
+                    {exp.coverImage ? (
+                      <img src={exp.coverImage} alt={exp.title} loading="lazy" class="wc-cover-img" />
+                    ) : (
+                      <div class="wc-cover-art" aria-hidden="true">
+                        {exp.id === 'criptografia-matrices' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-cripto" cx="62%" cy="42%" r="68%">
+                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.52" />
+                                <stop offset="55%" stop-color="#0d5424" stop-opacity="0.7" />
+                                <stop offset="100%" stop-color="#03150a" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-cripto)" />
+                            <g stroke="#a3e635" stroke-opacity="0.22" stroke-width="1">
+                              <path d="M40 0v200M90 0v200M140 0v200M190 0v200M240 0v200M290 0v200" />
+                              <path d="M0 40h320M0 90h320M0 140h320" />
+                            </g>
+                            <g font-family="ui-monospace, monospace" font-size="18" font-weight="700" fill="#d9f99d" fill-opacity="0.78">
+                              <text x="48" y="72">1</text><text x="86" y="72">2</text><text x="124" y="72">1</text>
+                              <text x="48" y="108">1</text><text x="86" y="108">3</text><text x="124" y="108">2</text>
+                              <text x="48" y="144">2</text><text x="86" y="144">4</text><text x="124" y="144">5</text>
+                            </g>
+                            <path d="M36 46c-12 24-12 88 0 112M146 46c12 24 12 88 0 112" fill="none" stroke="#bef264" stroke-width="3" stroke-linecap="round" />
+                            <rect x="196" y="88" width="76" height="58" rx="12" fill="#062811" stroke="#a3e635" stroke-width="3" />
+                            <path d="M214 88V72a20 20 0 0 1 40 0v16" fill="none" stroke="#d9f99d" stroke-width="3.5" stroke-linecap="round" />
+                            <circle cx="234" cy="113" r="6" fill="#a3e635" />
+                            <path d="M234 119v13" stroke="#a3e635" stroke-width="3.5" stroke-linecap="round" />
+                          </svg>
+                        )}
+                        {exp.id === 'codigos-dni-ean' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-dni" cx="55%" cy="45%" r="70%">
+                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.46" />
+                                <stop offset="60%" stop-color="#0b4620" stop-opacity="0.72" />
+                                <stop offset="100%" stop-color="#03150a" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-dni)" />
+                            <rect x="40" y="42" width="152" height="102" rx="12" fill="#072b14" stroke="#a3e635" stroke-opacity="0.7" stroke-width="2" />
+                            <circle cx="76" cy="86" r="16" fill="#84cc16" fill-opacity="0.32" stroke="#bef264" stroke-width="1.8" />
+                            <rect x="104" y="70" width="70" height="8" rx="4" fill="#d9f99d" fill-opacity="0.7" />
+                            <rect x="104" y="86" width="52" height="7" rx="3.5" fill="#84cc16" fill-opacity="0.5" />
+                            <text x="58" y="129" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#ecfccb">12345678·Z</text>
+                            <g fill="#d9f99d" fill-opacity="0.88">
+                              <rect x="210" y="54" width="4" height="92" />
+                              <rect x="218" y="54" width="2" height="92" />
+                              <rect x="224" y="54" width="6" height="92" />
+                              <rect x="234" y="54" width="3" height="92" />
+                              <rect x="241" y="54" width="2" height="92" />
+                              <rect x="247" y="54" width="7" height="92" />
+                              <rect x="258" y="54" width="3" height="92" />
+                              <rect x="265" y="54" width="5" height="92" />
+                              <rect x="274" y="54" width="2" height="92" />
+                              <rect x="280" y="54" width="5" height="92" />
+                            </g>
+                            <line x1="196" y1="100" x2="298" y2="100" stroke="#a3e635" stroke-width="3" stroke-linecap="round" />
+                          </svg>
+                        )}
+                        {exp.id === 'gps-trilateracion' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-gps" cx="50%" cy="50%" r="65%">
+                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.4" />
+                                <stop offset="65%" stop-color="#083619" stop-opacity="0.82" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-gps)" />
+                            <circle cx="110" cy="88" r="68" fill="none" stroke="#a3e635" stroke-opacity="0.5" stroke-width="1.8" stroke-dasharray="5 5" />
+                            <circle cx="212" cy="84" r="66" fill="none" stroke="#4ade80" stroke-opacity="0.5" stroke-width="1.8" stroke-dasharray="5 5" />
+                            <circle cx="160" cy="148" r="64" fill="none" stroke="#d9f99d" stroke-opacity="0.48" stroke-width="1.8" stroke-dasharray="5 5" />
+                            <circle cx="110" cy="88" r="6" fill="#bef264" />
+                            <circle cx="212" cy="84" r="6" fill="#bef264" />
+                            <circle cx="160" cy="148" r="6" fill="#bef264" />
+                            <circle cx="161" cy="100" r="14" fill="#84cc16" fill-opacity="0.28" />
+                            <circle cx="161" cy="100" r="6" fill="#ecfccb" />
+                          </svg>
+                        )}
+                        {exp.id === 'mapas-camino-corto' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-map" cx="48%" cy="48%" r="68%">
+                                <stop offset="0%" stop-color="#65a30d" stop-opacity="0.45" />
+                                <stop offset="65%" stop-color="#083619" stop-opacity="0.82" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-map)" />
+                            <g stroke="#86efac" stroke-opacity="0.25" stroke-width="2">
+                              <path d="M40 148L108 60L178 138L244 52L284 120" fill="none" />
+                              <path d="M40 148L116 154L178 138L284 120" fill="none" />
+                              <path d="M108 60L188 48L244 52" fill="none" />
+                            </g>
+                            <path d="M40 148L108 60L188 48L244 52L284 120" fill="none" stroke="#bef264" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                            <g fill="#062811" stroke="#d9f99d" stroke-width="2.5">
+                              <circle cx="40" cy="148" r="7" />
+                              <circle cx="108" cy="60" r="6" />
+                              <circle cx="188" cy="48" r="6" />
+                              <circle cx="244" cy="52" r="6" />
+                              <circle cx="178" cy="138" r="5" stroke-opacity="0.5" />
+                              <circle cx="116" cy="154" r="5" stroke-opacity="0.5" />
+                              <circle cx="284" cy="120" r="8" fill="#a3e635" />
+                            </g>
+                          </svg>
+                        )}
+                        {exp.id === 'recomendadores-ia' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-ia" cx="56%" cy="50%" r="65%">
+                                <stop offset="0%" stop-color="#34d399" stop-opacity="0.46" />
+                                <stop offset="65%" stop-color="#083619" stop-opacity="0.82" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-ia)" />
+                            <g stroke="#bef264" stroke-width="3" stroke-linecap="round">
+                              <line x1="88" y1="152" x2="226" y2="54" />
+                              <line x1="88" y1="152" x2="256" y2="112" stroke="#4ade80" />
+                              <line x1="88" y1="152" x2="176" y2="42" stroke="#d9f99d" stroke-opacity="0.65" />
+                            </g>
+                            <path d="M148 110 A 72 72 0 0 1 160 135" fill="none" stroke="#ecfccb" stroke-width="2" stroke-dasharray="4 3" />
+                            <circle cx="88" cy="152" r="7" fill="#ecfccb" />
+                            <circle cx="226" cy="54" r="8" fill="#a3e635" />
+                            <circle cx="256" cy="112" r="7" fill="#4ade80" />
+                            <circle cx="176" cy="42" r="6" fill="#d9f99d" />
+                          </svg>
+                        )}
+                        {exp.id === 'fotos-matrices' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-foto" cx="50%" cy="50%" r="70%">
+                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.38" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-foto)" />
+                            <g transform="translate(86 30)">
+                              {Array.from({ length: 24 }).map((_, i) => {
+                                const c = i % 6;
+                                const r = Math.floor(i / 6);
+                                const op = (0.18 + ((c * 3 + r * 5) % 8) * 0.1).toFixed(2);
+                                return (
+                                  <rect
+                                    x={c * 25}
+                                    y={r * 35}
+                                    width="21"
+                                    height="31"
+                                    rx="4"
+                                    fill={r === 1 && c === 3 ? '#bef264' : '#84cc16'}
+                                    fill-opacity={op}
+                                  />
+                                );
+                              })}
+                            </g>
+                          </svg>
+                        )}
+                        {exp.id === 'hipotecas-interes' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-hip" cx="72%" cy="35%" r="72%">
+                                <stop offset="0%" stop-color="#a3e635" stop-opacity="0.45" />
+                                <stop offset="60%" stop-color="#073218" stop-opacity="0.85" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-hip)" />
+                            <path d="M40 162H280" stroke="#86efac" stroke-opacity="0.35" stroke-width="1.5" />
+                            <path d="M40 160 C 120 156, 175 130, 272 34 L 272 162 L 40 162 Z" fill="#84cc16" fill-opacity="0.18" />
+                            <path d="M40 160 C 120 156, 175 130, 272 34" fill="none" stroke="#bef264" stroke-width="4" stroke-linecap="round" />
+                            <path d="M40 160 L 272 96" fill="none" stroke="#d9f99d" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 5" />
+                            <circle cx="272" cy="34" r="6" fill="#ecfccb" />
+                          </svg>
+                        )}
+                        {exp.id === 'musica-logaritmos' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-mus" cx="50%" cy="50%" r="68%">
+                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.46" />
+                                <stop offset="65%" stop-color="#073218" stop-opacity="0.85" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-mus)" />
+                            <path d="M20 100 Q 95 20, 160 100 T 300 100" fill="none" stroke="#bef264" stroke-width="3.5" />
+                            <path d="M20 100 Q 60 55, 90 100 T 160 100 T 230 100 T 300 100" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-opacity="0.85" />
+                            <path d="M20 100 Q 45 78, 65 100 T 110 100 T 160 100 T 210 100 T 255 100 T 300 100" fill="none" stroke="#d9f99d" stroke-width="1.6" stroke-opacity="0.5" />
+                          </svg>
+                        )}
+                        {exp.id === 'bandadas-pajaros' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-boids" cx="58%" cy="42%" r="70%">
+                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.42" />
+                                <stop offset="62%" stop-color="#073218" stop-opacity="0.85" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-boids)" />
+                            <path d="M22 146 C 85 130, 128 52, 206 72 C 254 84, 276 58, 302 42" fill="none" stroke="#4ade80" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="5 6" />
+                            <path d="M36 164 C 102 148, 146 74, 224 94 C 266 104, 286 84, 308 72" fill="none" stroke="#a3e635" stroke-opacity="0.2" stroke-width="1.6" />
+                            <g fill="#bef264">
+                              <polygon points="108,110 92,105 97,112 93,118" />
+                              <polygon points="134,88 118,86 124,92 121,98" fill-opacity="0.85" />
+                              <polygon points="154,104 139,100 144,106 140,112" fill="#4ade80" />
+                              <polygon points="172,72 155,72 162,77 160,84" />
+                              <polygon points="196,66 179,63 185,69 182,76" fill="#ecfccb" />
+                              <polygon points="204,88 188,83 193,90 189,96" fill-opacity="0.82" />
+                              <polygon points="228,74 211,72 218,77 215,84" />
+                              <polygon points="248,58 232,58 238,63 236,70" fill="#d9f99d" />
+                              <polygon points="258,82 242,79 248,85 245,91" fill="#4ade80" fill-opacity="0.85" />
+                              <polygon points="278,52 262,53 268,58 266,64" fill="#ecfccb" />
+                              <polygon points="82,126 67,122 72,128 68,134" fill-opacity="0.62" />
+                              <polygon points="122,128 107,123 112,129 108,135" fill-opacity="0.58" />
+                              <polygon points="222,108 208,104 213,110 209,116" fill-opacity="0.5" />
+                            </g>
+                          </svg>
+                        )}
+                        {exp.id === 'latas-cocacola' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-lata" cx="42%" cy="48%" r="68%">
+                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.44" />
+                                <stop offset="62%" stop-color="#073218" stop-opacity="0.86" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-lata)" />
+                            {/* Cilindro lata */}
+                            <ellipse cx="116" cy="54" rx="34" ry="11" fill="#062811" stroke="#bef264" stroke-width="2.4" />
+                            <ellipse cx="116" cy="148" rx="34" ry="11" fill="#062811" fill-opacity="0.7" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 4" />
+                            <path d="M82 54v94M150 54v94" stroke="#a3e635" stroke-width="2.4" />
+                            <path d="M82 148a34 11 0 0 0 68 0" fill="none" stroke="#bef264" stroke-width="2.4" />
+                            {/* Guías r y h */}
+                            <line x1="116" y1="54" x2="150" y2="54" stroke="#ecfccb" stroke-width="1.6" stroke-dasharray="3 2" />
+                            <text x="131" y="47" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#ecfccb">r</text>
+                            <line x1="66" y1="54" x2="66" y2="148" stroke="#ecfccb" stroke-opacity="0.75" stroke-width="1.5" />
+                            <text x="53" y="105" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#ecfccb">h</text>
+                            {/* Mini curva de coste mínimo */}
+                            <g transform="translate(184 52)">
+                              <path d="M0 96H104M12 0V104" stroke="#86efac" stroke-opacity="0.32" stroke-width="1.5" />
+                              <path d="M18 14 C 34 86, 62 92, 98 30" fill="none" stroke="#bef264" stroke-width="3" stroke-linecap="round" />
+                              <line x1="56" y1="74" x2="56" y2="96" stroke="#4ade80" stroke-width="1.4" stroke-dasharray="3 3" />
+                              <circle cx="56" cy="74" r="5" fill="#ecfccb" />
+                              <text x="36" y="114" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#d9f99d">mín. Al</text>
+                            </g>
+                          </svg>
+                        )}
+                        {exp.id === 'torre-eiffel' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-eiffel" cx="56%" cy="54%" r="68%">
+                                <stop offset="0%" stop-color="#a3e635" stop-opacity="0.4" />
+                                <stop offset="65%" stop-color="#073218" stop-opacity="0.86" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-eiffel)" />
+                            {/* Cuadrícula arquitectónica sutil */}
+                            <g stroke="#86efac" stroke-opacity="0.14" stroke-width="1">
+                              <path d="M168 20v160M118 20v160M218 20v160M40 176h240" />
+                            </g>
+                            {/* Curvas exponenciales simétricas de la Torre Eiffel */}
+                            <path d="M110 176 C 148 144, 161 92, 166 26" fill="none" stroke="#bef264" stroke-width="3.2" stroke-linecap="round" />
+                            <path d="M226 176 C 188 144, 175 92, 170 26" fill="none" stroke="#bef264" stroke-width="3.2" stroke-linecap="round" />
+                            {/* Arco base y plataformas */}
+                            <path d="M138 176 A 30 26 0 0 1 198 176" fill="none" stroke="#4ade80" stroke-width="2.4" />
+                            <line x1="133" y1="134" x2="203" y2="134" stroke="#d9f99d" stroke-width="3" stroke-linecap="round" />
+                            <line x1="150" y1="90" x2="186" y2="90" stroke="#d9f99d" stroke-width="2.6" stroke-linecap="round" />
+                            <line x1="168" y1="12" x2="168" y2="28" stroke="#ecfccb" stroke-width="2.4" stroke-linecap="round" />
+                            {/* Flechas de viento */}
+                            <g stroke="#4ade80" stroke-opacity="0.72" stroke-width="2" stroke-linecap="round">
+                              <path d="M36 62h54M82 56l8 6-8 6" fill="none" />
+                              <path d="M26 96h68M86 90l8 6-8 6" fill="none" />
+                              <path d="M44 130h44M80 124l8 6-8 6" fill="none" />
+                            </g>
+                            <text x="234" y="64" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#ecfccb">y = e^x</text>
+                          </svg>
+                        )}
+                        {exp.id === 'cubo-rubik' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-rubik" cx="50%" cy="48%" r="68%">
+                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.42" />
+                                <stop offset="65%" stop-color="#073218" stop-opacity="0.88" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-rubik)" />
+                            <ellipse cx="160" cy="176" rx="64" ry="12" fill="#000000" fill-opacity="0.42" />
+                            <g stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round">
+                              {rubikCoverFaces.map((f) => (
+                                <polygon points={f.pts} fill={f.fill} stroke="#a3e635" stroke-opacity="0.45" stroke-width="1.5" />
+                              ))}
+                              {rubikCoverStickers.map((st) => (
+                                <polygon points={st.pts} fill={st.fill} stroke="#0f172a" stroke-width="1.15" />
+                              ))}
+                            </g>
+                            <text x="18" y="30" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#d9f99d">2×2 · 3×3</text>
+                            <text x="234" y="178" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#bef264">R U R' U'</text>
+                          </svg>
+                        )}
+                      </div>
+                    )}
+
+                    <span class="wc-realm-chip">
+                      <span class="wc-realm-dot" aria-hidden="true"></span>
+                      {realm?.shortName}
+                    </span>
+
+                    <div class="wc-xray-ribbon">
+                      <span>{exp.hiddenMath}</span>
+                      <span class="wc-level">{exp.level}</span>
+                    </div>
+                  </div>
+
+                  <div class="wc-body">
+                    <h2 class="wc-question">{exp.hookQuestion}</h2>
+                    <p class="wc-subtitle">{exp.title}</p>
+                  </div>
+
+                  {!isLive && (
+                    <div class="wc-soon-overlay" aria-hidden="true">
+                      <span class="wc-soon-badge">Próximamente</span>
+                    </div>
+                  )}
+                </>
+              );
+
+              return isLive ? (
+                <a
+                  href={exp.href!}
+                  class="world-card is-live"
+                  data-world-card
+                  data-realm={exp.realm}
+                  data-search={searchBlob}
+                  style={`--card-accent:${realm?.color || '#84cc16'}`}
+                >
+                  {cardInner}
+                </a>
+              ) : (
+                <article
+                  class="world-card is-soon"
+                  data-world-card
+                  data-realm={exp.realm}
+                  data-search={searchBlob}
+                  style={`--card-accent:${realm?.color || '#84cc16'}`}
+                >
+                  {cardInner}
+                </article>
+              );
+            })
+          }
+        </div>
+
+        <div class="world-empty" data-world-empty hidden>
+          <p>No hay ninguna experiencia que coincida con tu búsqueda.</p>
+          <button type="button" class="world-reset-btn" data-world-reset>Ver todas</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-world-root]');
+  if (root) {
+    const xrayBtn = root.querySelector<HTMLButtonElement>('[data-xray-toggle]');
+    const xrayState = root.querySelector<HTMLElement>('[data-xray-state]');
+    const searchInput = root.querySelector<HTMLInputElement>('[data-world-search]');
+    const cards = root.querySelectorAll<HTMLElement>('[data-world-card]');
+    const emptyEl = root.querySelector<HTMLElement>('[data-world-empty]');
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-world-reset]');
+    const heroDockBtns = root.querySelectorAll<HTMLButtonElement>('[data-hero-realm]');
+    const catalogEl = root.querySelector<HTMLElement>('#experiencias');
+
+    let activeRealm = 'all';
+
+    xrayBtn?.addEventListener('click', () => {
+      const next = !root.classList.contains('is-xray');
+      root.classList.toggle('is-xray', next);
+      xrayBtn.setAttribute('aria-pressed', String(next));
+      xrayBtn.classList.toggle('is-active', next);
+      if (xrayState) xrayState.textContent = next ? 'ON' : 'OFF';
+    });
+
+    const applyFilters = () => {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const matchRealm = activeRealm === 'all' || card.dataset.realm === activeRealm;
+        const matchSearch = !q || (card.dataset.search || '').includes(q);
+        const show = matchRealm && matchSearch;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+
+      if (emptyEl) emptyEl.hidden = visible > 0;
+    };
+
+    heroDockBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.heroRealm || 'all';
+        activeRealm = target;
+        heroDockBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        applyFilters();
+        catalogEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    root.querySelectorAll<HTMLAnchorElement>('[data-hero-scroll]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        catalogEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilters);
+
+    resetBtn?.addEventListener('click', () => {
+      activeRealm = 'all';
+      if (searchInput) searchInput.value = '';
+      heroDockBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.heroRealm === 'all'));
+      applyFilters();
+    });
+  }
+</script>
+
+<style>
+  .world-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    min-height: 100dvh;
+    padding-bottom: 4.5rem;
+  }
+
+  :global([data-theme="dark"]) .world-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .world-container {
+    margin: 0 auto;
+    max-width: 1240px;
+    padding: 0 1.25rem;
+  }
+
+  .world-catalog {
+    padding-top: 2.5rem;
+  }
+
+  .world-toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    margin-bottom: 1.75rem;
+  }
+
+  .world-reset-btn {
+    align-items: center;
+    background: var(--world-accent);
+    border: 1px solid var(--world-accent);
+    border-radius: 999px;
+    color: #090d16;
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    margin-top: 0.85rem;
+    padding: 0.55rem 1rem;
+  }
+
+  .xray-toggle-btn {
+    align-items: center;
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 44%, var(--line));
+    border-radius: 999px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.72rem/1 var(--mono);
+    gap: 0.45rem;
+    letter-spacing: 0.05em;
+    padding: 0.5rem 0.85rem;
+    text-transform: uppercase;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .xray-toggle-btn:hover,
+  .xray-toggle-btn.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #0b1404;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--world-accent) 42%, transparent);
+  }
+
+  .xray-state {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    border-radius: 999px;
+    font-size: 0.64rem;
+    padding: 0.16rem 0.42rem;
+  }
+
+  .world-search-wrap {
+    flex: 1;
+    max-width: 440px;
+    min-width: 240px;
+  }
+
+  .world-search {
+    background: color-mix(in srgb, var(--world-accent) 6%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line-strong));
+    border-radius: 999px;
+    color: var(--ink-strong);
+    font: 500 0.88rem/1.2 var(--sans);
+    padding: 0.65rem 1.1rem;
+    width: 100%;
+  }
+
+  .world-search:focus {
+    border-color: var(--world-accent);
+    outline: none;
+  }
+
+  /* CUADRÍCULA DE TARJETAS VISUALES EN CRISTAL VERDE */
+  .world-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .world-card {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, #84cc16 14%, var(--bg-raised)) 0%,
+      color-mix(in srgb, #10b981 9%, var(--bg-raised)) 100%
+    );
+    border: 1px solid color-mix(in srgb, #84cc16 36%, var(--line));
+    border-radius: 20px;
+    box-shadow:
+      0 12px 28px -18px rgba(10, 48, 20, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    text-decoration: none;
+    transition:
+      transform 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.22s ease,
+      background 0.22s ease;
+  }
+
+  :global([data-theme="dark"]) .world-card {
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, #84cc16 16%, rgba(8, 28, 15, 0.86)) 0%,
+      color-mix(in srgb, #16a34a 11%, rgba(6, 20, 12, 0.9)) 100%
+    );
+    border-color: rgba(163, 230, 53, 0.28);
+    box-shadow:
+      0 14px 34px -18px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(217, 249, 157, 0.16);
+  }
+
+  /* ACTIVA: se ilumina al pasar el cursor */
+  .world-card.is-live {
+    cursor: pointer;
+  }
+
+  .world-card.is-live:hover,
+  .world-card.is-live:focus-visible {
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, #a3e635 24%, var(--bg-raised)) 0%,
+      color-mix(in srgb, #34d399 16%, var(--bg-raised)) 100%
+    );
+    border-color: #a3e635;
+    box-shadow:
+      0 0 0 1px rgba(163, 230, 53, 0.6),
+      0 0 32px -6px rgba(132, 204, 22, 0.52),
+      0 20px 38px -18px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    outline: none;
+    transform: translateY(-4px);
+  }
+
+  :global([data-theme="dark"]) .world-card.is-live:hover,
+  :global([data-theme="dark"]) .world-card.is-live:focus-visible {
+    background: linear-gradient(
+      160deg,
+      rgba(132, 204, 22, 0.26) 0%,
+      rgba(22, 163, 74, 0.2) 100%
+    );
+  }
+
+  .world-card.is-live:hover .wc-cover-art,
+  .world-card.is-live:hover .wc-cover-img {
+    transform: scale(1.05);
+  }
+
+  /* PORTADA */
+  .wc-cover {
+    aspect-ratio: 16 / 10;
+    background: #03150a;
+    border-bottom: 1px solid rgba(163, 230, 53, 0.2);
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+  }
+
+  .wc-cover-art,
+  .wc-cover-img {
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+    width: 100%;
+  }
+
+  .wc-svg {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+
+  .wc-realm-chip {
+    align-items: center;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background: rgba(3, 20, 9, 0.66);
+    border: 1px solid rgba(163, 230, 53, 0.32);
+    border-radius: 999px;
+    color: #ecfccb;
+    display: inline-flex;
+    font: 700 0.62rem/1 var(--mono);
+    gap: 0.35rem;
+    left: 0.75rem;
+    letter-spacing: 0.05em;
+    padding: 0.3rem 0.6rem;
+    position: absolute;
+    text-transform: uppercase;
+    top: 0.75rem;
+  }
+
+  .wc-realm-dot {
+    background: var(--card-accent);
+    border-radius: 50%;
+    height: 6px;
+    width: 6px;
+  }
+
+  /* Cinta Rayos X opcional (solo visible con el modo Rayos X activado) */
+  .wc-xray-ribbon {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background: rgba(5, 28, 12, 0.86);
+    border-top: 1px solid #a3e635;
+    bottom: 0;
+    color: #bef264;
+    display: flex;
+    font: 700 0.66rem/1.2 var(--mono);
+    gap: 0.5rem;
+    justify-content: space-between;
+    left: 0;
+    opacity: 0;
+    padding: 0.48rem 0.8rem;
+    position: absolute;
+    right: 0;
+    transform: translateY(100%);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .world-page.is-xray .wc-xray-ribbon {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .wc-level {
+    color: #ecfccb;
+    opacity: 0.8;
+    white-space: nowrap;
+  }
+
+  /* CUERPO MINIMALISTA: SOLO TÍTULO Y SUBTÍTULO */
+  .wc-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem 1.15rem 1.2rem;
+  }
+
+  .wc-question {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.06rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    margin: 0;
+  }
+
+  .wc-subtitle {
+    color: var(--world-accent-ink);
+    font: 600 0.74rem/1.3 var(--mono);
+    letter-spacing: 0.03em;
+    margin: 0;
+  }
+
+  /* NO DISPONIBLE: se oscurece y muestra cartel centrado de Próximamente */
+  .world-card.is-soon {
+    cursor: default;
+  }
+
+  .wc-soon-overlay {
+    align-items: center;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    background: rgba(2, 10, 5, 0.78);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity 0.22s ease;
+    z-index: 4;
+  }
+
+  .world-card.is-soon:hover .wc-soon-overlay {
+    opacity: 1;
+  }
+
+  .wc-soon-badge {
+    background: rgba(163, 230, 53, 0.14);
+    border: 1px solid rgba(163, 230, 53, 0.65);
+    border-radius: 999px;
+    box-shadow: 0 0 26px rgba(132, 204, 22, 0.28);
+    color: #ecfccb;
+    font: 700 0.78rem/1 var(--mono);
+    letter-spacing: 0.12em;
+    padding: 0.68rem 1.25rem;
+    text-transform: uppercase;
+  }
+
+  .world-empty {
+    background: var(--bg-raised);
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    color: var(--muted);
+    padding: 2.5rem 1.25rem;
+    text-align: center;
+  }
+</style>

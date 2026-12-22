@@ -1,0 +1,859 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`La letra del DNI y el código EAN-13 — Math World | ${site.name}`}
+  description="Descubre cómo detectan errores al instante tu DNI y los códigos de barras del supermercado usando el resto de la división y aritmética modular."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Códigos"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="codes-page" data-codes-lab>
+    <div class="codes-container">
+      <a href="/world" class="codes-back-link">← Volver a Math World</a>
+
+      <header class="codes-head">
+        <span class="codes-kicker">🪪 PRIVACIDAD Y CÓDIGOS · 1.º ESO – BACH</span>
+        <h1>¿Cómo sabe una web o un supermercado en 1 segundo si tecleaste mal un número?</h1>
+        <p class="codes-math">
+          <strong>Radiografía matemática:</strong> Aritmética modular — el resto de una división y los pesos alternos <code>×1, ×3</code>.
+        </p>
+      </header>
+
+      <div class="codes-tabs" role="tablist" aria-label="Experimentos de códigos">
+        <button type="button" role="tab" aria-selected="true" class="codes-tab is-active" data-code-tab="dni">
+          <span>01 · La letra del DNI (Módulo 23)</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="codes-tab" data-code-tab="ean">
+          <span>02 · Código de barras EAN-13 / ISBN</span>
+        </button>
+      </div>
+
+      <!-- PESTAÑA 1: DNI -->
+      <section class="codes-panel is-active" data-code-panel="dni">
+        <div class="codes-card">
+          <div class="card-head">
+            <div>
+              <h2>Calculadora y detector de errores del DNI</h2>
+              <p class="subdesc">Escribe 8 cifras (y opcionalmente su letra) para comprobarla al instante.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="ctrl-btn" data-dni-random>🎲 DNI aleatorio</button>
+              <button type="button" class="ctrl-btn is-warn" data-dni-sabotage>💥 Sabotear 1 dígito</button>
+            </div>
+          </div>
+
+          <div class="dni-inputs">
+            <label class="field-box">
+              <span>Número (8 dígitos)</span>
+              <input type="text" maxlength="8" inputmode="numeric" value="12345678" data-dni-num placeholder="12345678" />
+            </label>
+            <span class="dni-dash" aria-hidden="true">—</span>
+            <label class="field-box is-letter">
+              <span>Letra (opcional)</span>
+              <input type="text" maxlength="1" value="" data-dni-letter placeholder="?" />
+            </label>
+          </div>
+
+          <div class="dni-result-grid" data-dni-result></div>
+
+          <div class="mod-table-wrap">
+            <h3>Tabla oficial de los 23 restos (módulo 23)</h3>
+            <div class="dni-mod-grid" data-dni-table></div>
+          </div>
+
+          <div class="didactic-box">
+            <strong>¿Por qué exactamente 23 letras?</strong>
+            <p>
+              El alfabeto español tiene 27 letras, pero se omiten <strong>I, Ñ, O y U</strong> (la <em>I</em> y la <em>O</em> se confunden con <code>1</code> y <code>0</code>, la <em>Ñ</em> complica sistemas internacionales y la <em>U</em> evita malsonantes). Además, <strong>23 es un número primo</strong>, lo que garantiza el mejor reparto posible de restos y máxima eficacia detectando errores de tecleo.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: EAN-13 -->
+      <section class="codes-panel" data-code-panel="ean">
+        <div class="codes-card">
+          <div class="card-head">
+            <div>
+              <h2>Escáner de códigos EAN-13 (supermercado e ISBN)</h2>
+              <p class="subdesc">Los 12 primeros dígitos multiplican alternadamente por <code>×1</code> y <code>×3</code> para calcular el 13.º dígito de control.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="ctrl-btn" data-ean-preset="8412345678905">España (84…)</button>
+              <button type="button" class="ctrl-btn" data-ean-preset="9788498387087">Libro ISBN (978…)</button>
+              <button type="button" class="ctrl-btn is-warn" data-ean-swap>🔀 Intercambiar 2 cifras</button>
+            </div>
+          </div>
+
+          <div class="ean-input-row">
+            <label class="field-box is-wide">
+              <span>Código de 13 dígitos</span>
+              <input type="text" maxlength="13" inputmode="numeric" value="8412345678905" data-ean-input placeholder="8412345678905" />
+            </label>
+          </div>
+
+          <div class="ean-visual" data-ean-visual></div>
+          <div class="ean-breakdown" data-ean-breakdown></div>
+
+          <div class="didactic-box">
+            <strong>¿Por qué unos dígitos valen ×1 y otros ×3?</strong>
+            <p>
+              Si solo se sumaran los dígitos, intercambiar <code>48</code> por <code>84</code> daría la misma suma y el error pasaría desapercibido. Al alternar pesos <code>×1</code> y <code>×3</code>, casi cualquier intercambio de dos cifras adyacentes cambia la suma módulo 10 y el escáner pita en el acto.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-codes-lab]');
+  if (root) {
+    const DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+
+    // Pestañas
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-code-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-code-panel]');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.codeTab;
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        panels.forEach((p) => p.classList.toggle('is-active', p.dataset.codePanel === target));
+      });
+    });
+
+    // ---------------- DNI ----------------
+    const dniNumInput = root.querySelector<HTMLInputElement>('[data-dni-num]');
+    const dniLetterInput = root.querySelector<HTMLInputElement>('[data-dni-letter]');
+    const dniResultEl = root.querySelector<HTMLElement>('[data-dni-result]');
+    const dniTableEl = root.querySelector<HTMLElement>('[data-dni-table]');
+
+    const renderDniTable = (activeRem: number | null) => {
+      if (!dniTableEl) return;
+      dniTableEl.innerHTML = Array.from(DNI_LETTERS)
+        .map(
+          (ch, idx) =>
+            `<div class="mod-chip${activeRem === idx ? ' is-active' : ''}"><small>${idx}</small><strong>${ch}</strong></div>`,
+        )
+        .join('');
+    };
+
+    const renderDni = () => {
+      if (!dniNumInput || !dniResultEl) return;
+      const digits = dniNumInput.value.replace(/\D/g, '').slice(0, 8);
+      if (dniNumInput.value !== digits) dniNumInput.value = digits;
+      const typedLetter = (dniLetterInput?.value || '').toUpperCase().replace(/[^A-ZÑ]/g, '').slice(0, 1);
+      if (dniLetterInput && dniLetterInput.value !== typedLetter) dniLetterInput.value = typedLetter;
+
+      if (digits.length === 0) {
+        dniResultEl.innerHTML = '<p class="muted-note">Introduce un número de hasta 8 cifras para calcular el resto al dividir entre 23.</p>';
+        renderDniTable(null);
+        return;
+      }
+
+      const n = Number(digits);
+      const q = Math.floor(n / 23);
+      const r = n % 23;
+      const expected = DNI_LETTERS[r];
+
+      let heroState = '';
+      let verdictHtml = `<span class="dni-sub-hint">Resto <strong>${r}</strong> al dividir entre 23</span>`;
+      if (typedLetter) {
+        if (typedLetter === expected) {
+          heroState = ' is-ok';
+          verdictHtml = `<span class="status-pill is-ok">✅ DNI válido — coincide con tu letra</span>`;
+        } else {
+          heroState = ' is-err';
+          verdictHtml = `<span class="status-pill is-err">❌ Error detectado: pusiste "${typedLetter}", debería ser "${expected}"</span>`;
+        }
+      }
+
+      dniResultEl.innerHTML = `
+        <div class="dni-answer-hero${heroState}">
+          <div class="dni-big-letter" aria-label="Letra calculada ${expected}">${expected}</div>
+          <div class="dni-answer-meta">
+            <span class="dni-answer-kicker">Letra calculada automáticamente</span>
+            <div class="dni-full-code">${digits}<span class="dni-code-sep">-</span><strong>${expected}</strong></div>
+            <div class="dni-verdict">${verdictHtml}</div>
+          </div>
+        </div>
+        <div class="calc-formula-card">
+          <div class="formula-row">
+            <span class="f-label">División euclídea entre 23</span>
+            <code>${n} = 23 × ${q} + <strong>${r}</strong></code>
+          </div>
+          <div class="formula-row">
+            <span class="f-label">Resto → Letra oficial</span>
+            <code>Resto ${r} → <strong>${expected}</strong></code>
+          </div>
+        </div>
+      `;
+      renderDniTable(r);
+    };
+
+    root.querySelector<HTMLButtonElement>('[data-dni-random]')?.addEventListener('click', () => {
+      if (!dniNumInput || !dniLetterInput) return;
+      const num = Math.floor(10000000 + Math.random() * 89999999);
+      dniNumInput.value = String(num);
+      dniLetterInput.value = '';
+      renderDni();
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-dni-sabotage]')?.addEventListener('click', () => {
+      if (!dniNumInput || !dniLetterInput) return;
+      const rawDigits = dniNumInput.value.replace(/\D/g, '').padStart(8, '0');
+      if (!dniLetterInput.value.trim()) {
+        dniLetterInput.value = DNI_LETTERS[Number(rawDigits) % 23];
+      }
+      const digits = rawDigits.split('');
+      const idx = Math.floor(Math.random() * digits.length);
+      digits[idx] = String((Number(digits[idx]) + 1) % 10);
+      dniNumInput.value = digits.join('');
+      renderDni();
+    });
+
+    dniNumInput?.addEventListener('input', renderDni);
+    dniLetterInput?.addEventListener('input', renderDni);
+
+    // ---------------- EAN-13 ----------------
+    const eanInput = root.querySelector<HTMLInputElement>('[data-ean-input]');
+    const eanVisualEl = root.querySelector<HTMLElement>('[data-ean-visual]');
+    const eanBreakdownEl = root.querySelector<HTMLElement>('[data-ean-breakdown]');
+
+    const renderBarsSvg = (digits: string): string => {
+      const bars: string[] = [];
+      let x = 8;
+      for (let i = 0; i < digits.length; i++) {
+        const val = Number(digits[i]);
+        const w1 = (val % 3) + 1.5;
+        const w2 = ((val + 1) % 2) + 1.5;
+        const isLast = i === 12;
+        const color = isLast ? '#84cc16' : 'currentColor';
+        bars.push(`<rect x="${x}" y="6" width="${w1}" height="${isLast ? 48 : 42}" fill="${color}" />`);
+        x += w1 + 2.2;
+        bars.push(`<rect x="${x}" y="6" width="${w2}" height="${isLast ? 48 : 42}" fill="${color}" />`);
+        x += w2 + 3.4;
+      }
+      const totalW = Math.max(220, x + 8);
+      return `<svg viewBox="0 0 ${totalW} 60" class="barcode-svg" aria-hidden="true">${bars.join('')}</svg>`;
+    };
+
+    const renderEan = () => {
+      if (!eanInput || !eanVisualEl || !eanBreakdownEl) return;
+      const digits = eanInput.value.replace(/\D/g, '').slice(0, 13);
+      if (eanInput.value !== digits) eanInput.value = digits;
+
+      if (digits.length < 12) {
+        eanVisualEl.innerHTML = '<p class="muted-note">Introduce 12 o 13 dígitos para verificar el dígito de control.</p>';
+        eanBreakdownEl.innerHTML = '';
+        return;
+      }
+
+      const first12 = digits.slice(0, 12).split('').map(Number);
+      const products = first12.map((d, i) => ({
+        digit: d,
+        weight: i % 2 === 0 ? 1 : 3,
+        prod: d * (i % 2 === 0 ? 1 : 3),
+        pos: i + 1,
+      }));
+      const totalSum = products.reduce((acc, p) => acc + p.prod, 0);
+      const mod10 = totalSum % 10;
+      const expectedCheck = (10 - mod10) % 10;
+      const actualCheck = digits.length === 13 ? Number(digits[12]) : null;
+
+      let statusHtml = `<span class="status-pill is-info">Dígito de control esperado: <strong>${expectedCheck}</strong></span>`;
+      if (actualCheck !== null) {
+        if (actualCheck === expectedCheck) {
+          statusHtml = `<span class="status-pill is-ok">✅ Código válido: el 13.º dígito coincide (${actualCheck})</span>`;
+        } else {
+          statusHtml = `<span class="status-pill is-err">❌ Error detectado: el 13.º dígito es ${actualCheck}, pero debería ser ${expectedCheck}</span>`;
+        }
+      }
+
+      eanVisualEl.innerHTML = `
+        <div class="barcode-card">
+          ${renderBarsSvg(digits)}
+          <div class="barcode-digits">${digits.slice(0, 12)}${actualCheck !== null ? `<span class="check-hl">${actualCheck}</span>` : ''}</div>
+        </div>
+        <div class="status-row">${statusHtml}</div>
+      `;
+
+      eanBreakdownEl.innerHTML = `
+        <div class="ean-grid">
+          ${products
+            .map(
+              (p) => `
+              <div class="ean-cell${p.weight === 3 ? ' is-w3' : ''}">
+                <span class="ean-pos">#${p.pos}</span>
+                <strong class="ean-d">${p.digit}</strong>
+                <span class="ean-w">×${p.weight}</span>
+                <span class="ean-p">= ${p.prod}</span>
+              </div>
+            `,
+            )
+            .join('')}
+        </div>
+        <div class="calc-formula-card">
+          <div class="formula-row">
+            <span class="f-label">Suma ponderada S</span>
+            <code>${products.map((p) => p.prod).join(' + ')} = <strong>${totalSum}</strong></code>
+          </div>
+          <div class="formula-row">
+            <span class="f-label">Dígito de control (10 − (S mód 10)) mód 10</span>
+            <code>(10 − ${mod10}) mód 10 = <strong>${expectedCheck}</strong></code>
+          </div>
+        </div>
+      `;
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-ean-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!eanInput) return;
+        eanInput.value = btn.dataset.eanPreset || '';
+        renderEan();
+      });
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-ean-swap]')?.addEventListener('click', () => {
+      if (!eanInput) return;
+      const arr = eanInput.value.replace(/\D/g, '').split('');
+      if (arr.length < 12) return;
+      // Elegir dos posiciones adyacentes con dígitos distintos
+      let pos = 0;
+      for (let i = 1; i < 11; i++) {
+        if (arr[i] !== arr[i + 1]) {
+          pos = i;
+          break;
+        }
+      }
+      [arr[pos], arr[pos + 1]] = [arr[pos + 1], arr[pos]];
+      eanInput.value = arr.join('');
+      renderEan();
+    });
+
+    eanInput?.addEventListener('input', renderEan);
+
+    renderDni();
+    renderEan();
+  }
+</script>
+
+<style>
+  .codes-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .codes-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .codes-container {
+    margin: 0 auto;
+    max-width: 1080px;
+    padding: 0 1.25rem;
+  }
+
+  .codes-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .codes-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .codes-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .codes-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .codes-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .codes-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+
+  .codes-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .codes-tab {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    font: 700 0.78rem/1 var(--mono);
+    padding: 0.65rem 1rem;
+    transition: all 0.15s ease;
+  }
+
+  .codes-tab.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #090d16;
+  }
+
+  .codes-panel {
+    display: none;
+  }
+
+  .codes-panel.is-active {
+    display: block;
+  }
+
+  .codes-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.35rem;
+  }
+
+  .card-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .card-head h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.25rem;
+    margin: 0;
+  }
+
+  .subdesc {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin: 0.25rem 0 0;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .ctrl-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 600 0.76rem/1 var(--mono);
+    padding: 0.55rem 0.8rem;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--world-accent);
+    color: var(--ink-strong);
+  }
+
+  .ctrl-btn.is-warn {
+    border-color: color-mix(in srgb, #f59e0b 55%, var(--line));
+    color: #d97706;
+  }
+
+  :global([data-theme="dark"]) .ctrl-btn.is-warn {
+    color: #fbbf24;
+  }
+
+  .dni-inputs,
+  .ean-input-row {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .field-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .field-box span {
+    color: var(--muted);
+    font: 700 0.68rem/1 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .field-box input {
+    background: var(--bg-sunken);
+    border: 1.5px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink-strong);
+    font: 700 1.3rem/1.2 var(--mono);
+    letter-spacing: 0.1em;
+    padding: 0.6rem 0.85rem;
+    width: 11.5rem;
+  }
+
+  .field-box.is-letter input {
+    text-align: center;
+    text-transform: uppercase;
+    width: 4.5rem;
+  }
+
+  .field-box.is-wide input {
+    max-width: 100%;
+    width: 18rem;
+  }
+
+  .field-box input:focus {
+    border-color: var(--world-accent);
+    outline: none;
+  }
+
+  .dni-dash {
+    color: var(--muted);
+    font: 700 1.5rem/1 var(--mono);
+    padding-bottom: 0.65rem;
+  }
+
+  .codes-page :global(.dni-result-grid) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .codes-page :global(.dni-answer-hero) {
+    align-items: center;
+    backdrop-filter: blur(8px);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--world-accent) 16%, var(--bg-sunken)),
+      color-mix(in srgb, #10b981 8%, var(--bg-sunken))
+    );
+    border: 1.5px solid color-mix(in srgb, var(--world-accent) 45%, var(--line));
+    border-radius: 14px;
+    box-shadow: 0 12px 28px color-mix(in srgb, var(--world-accent) 14%, transparent);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.15rem;
+    padding: 1rem 1.2rem;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .codes-page :global(.dni-answer-hero.is-ok) {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, #10b981 18%, var(--bg-sunken)),
+      color-mix(in srgb, var(--world-accent) 10%, var(--bg-sunken))
+    );
+    border-color: #10b981;
+    box-shadow: 0 12px 28px color-mix(in srgb, #10b981 18%, transparent);
+  }
+
+  .codes-page :global(.dni-answer-hero.is-err) {
+    background: color-mix(in srgb, #ef4444 10%, var(--bg-sunken));
+    border-color: #ef4444;
+    box-shadow: 0 12px 28px color-mix(in srgb, #ef4444 16%, transparent);
+  }
+
+  .codes-page :global(.dni-big-letter) {
+    background: linear-gradient(145deg, #a3e635, #65a30d);
+    border-radius: 14px;
+    box-shadow:
+      0 10px 26px rgba(132, 204, 22, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    color: #061409;
+    display: grid;
+    flex-shrink: 0;
+    font: 800 clamp(2.8rem, 5vw, 3.6rem)/1 var(--display);
+    height: 5.25rem;
+    min-width: 5.25rem;
+    place-items: center;
+  }
+
+  .codes-page :global(.dni-answer-meta) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .codes-page :global(.dni-answer-kicker) {
+    color: var(--world-accent-ink);
+    font: 700 0.7rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .codes-page :global(.dni-full-code) {
+    color: var(--ink-strong);
+    font: 800 clamp(1.45rem, 3vw, 2.05rem)/1.1 var(--mono);
+    letter-spacing: 0.06em;
+    word-break: break-word;
+  }
+
+  .codes-page :global(.dni-code-sep) {
+    color: var(--muted);
+    margin: 0 0.12em;
+  }
+
+  .codes-page :global(.dni-full-code strong) {
+    color: var(--world-accent-ink);
+  }
+
+  .codes-page :global(.dni-sub-hint) {
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .codes-page :global(.dni-verdict) {
+    margin-top: 0.2rem;
+  }
+
+  .codes-page :global(.calc-formula-card) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.9rem 1.05rem;
+  }
+
+  .codes-page :global(.formula-row) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .codes-page :global(.f-label) {
+    color: var(--muted);
+    font: 700 0.72rem/1.3 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .codes-page :global(.formula-row code) {
+    color: var(--ink-strong);
+    font: 600 0.95rem/1.3 var(--mono);
+    word-break: break-word;
+  }
+
+  .codes-page :global(.status-row) {
+    margin-top: 0.75rem;
+  }
+
+  .codes-page :global(.status-pill) {
+    border-radius: 10px;
+    display: inline-block;
+    font: 700 0.82rem/1.35 var(--mono);
+    padding: 0.55rem 0.9rem;
+  }
+
+  .codes-page :global(.status-pill.is-ok) {
+    background: color-mix(in srgb, #10b981 16%, transparent);
+    border: 1px solid #10b981;
+    color: #047857;
+  }
+
+  :global([data-theme="dark"]) .codes-page :global(.status-pill.is-ok) {
+    color: #34d399;
+  }
+
+  .codes-page :global(.status-pill.is-err) {
+    background: color-mix(in srgb, #ef4444 16%, transparent);
+    border: 1px solid #ef4444;
+    color: #b91c1c;
+  }
+
+  :global([data-theme="dark"]) .codes-page :global(.status-pill.is-err) {
+    color: #f87171;
+  }
+
+  .codes-page :global(.status-pill.is-info) {
+    background: color-mix(in srgb, var(--world-accent) 16%, transparent);
+    border: 1px solid var(--world-accent);
+    color: var(--world-accent-ink);
+  }
+
+  .mod-table-wrap h3 {
+    color: var(--ink-strong);
+    font: 700 0.8rem/1.2 var(--mono);
+    margin: 0 0 0.6rem;
+    text-transform: uppercase;
+  }
+
+  .codes-page :global(.dni-mod-grid) {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  }
+
+  .codes-page :global(.mod-chip) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--mono);
+    padding: 0.35rem 0.25rem;
+  }
+
+  .codes-page :global(.mod-chip small) {
+    color: var(--muted);
+    font-size: 0.66rem;
+  }
+
+  .codes-page :global(.mod-chip strong) {
+    color: var(--ink-strong);
+    font-size: 0.92rem;
+  }
+
+  .codes-page :global(.mod-chip.is-active) {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+  }
+
+  .codes-page :global(.mod-chip.is-active small),
+  .codes-page :global(.mod-chip.is-active strong) {
+    color: #090d16;
+  }
+
+  .codes-page :global(.barcode-card) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.85rem 1.15rem;
+  }
+
+  .codes-page :global(.barcode-svg) {
+    color: var(--ink-strong);
+    height: 60px;
+    width: 260px;
+  }
+
+  .codes-page :global(.barcode-digits) {
+    color: var(--ink-strong);
+    font: 700 1.05rem/1 var(--mono);
+    letter-spacing: 0.14em;
+  }
+
+  .codes-page :global(.check-hl) {
+    color: var(--world-accent-ink);
+    text-decoration: underline;
+  }
+
+  .codes-page :global(.ean-grid) {
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: repeat(auto-fill, minmax(4.1rem, 1fr));
+    margin-bottom: 0.85rem;
+  }
+
+  .codes-page :global(.ean-cell) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--mono);
+    gap: 0.12rem;
+    padding: 0.4rem 0.25rem;
+  }
+
+  .codes-page :global(.ean-cell.is-w3) {
+    background: color-mix(in srgb, var(--world-accent) 12%, var(--bg-sunken));
+    border-color: color-mix(in srgb, var(--world-accent) 42%, var(--line));
+  }
+
+  .codes-page :global(.ean-pos) {
+    color: var(--muted);
+    font-size: 0.6rem;
+  }
+
+  .codes-page :global(.ean-d) {
+    color: var(--ink-strong);
+    font-size: 1rem;
+  }
+
+  .codes-page :global(.ean-w) {
+    color: var(--world-accent-ink);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .codes-page :global(.ean-p) {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    padding: 0.85rem 1rem;
+  }
+
+  .didactic-box p {
+    color: var(--muted);
+    margin: 0.3rem 0 0;
+  }
+
+  .codes-page :global(.muted-note) {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin: 0;
+  }
+</style>
