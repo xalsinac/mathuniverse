@@ -42,9 +42,12 @@
     </div>
   </div>
 
-  <!-- NAVEGACIÓN DE 3 PESTAÑAS -->
+  <!-- NAVEGACIÓN DE PESTAÑAS -->
   <div class="hill-subtabs" role="tablist" aria-label="Modos de Criptografía con Matrices">
-    <button type="button" role="tab" aria-selected="true" class="hill-subtab is-active" data-hill-tab="lab">
+    <button type="button" role="tab" aria-selected="true" class="hill-subtab is-active" data-hill-tab="intro">
+      <span>00 · ¿Qué es cifrar?</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="hill-subtab" data-hill-tab="lab">
       <span>01 · Cifrar y Descifrar</span>
     </button>
     <button type="button" role="tab" aria-selected="false" class="hill-subtab" data-hill-tab="singular">
@@ -56,9 +59,150 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- PESTAÑA 0: ¿QUÉ ES CIFRAR? (INTRODUCCIÓN INTUITIVA)                   -->
+  <!-- ===================================================================== -->
+  <section class="hill-panel is-active" data-hill-panel="intro">
+    <!-- Bloque 1: Qué es cifrar en 10 segundos -->
+    <div class="hill-card">
+      <div class="hill-card-head">
+        <div>
+          <span class="hill-badge">ANTES DE LAS MATRICES · IDEA CLAVE</span>
+          <h3>¿Qué es cifrar un mensaje? (En 10 segundos)</h3>
+          <p class="hill-subdesc">
+            <strong>Cifrar</strong> es aplicar una regla matemática con una <span class="hl-amber">clave secreta</span> para transformar un <span class="hl-lime">mensaje en claro</span> en un <span class="hl-rose">texto ilegible</span>. Aunque un espía lo intercepte, sin la clave solo ve ruido; tu destinatario aplica la <span class="hl-cyan">operación inversa</span> y recupera el texto exacto.
+          </p>
+        </div>
+      </div>
+
+      <div class="intro-flow">
+        <div class="intro-flow-card is-sender">
+          <div class="intro-flow-icon" aria-hidden="true">🧑‍💻</div>
+          <strong>Emisor (tú)</strong>
+          <p>Tomas el <span class="hl-lime">mensaje en claro</span> (ej. <code>SECRETO</code>) y lo cierras usando una <span class="hl-amber">clave secreta</span>.</p>
+          <span class="intro-pill">🔒 Cifrar</span>
+        </div>
+
+        <div class="intro-flow-arrow" aria-hidden="true">→</div>
+
+        <div class="intro-flow-card is-spy">
+          <div class="intro-flow-icon" aria-hidden="true">🕵️</div>
+          <strong>Canal público / Espía</strong>
+          <p>Viaja el <span class="hl-rose">texto cifrado</span> (ej. <code>VHFUHWR</code>). Si alguien lo lee por el camino, <strong>no entiende nada</strong>.</p>
+          <span class="intro-pill is-rose">📡 Interceptable</span>
+        </div>
+
+        <div class="intro-flow-arrow" aria-hidden="true">→</div>
+
+        <div class="intro-flow-card is-receiver">
+          <div class="intro-flow-icon" aria-hidden="true">🤝</div>
+          <strong>Receptor (tu amigo)</strong>
+          <p>Aplica la <span class="hl-cyan">operación inversa</span> con la clave y vuelve a leer el <span class="hl-lime">mensaje original</span>.</p>
+          <span class="intro-pill is-cyan">🔓 Descifrar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bloque 2: Mini-laboratorio Cifrado César -->
+    <div class="hill-card">
+      <div class="hill-card-head">
+        <div>
+          <span class="hill-badge">EXPERIMENTO RÁPIDO · CIFRADO CÉSAR</span>
+          <h3>Tu primer cifrado: mover cada letra <em>+k</em> posiciones</h3>
+          <p class="hill-subdesc">
+            El truco de Julio César era sumar el mismo número a cada letra del alfabeto. Escribe una palabra con <strong>letras repetidas</strong> (como <code>SECRETO</code> o <code>MATEMATICAS</code>) y mueve el deslizador.
+          </p>
+        </div>
+        <div class="hill-presets">
+          <button type="button" class="hill-preset-btn" data-intro-shift-preset="1">+1</button>
+          <button type="button" class="hill-preset-btn" data-intro-shift-preset="3">+3 (César)</button>
+          <button type="button" class="hill-preset-btn" data-intro-shift-preset="13">+13 (ROT13)</button>
+        </div>
+      </div>
+
+      <div class="intro-caesar-controls">
+        <label class="intro-field">
+          <span>Mensaje en claro</span>
+          <input
+            type="text"
+            maxlength="16"
+            class="hill-text-input"
+            value="SECRETO"
+            data-intro-input
+            placeholder="Escribe una palabra..."
+          />
+        </label>
+
+        <div class="intro-shift-box">
+          <div class="intro-shift-head">
+            <span>Clave secreta (desplazamiento)</span>
+            <strong data-intro-shift-label>+3</strong>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="25"
+            step="1"
+            value="3"
+            class="intro-slider"
+            data-intro-shift
+            aria-label="Desplazamiento del cifrado César"
+          />
+        </div>
+      </div>
+
+      <div class="intro-tiles" data-intro-tiles></div>
+
+      <div class="intro-weakness-box" data-intro-weakness></div>
+
+      <details class="hill-alphabet-details">
+        <summary>Ver alfabeto desplazado completo (A–Z)</summary>
+        <div class="intro-alpha-strip" data-intro-alpha></div>
+      </details>
+    </div>
+
+    <!-- Bloque 3: El salto a las Matrices -->
+    <div class="hill-card">
+      <div class="hill-card-head">
+        <div>
+          <span class="hill-badge">EL SALTO AL CIFRADO DE HILL</span>
+          <h3>¿Por qué necesitamos <span class="hl-violet">matrices 3×3</span> en vez de mover letras sueltas?</h3>
+        </div>
+      </div>
+
+      <div class="intro-vs-grid">
+        <div class="intro-vs-card is-weak">
+          <strong>❌ Letra a letra (César)</strong>
+          <p>
+            Cada letra <strong>siempre</strong> produce el mismo código: las dos <code>E</code> de <code>SECRETO</code> siempre se convierten en la misma letra cifrada. Un espía cuenta cuál sale más veces (en español, la <code>E</code> y la <code>A</code>) y <strong>rompe el código en minutos</strong>.
+          </p>
+        </div>
+
+        <div class="intro-vs-card is-strong">
+          <strong>✅ En bloques de 3 con matrices (Hill)</strong>
+          <p>
+            Agrupamos las letras de 3 en 3 y multiplicamos por una <span class="hl-violet">matriz clave A</span> (<code>C = A · M</code>). Cada letra nueva es una <strong>mezcla de sus vecinas</strong>: ¡dos <code>E</code> iguales salen completamente diferentes!
+          </p>
+        </div>
+      </div>
+
+      <div class="intro-safe-analogy">
+        <div class="safe-chip"><span class="hl-lime">Matriz A</span> → <strong>Cerrar</strong> el mensaje en la caja fuerte</div>
+        <div class="safe-chip"><span class="hl-cyan">Inversa A⁻¹</span> → <strong>La llave</strong> para volver a abrirlo</div>
+        <div class="safe-chip"><span class="hl-rose">det(A) = 0</span> → Cerrar una caja <strong>sin llave</strong> (irrecuperable)</div>
+      </div>
+
+      <div class="intro-cta-row">
+        <button type="button" class="intro-cta-btn" data-hill-goto="lab">
+          Pasar al Laboratorio de Matrices (01 · Cifrar y Descifrar) →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
   <!-- PESTAÑA 1: CIFRAR Y DESCIFRAR                                         -->
   <!-- ===================================================================== -->
-  <section class="hill-panel is-active" data-hill-panel="lab">
+  <section class="hill-panel" data-hill-panel="lab">
     <details class="hill-guide-card" open>
       <summary>¿Cómo funciona el cifrado con matrices? (Guía rápida en 3 pasos)</summary>
       <div class="hill-steps-grid">
@@ -386,7 +530,7 @@
     let includeEnie = false;
     let classicMod = false;
     let ioMode: 'encrypt' | 'decrypt' = 'encrypt';
-    let activeTab: 'lab' | 'singular' | 'spy' = 'lab';
+    let activeTab: 'intro' | 'lab' | 'singular' | 'spy' = 'intro';
     let selectedCell: { row: number; col: number } | null = { row: 0, col: 0 };
 
     // Datos calculados actuales para inspección interactiva y copiar
@@ -923,19 +1067,123 @@
       projectorBtn.classList.toggle('is-active', next);
     });
 
+    const switchTab = (target: 'intro' | 'lab' | 'singular' | 'spy', scrollTop = false) => {
+      activeTab = target;
+      subtabs.forEach((t) => {
+        const on = t.dataset.hillTab === target;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => {
+        p.classList.toggle('is-active', p.dataset.hillPanel === target);
+      });
+      if (scrollTop) {
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
     subtabs.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const target = btn.dataset.hillTab as 'lab' | 'singular' | 'spy';
-        if (!target) return;
-        activeTab = target;
-        subtabs.forEach((t) => {
-          const on = t.dataset.hillTab === target;
-          t.classList.toggle('is-active', on);
-          t.setAttribute('aria-selected', String(on));
-        });
-        panels.forEach((p) => {
-          p.classList.toggle('is-active', p.dataset.hillPanel === target);
-        });
+        const target = btn.dataset.hillTab as 'intro' | 'lab' | 'singular' | 'spy';
+        if (target) switchTab(target);
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-hill-goto]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.hillGoto as 'intro' | 'lab' | 'singular' | 'spy';
+        if (target) switchTab(target, true);
+      });
+    });
+
+    // =========================================================================
+    // SECCIÓN 00: MINI-LABORATORIO CIFRADO CÉSAR
+    // =========================================================================
+    const introInputEl = root.querySelector<HTMLInputElement>('[data-intro-input]');
+    const introShiftEl = root.querySelector<HTMLInputElement>('[data-intro-shift]');
+    const introShiftLblEl = root.querySelector<HTMLElement>('[data-intro-shift-label]');
+    const introTilesEl = root.querySelector<HTMLElement>('[data-intro-tiles]');
+    const introWeaknessEl = root.querySelector<HTMLElement>('[data-intro-weakness]');
+    const introAlphaEl = root.querySelector<HTMLElement>('[data-intro-alpha]');
+
+    const CAESAR_ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const normalizeCaesar = (txt: string) =>
+      txt
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z ]/g, '');
+
+    const renderIntroCaesar = () => {
+      if (!introInputEl || !introShiftEl || !introTilesEl || !introWeaknessEl || !introAlphaEl) return;
+      const shift = Math.max(0, Math.min(25, Number(introShiftEl.value) || 0));
+      if (introShiftLblEl) introShiftLblEl.textContent = `+${shift}`;
+
+      const clean = normalizeCaesar(introInputEl.value).slice(0, 16);
+      const chars = Array.from(clean);
+
+      const encChars = chars.map((ch) => {
+        const idx = CAESAR_ALPHA.indexOf(ch);
+        if (idx === -1) return ' ';
+        return CAESAR_ALPHA[(idx + shift) % 26];
+      });
+
+      const counts = new Map<string, number>();
+      encChars.forEach((ch) => {
+        if (ch !== ' ') counts.set(ch, (counts.get(ch) ?? 0) + 1);
+      });
+      const dupLetters = Array.from(counts.entries())
+        .filter(([, cnt]) => cnt > 1)
+        .map(([ch]) => ch);
+
+      if (chars.length === 0) {
+        introTilesEl.innerHTML = '<span class="hill-muted">Escribe una palabra arriba para ver cada letra cifrada.</span>';
+      } else {
+        introTilesEl.innerHTML = chars
+          .map((orig, i) => {
+            if (orig === ' ') {
+              return '<span class="intro-tile-space" aria-hidden="true"></span>';
+            }
+            const enc = encChars[i];
+            const isDup = (counts.get(enc) ?? 0) > 1;
+            return `
+              <div class="intro-tile-col${isDup ? ' is-dup' : ''}">
+                <span class="it-plain">${orig}</span>
+                <span class="it-arrow">+${shift} ↓</span>
+                <span class="it-cipher">${enc}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      if (shift === 0) {
+        introWeaknessEl.innerHTML =
+          '⚠️ Con desplazamiento <strong>+0</strong> no hay cifrado: el texto sale exactamente igual. Prueba <strong>+3 (César)</strong>.';
+      } else if (dupLetters.length > 0) {
+        const shown = dupLetters.map((l) => `<code>${l}</code>`).join(', ');
+        introWeaknessEl.innerHTML =
+          `🕵️ <strong>Punto débil detectado:</strong> la letra cifrada ${shown} se repite igual cada vez que aparece su original. Resaltada en <span class="hl-rose">rojo</span>: por eso contar repeticiones rompe el César.`;
+      } else {
+        introWeaknessEl.innerHTML =
+          '💡 Prueba a escribir una palabra con letras repetidas como <code>SECRETO</code>, <code>CASA</code> o <code>MATEMATICAS</code> para ver cómo se delata el cifrado letra a letra.';
+      }
+
+      introAlphaEl.innerHTML = Array.from(CAESAR_ALPHA)
+        .map((ch, idx) => {
+          const mapped = CAESAR_ALPHA[(idx + shift) % 26];
+          return `<div class="ia-cell"><small>${ch}</small><strong>${mapped}</strong></div>`;
+        })
+        .join('');
+    };
+
+    introInputEl?.addEventListener('input', renderIntroCaesar);
+    introShiftEl?.addEventListener('input', renderIntroCaesar);
+    root.querySelectorAll<HTMLButtonElement>('[data-intro-shift-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!introShiftEl) return;
+        introShiftEl.value = btn.dataset.introShiftPreset || '3';
+        renderIntroCaesar();
       });
     });
 
@@ -1149,6 +1397,7 @@
     });
 
     // Inicialización
+    renderIntroCaesar();
     syncKeyInputs();
     syncSingInputs();
     renderAlphabet();
@@ -1931,5 +2180,289 @@
     background: color-mix(in srgb, var(--accent) 20%, transparent);
     border-color: var(--accent);
     color: var(--accent-ink);
+  }
+
+  /* ===================================================================== */
+  /* SECCIÓN 00: ¿QUÉ ES CIFRAR?                                           */
+  /* ===================================================================== */
+  .hill-lab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .hill-lab :global(.hl-lime) { color: #a3e635; }
+  .hill-lab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .hill-lab :global(.hl-cyan) { color: #38bdf8; }
+  .hill-lab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .hill-lab :global(.hl-amber) { color: #fbbf24; }
+  .hill-lab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .hill-lab :global(.hl-rose) { color: #fb7185; }
+  .hill-lab :global(.hl-violet) { color: #6d28d9; font-weight: 800; }
+  :global([data-theme="dark"]) .hill-lab :global(.hl-violet) { color: #c084fc; }
+
+  .intro-flow {
+    align-items: stretch;
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    margin-top: 0.35rem;
+  }
+
+  .intro-flow-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.95rem 1rem;
+  }
+
+  .intro-flow-card.is-sender { border-top: 3px solid #84cc16; }
+  .intro-flow-card.is-spy { border-top: 3px solid #f43f5e; }
+  .intro-flow-card.is-receiver { border-top: 3px solid #38bdf8; }
+
+  .intro-flow-icon { font-size: 1.55rem; line-height: 1; }
+  .intro-flow-card strong { color: var(--ink-strong); font-family: var(--display); font-size: 1rem; }
+  .intro-flow-card p { color: var(--muted); font-size: 0.86rem; line-height: 1.48; margin: 0; flex: 1; }
+
+  .intro-flow-arrow {
+    align-self: center;
+    color: var(--muted);
+    font: 800 1.4rem/1 var(--mono);
+  }
+
+  .intro-pill {
+    align-self: flex-start;
+    background: color-mix(in srgb, #84cc16 16%, transparent);
+    border: 1px solid color-mix(in srgb, #84cc16 45%, transparent);
+    border-radius: 999px;
+    color: #3f6212;
+    font: 700 0.68rem/1 var(--mono);
+    padding: 0.3rem 0.62rem;
+  }
+  :global([data-theme="dark"]) .intro-pill { color: #bef264; }
+
+  .intro-pill.is-rose {
+    background: color-mix(in srgb, #f43f5e 14%, transparent);
+    border-color: color-mix(in srgb, #f43f5e 45%, transparent);
+    color: #be123c;
+  }
+  :global([data-theme="dark"]) .intro-pill.is-rose { color: #fda4af; }
+
+  .intro-pill.is-cyan {
+    background: color-mix(in srgb, #38bdf8 16%, transparent);
+    border-color: color-mix(in srgb, #38bdf8 45%, transparent);
+    color: #0369a1;
+  }
+  :global([data-theme="dark"]) .intro-pill.is-cyan { color: #7dd3fc; }
+
+  .intro-caesar-controls {
+    align-items: flex-end;
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.2fr);
+    margin-top: 0.35rem;
+  }
+
+  .intro-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .intro-field span,
+  .intro-shift-head span {
+    color: var(--muted);
+    font: 700 0.68rem/1 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .intro-shift-box {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.68rem 0.9rem;
+  }
+
+  .intro-shift-head {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .intro-shift-head strong {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent-ink);
+    font: 800 0.78rem/1 var(--mono);
+    padding: 0.26rem 0.6rem;
+  }
+
+  .intro-slider {
+    accent-color: var(--accent);
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .hill-lab :global(.intro-tiles) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.48rem;
+    padding: 0.35rem 0;
+  }
+
+  .hill-lab :global(.intro-tile-col) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1.5px solid var(--line);
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--mono);
+    gap: 0.22rem;
+    min-width: 2.9rem;
+    padding: 0.48rem 0.4rem;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .hill-lab :global(.intro-tile-col.is-dup) {
+    background: color-mix(in srgb, #f43f5e 12%, var(--bg-sunken));
+    border-color: #f43f5e;
+  }
+
+  .hill-lab :global(.it-plain) {
+    color: var(--ink-strong);
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .hill-lab :global(.it-arrow) {
+    color: var(--muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+  }
+
+  .hill-lab :global(.it-cipher) {
+    color: var(--accent-ink);
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  .hill-lab :global(.intro-tile-col.is-dup .it-cipher) {
+    color: #be123c;
+  }
+  :global([data-theme="dark"]) .hill-lab :global(.intro-tile-col.is-dup .it-cipher) {
+    color: #fb7185;
+  }
+
+  .hill-lab :global(.intro-tile-space) {
+    width: 1.1rem;
+  }
+
+  .intro-weakness-box {
+    background: color-mix(in srgb, #f59e0b 10%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, #f59e0b 38%, var(--line));
+    border-left: 3px solid #f59e0b;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.87rem;
+    line-height: 1.48;
+    padding: 0.72rem 0.95rem;
+  }
+
+  .hill-lab :global(.intro-alpha-strip) {
+    display: grid;
+    gap: 0.3rem;
+    grid-template-columns: repeat(auto-fill, minmax(2.15rem, 1fr));
+    margin-top: 0.55rem;
+  }
+
+  .hill-lab :global(.ia-cell) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--mono);
+    padding: 0.25rem 0.15rem;
+  }
+
+  .hill-lab :global(.ia-cell small) { color: var(--muted); font-size: 0.65rem; }
+  .hill-lab :global(.ia-cell strong) { color: var(--accent-ink); font-size: 0.82rem; }
+
+  .intro-vs-grid {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: 0.2rem;
+  }
+
+  .intro-vs-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 0.95rem 1.05rem;
+  }
+
+  .intro-vs-card.is-weak { border-left: 4px solid #f43f5e; }
+  .intro-vs-card.is-strong {
+    background: color-mix(in srgb, #84cc16 10%, var(--bg-sunken));
+    border-left: 4px solid #84cc16;
+  }
+
+  .intro-vs-card strong { color: var(--ink-strong); font-size: 0.96rem; }
+  .intro-vs-card p { color: var(--muted); font-size: 0.86rem; line-height: 1.5; margin: 0.38rem 0 0; }
+
+  .intro-safe-analogy {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 0.25rem;
+  }
+
+  .safe-chip {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.82rem;
+    line-height: 1.4;
+    padding: 0.62rem 0.8rem;
+  }
+
+  .intro-cta-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.35rem;
+  }
+
+  .intro-cta-btn {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: #091406;
+    cursor: pointer;
+    font: 800 0.8rem/1 var(--mono);
+    padding: 0.78rem 1.25rem;
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .intro-cta-btn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 820px) {
+    .intro-flow,
+    .intro-caesar-controls,
+    .intro-vs-grid,
+    .intro-safe-analogy {
+      grid-template-columns: 1fr;
+    }
+    .intro-flow-arrow {
+      display: none;
+    }
   }
 </style>

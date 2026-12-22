@@ -1,0 +1,1585 @@
+---
+// Laboratorio interactivo paso a paso: Vectores, similitud coseno y filtrado colaborativo (Math World)
+---
+
+<section class="rec-lab" data-rec-lab>
+  <!-- Navegación por capítulos -->
+  <nav class="rec-tabs" role="tablist" aria-label="Pasos del laboratorio de recomendadores">
+    <button type="button" role="tab" aria-selected="true" class="rec-tab is-active" data-rec-tab="vec">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Gustos en vectores</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="rec-tab" data-rec-tab="cos">
+      <span class="tab-num">02</span>
+      <span class="tab-label">Ángulo vs. Distancia</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="rec-tab" data-rec-tab="radar">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Spotify ↔ Netflix 5D</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="rec-tab" data-rec-tab="cf">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Usuarios como tú</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: GUSTOS EN VECTORES ==================== -->
+  <div class="rec-panel is-active" data-rec-panel="vec" role="tabpanel">
+    <div class="rec-card">
+      <div class="rec-card-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Tu gusto como coordenadas</span>
+          <h2>Spotify convierte cada canción y a ti mismo en un <span class="hl-violet">vector</span></h2>
+          <p class="subdesc">
+            Arrastra tu perfil <span class="hl-lime">🎧 TÚ</span> por el mapa musical y recorre las <strong>3 fases</strong> para ver cómo la IA elige tu canción ideal buscando el <span class="hl-cyan">ángulo más pequeño</span>.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn" data-v1-preset="fiesta">🔥 Fiesta / Urbano</button>
+          <button type="button" class="ctrl-btn" data-v1-preset="rock">🎸 Rock / Épico</button>
+          <button type="button" class="ctrl-btn" data-v1-preset="chill">☕ Chill / Lo-Fi</button>
+        </div>
+      </div>
+
+      <div class="evo-bar" role="group" aria-label="Fases de visualización del vector musical">
+        <button type="button" class="evo-step is-active" data-v1-stage="1">
+          <span class="evo-num">1</span>
+          <span>🎵 Mapa de canciones</span>
+        </button>
+        <button type="button" class="evo-step" data-v1-stage="2">
+          <span class="evo-num">2</span>
+          <span>➡️ Convertir en vector</span>
+        </button>
+        <button type="button" class="evo-step" data-v1-stage="3">
+          <span class="evo-num">3</span>
+          <span>📐 Buscar menor ángulo</span>
+        </button>
+      </div>
+
+      <div class="match-banner" data-v1-match></div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="rec-canvas"
+          data-canvas-vec
+          aria-label="Mapa musical 2D interactivo donde tu perfil se convierte en un vector"
+        ></canvas>
+        <div class="canvas-hint-br">Arrastra el punto verde 🎧 TÚ</div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Cómo lee una canción un ordenador si no tiene oídos?</strong>
+        <p>
+          Analiza su audio y le asigna <span class="hl-amber">coordenadas numéricas</span>: cuánta <strong>energía</strong> tiene (eje horizontal), cuánta <strong>melodía/emoción</strong> (eje vertical), bailabilidad, tempo, volumen… Al unir el origen <code>(0, 0)</code> con ese punto nace un <span class="hl-lime">vector u</span>. ¡Tu gusto musical es simplemente una <strong>flecha apuntando en el espacio</strong>!
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-rec-goto="cos">
+          Siguiente: ¿Por qué el ángulo? →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: ÁNGULO VS DISTANCIA ==================== -->
+  <div class="rec-panel" data-rec-panel="cos" role="tabpanel">
+    <div class="rec-card">
+      <div class="rec-card-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Similitud coseno en directo</span>
+          <h2>¿Por qué importa el <span class="hl-cyan">ángulo (cos θ)</span> y no la <span class="hl-rose">distancia</span>?</h2>
+          <p class="subdesc">
+            Arrastra las puntas de <span class="hl-lime">u (Ana)</span> y <span class="hl-cyan">v (Carlos)</span>. Prueba la <strong>trampa del fan intensivo</strong>: Carlos escucha 4 veces más música que Ana… ¡pero exactamente en la misma proporción!
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn is-primary" data-cos-preset="fan">⚡ Trampa del Fan intensivo</button>
+          <button type="button" class="ctrl-btn" data-cos-preset="similar">🤝 Parecidos (22°)</button>
+          <button type="button" class="ctrl-btn" data-cos-preset="ortho">🧱 Opuestos (90°)</button>
+        </div>
+      </div>
+
+      <div class="mode-toggle-row">
+        <button type="button" class="mode-pill is-active" data-cos-mode="angle">
+          📐 Modo Spotify · Ángulo cos(θ)
+        </button>
+        <button type="button" class="mode-pill" data-cos-mode="dist">
+          📏 Modo Distancia · Error clásico
+        </button>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="rec-canvas"
+          data-canvas-cos
+          aria-label="Comparación interactiva entre ángulo coseno y distancia euclídea entre dos vectores"
+        ></canvas>
+        <div class="canvas-hint-br">Arrastra las puntas u y v</div>
+      </div>
+
+      <div class="formula-live-card" data-cos-formula></div>
+
+      <div class="didactic-box">
+        <strong>El secreto de la <span class="hl-violet">similitud coseno</span></strong>
+        <p>
+          La <span class="hl-rose">distancia entre dos puntos</span> se confunde cuando alguien es un <em>superfan</em> que escucha música 5 horas al día frente a alguien que escucha 30 minutos. El <span class="hl-cyan">coseno del ángulo</span> divide por el tamaño de ambos vectores: <strong>ignora la cantidad y solo compara la dirección del gusto</strong> (<code>1</code> = idénticos, <code>0</code> = nada que ver).
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-rec-goto="vec">← Gustos en vectores</button>
+        <button type="button" class="step-nav-btn is-next" data-rec-goto="radar">
+          Siguiente: Spotify ↔ Netflix 5D →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: RADAR 5D SPOTIFY / NETFLIX ==================== -->
+  <div class="rec-panel" data-rec-panel="radar" role="tabpanel">
+    <div class="rec-card">
+      <div class="rec-card-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · Tu Discover Weekly en ℝ⁵</span>
+          <h2>De 2 dimensiones a <span class="hl-violet">5 dimensiones</span> (en la vida real son cientos)</h2>
+          <p class="subdesc">
+            Mueve los 5 deslizadores para definir tu <span class="hl-lime">vector de gustos u</span>. El algoritmo reordena al instante todo el catálogo calculando el <span class="hl-cyan">coseno del ángulo</span> en 5 dimensiones. Pulsa cualquier tarjeta para compararla en el radar.
+          </p>
+        </div>
+        <div class="mode-switch">
+          <button type="button" class="mode-pill is-active" data-r5-domain="spotify">🎵 Spotify</button>
+          <button type="button" class="mode-pill" data-r5-domain="netflix">🎬 Netflix</button>
+        </div>
+      </div>
+
+      <div class="radar-workspace">
+        <div class="sliders-col" data-r5-sliders></div>
+        <div class="radar-col">
+          <div class="canvas-shell is-compact">
+            <canvas
+              class="rec-canvas"
+              data-canvas-radar
+              aria-label="Gráfico de radar en 5 dimensiones comparando tu perfil con la canción o serie elegida"
+            ></canvas>
+          </div>
+          <div class="dot-strip" data-r5-dot></div>
+        </div>
+      </div>
+
+      <div class="rec-ranking" data-r5-list></div>
+
+      <div class="didactic-box">
+        <strong>Lo bonito de los vectores: la misma fórmula sirve en <span class="hl-violet">ℝ² que en ℝ⁵⁰⁰</span></strong>
+        <p>
+          Aunque tu cerebro no pueda dibujar un espacio de 5 (o 500) dimensiones, el <span class="hl-amber">producto escalar</span> sigue siendo multiplicar pareja a pareja y sumar: <code>u₁v₁ + u₂v₂ + u₃v₃ + u₄v₄ + u₅v₅</code>. Spotify usa decenas de rasgos de audio y comportamiento para construir tu lista semanal.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-rec-goto="cos">← Ángulo vs. Distancia</button>
+        <button type="button" class="step-nav-btn is-next" data-rec-goto="cf">
+          Siguiente: Usuarios como tú →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: FILTRADO COLABORATIVO ==================== -->
+  <div class="rec-panel" data-rec-panel="cf" role="tabpanel">
+    <div class="rec-card">
+      <div class="rec-card-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Filtrado colaborativo</span>
+          <h2>¿Cómo predice Netflix tu nota para una serie que <span class="hl-cyan">NO has visto</span>?</h2>
+          <p class="subdesc">
+            No necesita analizar la película: solo compara tus <span class="hl-amber">estrellas</span> con las de otros usuarios mediante <span class="hl-violet">similitud coseno</span>. Pulsa las estrellas de la fila <strong>🎧 Tú</strong> para ver cómo cambia la predicción.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn is-primary" data-cf-random>🎲 Probar otro perfil</button>
+        </div>
+      </div>
+
+      <div class="cf-table-wrap" data-cf-matrix></div>
+
+      <div class="cf-verdict" data-cf-verdict></div>
+
+      <div class="didactic-box">
+        <strong>El poder del <span class="hl-violet">filtrado colaborativo</span></strong>
+        <p>
+          Cada persona es un vector de valoraciones. El sistema encuentra a tu <span class="hl-lime">«alma gemela»</span> (el usuario con mayor <code>cos θ</code>) y calcula una <strong>media ponderada</strong> de lo que esos usuarios le pusieron a la serie sorpresa: <code>r̂ = Σ(sim · nota) / Σ(sim)</code>. ¡Por eso acierta incluso sin saber de qué trata la serie!
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-rec-goto="radar">← Spotify ↔ Netflix 5D</button>
+        <button type="button" class="step-nav-btn is-next" data-rec-goto="vec">↺ Volver al Paso 1</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const lab = document.querySelector<HTMLElement>('[data-rec-lab]');
+  if (lab) {
+    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    const fmt = (n: number, dec = 2) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    const vecDot = (a: number[], b: number[]) => a.reduce((acc, v, i) => acc + v * b[i], 0);
+    const vecMag = (a: number[]) => Math.sqrt(a.reduce((acc, v) => acc + v * v, 0));
+    const cosineSim = (a: number[], b: number[]) => {
+      const ma = vecMag(a);
+      const mb = vecMag(b);
+      if (ma < 1e-6 || mb < 1e-6) return 0;
+      return Math.max(-1, Math.min(1, vecDot(a, b) / (ma * mb)));
+    };
+    const angleDeg = (cosVal: number) => (Math.acos(Math.max(-1, Math.min(1, cosVal))) * 180) / Math.PI;
+
+    type CanvasSetup = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; W: number; H: number };
+    const setupHiDpi = (canvas: HTMLCanvasElement, W: number, H: number): CanvasSetup => {
+      const ctx = canvas.getContext('2d')!;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, W, H };
+    };
+
+    const getCanvasPoint = (canvas: HTMLCanvasElement, e: PointerEvent, W: number, H: number) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+    };
+
+    const drawArrow = (
+      ctx: CanvasRenderingContext2D,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      color: string,
+      width = 3.5,
+      glow = false,
+    ) => {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 4) return;
+      ctx.save();
+      if (glow) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+      }
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - Math.cos(ang) * 9, y2 - Math.sin(ang) * 9);
+      ctx.stroke();
+
+      const head = Math.max(9, width * 2.9);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.38), y2 - head * Math.sin(ang - 0.38));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.38), y2 - head * Math.sin(ang + 0.38));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const drawPill = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      text: string,
+      border: string,
+      bg?: string,
+      fg?: string,
+    ) => {
+      ctx.save();
+      ctx.font = '700 12px Inter, system-ui, -apple-system, sans-serif';
+      const tw = ctx.measureText(text).width + 16;
+      const th = 24;
+      ctx.fillStyle = bg || (isDark() ? 'rgba(9, 17, 26, 0.94)' : 'rgba(255, 255, 255, 0.97)');
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x - tw / 2, y - th / 2, tw, th, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = fg || (isDark() ? '#f8fafc' : '#0f172a');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    };
+
+    // -------------------------------------------------------------------------
+    // Pestañas y stepper
+    // -------------------------------------------------------------------------
+    let activeTab = 'vec';
+    const tabs = lab.querySelectorAll<HTMLButtonElement>('[data-rec-tab]');
+    const panels = lab.querySelectorAll<HTMLElement>('[data-rec-panel]');
+
+    const activateTab = (id: string, scrollTop = false) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.recTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.recPanel === id));
+      redrawAll();
+      if (scrollTop) lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => activateTab(t.dataset.recTab || 'vec')));
+    lab.querySelectorAll<HTMLButtonElement>('[data-rec-goto]').forEach((b) => {
+      b.addEventListener('click', () => activateTab(b.dataset.recGoto || 'vec', true));
+    });
+
+    // =========================================================================
+    // PASO 01: RADAR MUSICAL 2D (VECTORES)
+    // =========================================================================
+    const vCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-vec]')!;
+    const vSetup = setupHiDpi(vCanvas, 860, 420);
+    const vMatchEl = lab.querySelector<HTMLElement>('[data-v1-match]')!;
+    const vStageBtns = lab.querySelectorAll<HTMLButtonElement>('[data-v1-stage]');
+
+    const V_OX = 92;
+    const V_OY = 362;
+    const V_SX = 68; // 0..10 -> 680 px
+    const V_SY = 31; // 0..10 -> 310 px
+
+    const vSongs = [
+      { name: 'Despechá', artist: 'Rosalía', x: 8.6, y: 2.2, icon: '🔥' },
+      { name: 'Tití Me Preguntó', artist: 'Bad Bunny', x: 9.2, y: 4.1, icon: '🕺' },
+      { name: 'Blinding Lights', artist: 'The Weeknd', x: 8.2, y: 6.4, icon: '🌃' },
+      { name: 'Bohemian Rhapsody', artist: 'Queen', x: 6.4, y: 8.8, icon: '👑' },
+      { name: 'Viva La Vida', artist: 'Coldplay', x: 5.5, y: 7.4, icon: '🎻' },
+      { name: 'Fix You', artist: 'Coldplay', x: 2.6, y: 8.9, icon: '✨' },
+      { name: 'Nights (Lo-Fi)', artist: 'Chill Beats', x: 1.9, y: 4.8, icon: '☕' },
+    ];
+
+    const vState = { stage: 3, user: { x: 6.8, y: 5.6 }, dragging: false };
+
+    const vToPx = (x: number, y: number) => ({ px: V_OX + x * V_SX, py: V_OY - y * V_SY });
+    const vFromPx = (px: number, py: number) => ({
+      x: Math.max(0.2, Math.min(9.8, (px - V_OX) / V_SX)),
+      y: Math.max(0.2, Math.min(9.8, (V_OY - py) / V_SY)),
+    });
+
+    const getBestV1Song = () => {
+      const u = [vState.user.x, vState.user.y];
+      let best = vSongs[0];
+      let bestCos = -2;
+      for (const s of vSongs) {
+        const c = cosineSim(u, [s.x, s.y]);
+        if (c > bestCos) {
+          bestCos = c;
+          best = s;
+        }
+      }
+      return { song: best, cos: bestCos, deg: angleDeg(bestCos), pct: Math.round(Math.max(0, bestCos) * 100) };
+    };
+
+    const updateV1UI = () => {
+      vStageBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.v1Stage) === vState.stage));
+      const { song, deg, pct } = getBestV1Song();
+      const ux = fmt(vState.user.x, 1);
+      const uy = fmt(vState.user.y, 1);
+      if (vState.stage === 1) {
+        vMatchEl.innerHTML = `<span class="hl-cyan">Fase 1:</span> Cada canción ocupa un punto según su <strong>Energía</strong> (${ux}) y <strong>Melodía</strong> (${uy}). Arrastra 🎧 TÚ.`;
+      } else if (vState.stage === 2) {
+        vMatchEl.innerHTML = `<span class="hl-lime">Fase 2:</span> Tu perfil es el vector <strong>u = (${ux}, ${uy})</strong> que nace en el origen <code>(0, 0)</code>.`;
+      } else {
+        vMatchEl.innerHTML = `🏆 Mejor match para <strong>u = (${ux}, ${uy})</strong>: <span class="hl-lime">${song.icon} ${song.name}</span> (${song.artist}) · Ángulo <span class="hl-cyan">${fmt(deg, 1)}°</span> · <strong>${pct} % Match</strong>`;
+      }
+    };
+
+    vStageBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        vState.stage = Number(b.dataset.v1Stage);
+        updateV1UI();
+        drawV1();
+      });
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-v1-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = b.dataset.v1Preset;
+        if (p === 'fiesta') vState.user = { x: 8.8, y: 3.1 };
+        else if (p === 'rock') vState.user = { x: 6.2, y: 8.4 };
+        else vState.user = { x: 2.3, y: 6.4 };
+        updateV1UI();
+        drawV1();
+      });
+    });
+
+    vCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(vCanvas, e, 860, 420);
+      const up = vToPx(vState.user.x, vState.user.y);
+      if (Math.hypot(pt.x - up.px, pt.y - up.py) < 42 || (pt.x > V_OX && pt.y < V_OY)) {
+        vState.dragging = true;
+        vState.user = vFromPx(pt.x, pt.y);
+        vCanvas.setPointerCapture(e.pointerId);
+        updateV1UI();
+        drawV1();
+      }
+    });
+    vCanvas.addEventListener('pointermove', (e) => {
+      if (!vState.dragging) {
+        const pt = getCanvasPoint(vCanvas, e, 860, 420);
+        const up = vToPx(vState.user.x, vState.user.y);
+        vCanvas.style.cursor = Math.hypot(pt.x - up.px, pt.y - up.py) < 34 ? 'grab' : 'crosshair';
+        return;
+      }
+      vCanvas.style.cursor = 'grabbing';
+      const pt = getCanvasPoint(vCanvas, e, 860, 420);
+      vState.user = vFromPx(pt.x, pt.y);
+      updateV1UI();
+      drawV1();
+    });
+    const stopV1 = () => (vState.dragging = false);
+    vCanvas.addEventListener('pointerup', stopV1);
+    vCanvas.addEventListener('pointercancel', stopV1);
+
+    const drawV1 = () => {
+      const { ctx, W, H } = vSetup;
+      const dark = isDark();
+      ctx.fillStyle = dark ? '#051218' : '#f4f8f5';
+      ctx.fillRect(0, 0, W, H);
+
+      // Cuadrícula
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 10; i++) {
+        const gx = V_OX + i * V_SX;
+        ctx.beginPath();
+        ctx.moveTo(gx, V_OY - 10 * V_SY);
+        ctx.lineTo(gx, V_OY);
+        ctx.stroke();
+
+        const gy = V_OY - i * V_SY;
+        ctx.beginPath();
+        ctx.moveTo(V_OX, gy);
+        ctx.lineTo(V_OX + 10 * V_SX, gy);
+        ctx.stroke();
+      }
+
+      // Ejes
+      ctx.strokeStyle = dark ? 'rgba(226, 232, 240, 0.5)' : 'rgba(15, 23, 42, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(V_OX, V_OY - 10 * V_SY - 8);
+      ctx.lineTo(V_OX, V_OY);
+      ctx.lineTo(V_OX + 10 * V_SX + 12, V_OY);
+      ctx.stroke();
+
+      ctx.font = '700 11.5px Inter, system-ui, sans-serif';
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.textAlign = 'center';
+      ctx.fillText('ENERGÍA / RITMO (0 → 10)', V_OX + 5 * V_SX, H - 18);
+      ctx.save();
+      ctx.translate(28, V_OY - 5 * V_SY);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('MELODÍA / EMOCIÓN (0 → 10)', 0, 0);
+      ctx.restore();
+
+      const best = getBestV1Song();
+      const up = vToPx(vState.user.x, vState.user.y);
+
+      // Fase 3: vectores tenues a todas las canciones + arco de ángulo hacia la ganadora
+      if (vState.stage >= 3) {
+        vSongs.forEach((s) => {
+          const sp = vToPx(s.x, s.y);
+          const isWin = s.name === best.song.name;
+          if (!isWin) {
+            ctx.save();
+            ctx.strokeStyle = dark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 165, 233, 0.2)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 5]);
+            ctx.beginPath();
+            ctx.moveTo(V_OX, V_OY);
+            ctx.lineTo(sp.px, sp.py);
+            ctx.stroke();
+            ctx.restore();
+          }
+        });
+
+        // Arco del ángulo ganador
+        const bp = vToPx(best.song.x, best.song.y);
+        const au = Math.atan2(V_OY - up.py, up.px - V_OX);
+        const as = Math.atan2(V_OY - bp.py, bp.px - V_OX);
+        const a1 = -Math.max(au, as);
+        const a2 = -Math.min(au, as);
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(V_OX, V_OY);
+        ctx.arc(V_OX, V_OY, 78, a1, a2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        drawArrow(ctx, V_OX, V_OY, bp.px, bp.py, '#38bdf8', 3.4, true);
+        const midA = -(au + as) / 2;
+        drawPill(
+          ctx,
+          V_OX + Math.cos(midA) * 108,
+          V_OY + Math.sin(midA) * 108,
+          `θ = ${fmt(best.deg, 1)}°`,
+          '#38bdf8',
+        );
+      }
+
+      // Fase 2+: proyección de coordenadas y vector usuario u
+      if (vState.stage >= 2) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(132, 204, 22, 0.45)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(up.px, V_OY);
+        ctx.lineTo(up.px, up.py);
+        ctx.lineTo(V_OX, up.py);
+        ctx.stroke();
+        ctx.restore();
+
+        drawArrow(ctx, V_OX, V_OY, up.px, up.py, '#84cc16', 4, true);
+      }
+
+      // Dibujar canciones
+      vSongs.forEach((s) => {
+        const sp = vToPx(s.x, s.y);
+        const isWin = vState.stage >= 3 && s.name === best.song.name;
+        ctx.save();
+        if (isWin) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.beginPath();
+          ctx.arc(sp.px, sp.py, 26, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = dark ? '#0b1d28' : '#ffffff';
+        ctx.strokeStyle = isWin ? '#38bdf8' : dark ? '#475569' : '#94a3b8';
+        ctx.lineWidth = isWin ? 3 : 1.8;
+        ctx.beginPath();
+        ctx.arc(sp.px, sp.py, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.icon, sp.px, sp.py + 1);
+
+        ctx.font = isWin ? '800 11.5px Inter, system-ui, sans-serif' : '600 10.5px Inter, system-ui, sans-serif';
+        ctx.fillStyle = isWin ? (dark ? '#7dd3fc' : '#0369a1') : dark ? '#e2e8f0' : '#1e293b';
+        ctx.fillText(isWin ? `${s.name} · ${best.pct}%` : s.name, sp.px, sp.py - 25);
+        ctx.restore();
+      });
+
+      // Marcador arrastrable TÚ
+      ctx.save();
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.26)';
+      ctx.beginPath();
+      ctx.arc(up.px, up.py, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#84cc16';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(up.px, up.py, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎧', up.px, up.py + 0.5);
+      drawPill(ctx, up.px, up.py + 30, `TÚ (${fmt(vState.user.x, 1)}, ${fmt(vState.user.y, 1)})`, '#84cc16');
+      ctx.restore();
+    };
+
+    // =========================================================================
+    // PASO 02: ÁNGULO VS DISTANCIA (SIMILITUD COSENO)
+    // =========================================================================
+    const cCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-cos]')!;
+    const cSetup = setupHiDpi(cCanvas, 860, 420);
+    const cFormulaEl = lab.querySelector<HTMLElement>('[data-cos-formula]')!;
+    const cModeBtns = lab.querySelectorAll<HTMLButtonElement>('[data-cos-mode]');
+
+    const cState = {
+      u: { x: 2, y: 1 }, // Ana (casual)
+      v: { x: 8, y: 4 }, // Carlos (fan intensivo)
+      mode: 'angle' as 'angle' | 'dist',
+      dragging: null as null | 'u' | 'v',
+    };
+
+    const C_OX = 92;
+    const C_OY = 362;
+    const C_SX = 68;
+    const C_SY = 31;
+    const cToPx = (x: number, y: number) => ({ px: C_OX + x * C_SX, py: C_OY - y * C_SY });
+    const cFromPx = (px: number, py: number) => ({
+      x: Math.round(Math.max(0, Math.min(10, (px - C_OX) / C_SX)) * 2) / 2,
+      y: Math.round(Math.max(0, Math.min(10, (C_OY - py) / C_SY)) * 2) / 2,
+    });
+
+    const updateCosUI = () => {
+      cModeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.cosMode === cState.mode));
+      const ua = [cState.u.x, cState.u.y];
+      const va = [cState.v.x, cState.v.y];
+      const dot = vecDot(ua, va);
+      const mu = vecMag(ua);
+      const mv = vecMag(va);
+      const cos = cosineSim(ua, va);
+      const deg = mu < 1e-6 || mv < 1e-6 ? 0 : angleDeg(cos);
+      const dist = Math.hypot(cState.u.x - cState.v.x, cState.u.y - cState.v.y);
+      const pct = Math.round(Math.max(0, cos) * 100);
+      const verdict =
+        mu < 1e-6 || mv < 1e-6
+          ? 'Mueve algún vector fuera de (0, 0)'
+          : pct >= 95
+            ? '¡Gustos idénticos! (aunque tengan distinta longitud)'
+            : pct >= 70
+              ? 'Muy compatibles — buena recomendación'
+              : pct >= 35
+                ? 'Coincidencia parcial'
+                : 'Gustos opuestos / sin relación';
+
+      cFormulaEl.innerHTML = `
+        <div class="fl-top">
+          <div class="fl-eq">
+            <span class="hl-violet">cos(θ)</span> =
+            <span class="hl-amber">u · v</span> / (<span class="hl-lime">|u|</span> · <span class="hl-cyan">|v|</span>)
+            = <strong>${fmt(dot, 1)}</strong> / (${fmt(mu, 2)} · ${fmt(mv, 2)})
+            = <strong class="hl-lime">${fmt(cos, 2)}</strong>
+          </div>
+          <div class="fl-chips">
+            <span class="mini-chip is-cyan">Ángulo θ = ${fmt(deg, 1)}°</span>
+            <span class="mini-chip is-rose">Distancia d = ${fmt(dist, 2)}</span>
+          </div>
+        </div>
+        <div class="match-meter">
+          <div class="mm-bar" style="width:${pct}%"></div>
+        </div>
+        <div class="fl-verdict"><strong>${pct} % Similitud Spotify</strong> · ${verdict}</div>
+      `;
+    };
+
+    cModeBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        cState.mode = (b.dataset.cosMode as 'angle' | 'dist') || 'angle';
+        updateCosUI();
+        drawCos();
+      });
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-cos-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = b.dataset.cosPreset;
+        if (p === 'fan') {
+          cState.u = { x: 2, y: 1 };
+          cState.v = { x: 8, y: 4 };
+        } else if (p === 'similar') {
+          cState.u = { x: 7, y: 3 };
+          cState.v = { x: 6, y: 6 };
+        } else {
+          cState.u = { x: 8, y: 0 };
+          cState.v = { x: 0, y: 7 };
+        }
+        updateCosUI();
+        drawCos();
+      });
+    });
+
+    cCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(cCanvas, e, 860, 420);
+      const up = cToPx(cState.u.x, cState.u.y);
+      const vp = cToPx(cState.v.x, cState.v.y);
+      if (Math.hypot(pt.x - up.px, pt.y - up.py) < 34) {
+        cState.dragging = 'u';
+        cCanvas.setPointerCapture(e.pointerId);
+      } else if (Math.hypot(pt.x - vp.px, pt.y - vp.py) < 34) {
+        cState.dragging = 'v';
+        cCanvas.setPointerCapture(e.pointerId);
+      }
+    });
+    cCanvas.addEventListener('pointermove', (e) => {
+      const pt = getCanvasPoint(cCanvas, e, 860, 420);
+      if (!cState.dragging) {
+        const up = cToPx(cState.u.x, cState.u.y);
+        const vp = cToPx(cState.v.x, cState.v.y);
+        const hit = Math.hypot(pt.x - up.px, pt.y - up.py) < 34 || Math.hypot(pt.x - vp.px, pt.y - vp.py) < 34;
+        cCanvas.style.cursor = hit ? 'grab' : 'default';
+        return;
+      }
+      cCanvas.style.cursor = 'grabbing';
+      const v = cFromPx(pt.x, pt.y);
+      cState[cState.dragging] = v;
+      updateCosUI();
+      drawCos();
+    });
+    const stopC = () => (cState.dragging = null);
+    cCanvas.addEventListener('pointerup', stopC);
+    cCanvas.addEventListener('pointercancel', stopC);
+
+    const drawCos = () => {
+      const { ctx, W, H } = cSetup;
+      const dark = isDark();
+      ctx.fillStyle = dark ? '#051218' : '#f4f8f5';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 10; i++) {
+        const gx = C_OX + i * C_SX;
+        ctx.beginPath(); ctx.moveTo(gx, C_OY - 10 * C_SY); ctx.lineTo(gx, C_OY); ctx.stroke();
+        const gy = C_OY - i * C_SY;
+        ctx.beginPath(); ctx.moveTo(C_OX, gy); ctx.lineTo(C_OX + 10 * C_SX, gy); ctx.stroke();
+      }
+      ctx.strokeStyle = dark ? 'rgba(226, 232, 240, 0.5)' : 'rgba(15, 23, 42, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(C_OX, C_OY - 10 * C_SY - 8);
+      ctx.lineTo(C_OX, C_OY);
+      ctx.lineTo(C_OX + 10 * C_SX + 12, C_OY);
+      ctx.stroke();
+
+      ctx.font = '700 11.5px Inter, system-ui, sans-serif';
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.textAlign = 'center';
+      ctx.fillText('HORAS DE POP / URBANO (0 → 10)', C_OX + 5 * C_SX, H - 18);
+      ctx.save();
+      ctx.translate(28, C_OY - 5 * C_SY);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('HORAS DE INDIE / ROCK (0 → 10)', 0, 0);
+      ctx.restore();
+
+      const up = cToPx(cState.u.x, cState.u.y);
+      const vp = cToPx(cState.v.x, cState.v.y);
+      const cos = cosineSim([cState.u.x, cState.u.y], [cState.v.x, cState.v.y]);
+      const deg = angleDeg(cos);
+      const dist = Math.hypot(cState.u.x - cState.v.x, cState.u.y - cState.v.y);
+
+      if (cState.mode === 'angle' && vecMag([cState.u.x, cState.u.y]) > 0.01 && vecMag([cState.v.x, cState.v.y]) > 0.01) {
+        const au = Math.atan2(C_OY - up.py, up.px - C_OX);
+        const av = Math.atan2(C_OY - vp.py, vp.px - C_OX);
+        const a1 = -Math.max(au, av);
+        const a2 = -Math.min(au, av);
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(C_OX, C_OY);
+        ctx.arc(C_OX, C_OY, 92, a1, a2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        const midA = -(au + av) / 2;
+        drawPill(ctx, C_OX + Math.cos(midA) * 130, C_OY + Math.sin(midA) * 130, `θ = ${fmt(deg, 1)}° · cos = ${fmt(cos, 2)}`, '#38bdf8');
+      } else if (cState.mode === 'dist') {
+        ctx.save();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(up.px, up.py);
+        ctx.lineTo(vp.px, vp.py);
+        ctx.stroke();
+        ctx.restore();
+        drawPill(ctx, (up.px + vp.px) / 2, (up.py + vp.py) / 2 - 20, `d = ${fmt(dist, 2)} (¡engaña!)`, '#f43f5e');
+      }
+
+      drawArrow(ctx, C_OX, C_OY, vp.px, vp.py, '#38bdf8', 4.5, true);
+      drawArrow(ctx, C_OX, C_OY, up.px, up.py, '#84cc16', 4.5, true);
+
+      // Puntos arrastrables
+      [
+        { p: up, c: '#84cc16', lbl: `u = (${fmt(cState.u.x, 1)}, ${fmt(cState.u.y, 1)}) Ana` },
+        { p: vp, c: '#38bdf8', lbl: `v = (${fmt(cState.v.x, 1)}, ${fmt(cState.v.y, 1)}) Carlos` },
+      ].forEach(({ p, c, lbl }) => {
+        ctx.save();
+        ctx.fillStyle = c;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        drawPill(ctx, Math.min(W - 95, Math.max(95, p.px)), Math.max(24, p.py - 26), lbl, c);
+      });
+    };
+
+    // =========================================================================
+    // PASO 03: SPOTIFY <-> NETFLIX EN 5 DIMENSIONES
+    // =========================================================================
+    const rCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-radar]')!;
+    const rSetup = setupHiDpi(rCanvas, 460, 380);
+    const rSlidersEl = lab.querySelector<HTMLElement>('[data-r5-sliders]')!;
+    const rListEl = lab.querySelector<HTMLElement>('[data-r5-list]')!;
+    const rDotEl = lab.querySelector<HTMLElement>('[data-r5-dot]')!;
+    const rDomainBtns = lab.querySelectorAll<HTMLButtonElement>('[data-r5-domain]');
+
+    const DOMAINS = {
+      spotify: {
+        axes: ['Ritmo / Baile', 'Rock / Guitarra', 'Electrónica', 'Acústico / Chill', 'Hip-Hop / Letras'],
+        items: [
+          { title: 'Tití Me Preguntó', sub: 'Bad Bunny', icon: '🔥', vec: [10, 1, 5, 1, 9] },
+          { title: 'One More Time', sub: 'Daft Punk', icon: '🤖', vec: [9, 2, 10, 1, 2] },
+          { title: 'Smells Like Teen Spirit', sub: 'Nirvana', icon: '🎸', vec: [5, 10, 1, 1, 4] },
+          { title: 'Photograph', sub: 'Ed Sheeran', icon: 'Acoustic', iconTxt: '🎹', vec: [2, 2, 1, 10, 2] },
+          { title: 'Lose Yourself', sub: 'Eminem', icon: '🎤', vec: [7, 5, 2, 1, 10] },
+          { title: 'Midnight City', sub: 'M83', icon: '🌃', vec: [7, 5, 9, 4, 1] },
+        ],
+      },
+      netflix: {
+        axes: ['Acción', 'Comedia', 'Ciencia Ficción', 'Suspense', 'Drama'],
+        items: [
+          { title: 'Stranger Things', sub: 'Serie · Sci-Fi / Retro', icon: '🚲', vec: [6, 3, 10, 8, 6] },
+          { title: 'La Casa de Papel', sub: 'Serie · Atraco', icon: '🎭', vec: [8, 2, 1, 10, 7] },
+          { title: 'The Office', sub: 'Serie · Sitcom', icon: '📎', vec: [1, 10, 0, 1, 4] },
+          { title: 'Interestelar', sub: 'Película · Espacio', icon: '🪐', vec: [5, 0, 10, 6, 9] },
+          { title: 'Spider-Verse', sub: 'Animación · Acción', icon: '🕷️', vec: [10, 7, 8, 3, 5] },
+          { title: 'Black Mirror', sub: 'Serie · Distopía', icon: '📺', vec: [3, 1, 9, 9, 8] },
+        ],
+      },
+    };
+
+    const r5State = {
+      domain: 'spotify' as 'spotify' | 'netflix',
+      user: [7, 3, 8, 2, 5],
+      selectedIdx: 0,
+    };
+
+    const renderR5Sliders = () => {
+      const dom = DOMAINS[r5State.domain];
+      rSlidersEl.innerHTML = dom.axes
+        .map(
+          (ax, i) => `
+          <label class="r5-slider-item">
+            <div class="r5-sh">
+              <span>${ax}</span>
+              <strong data-r5-val="${i}">${r5State.user[i]}</strong>
+            </div>
+            <input type="range" min="0" max="10" step="1" value="${r5State.user[i]}" class="rec-slider" data-r5-in="${i}" />
+          </label>
+        `,
+        )
+        .join('');
+      rSlidersEl.querySelectorAll<HTMLInputElement>('[data-r5-in]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const idx = Number(inp.dataset.r5In);
+          r5State.user[idx] = Number(inp.value);
+          const lbl = rSlidersEl.querySelector(`[data-r5-val="${idx}"]`);
+          if (lbl) lbl.textContent = inp.value;
+          updateR5Ranking();
+        });
+      });
+    };
+
+    const getR5Ranked = () => {
+      const dom = DOMAINS[r5State.domain];
+      return dom.items
+        .map((it, idx) => ({ ...it, idx, cos: cosineSim(r5State.user, it.vec) }))
+        .sort((a, b) => b.cos - a.cos);
+    };
+
+    const updateR5Ranking = () => {
+      const ranked = getR5Ranked();
+      if (!ranked.some((r) => r.idx === r5State.selectedIdx)) r5State.selectedIdx = ranked[0].idx;
+      const sel = ranked.find((r) => r.idx === r5State.selectedIdx) || ranked[0];
+      const zeroUser = vecMag(r5State.user) < 1e-6;
+
+      rListEl.innerHTML = ranked
+        .map((it, rank) => {
+          const pct = Math.round(Math.max(0, it.cos) * 100);
+          const emoji = 'iconTxt' in it && it.iconTxt ? it.iconTxt : it.icon;
+          const isSel = it.idx === sel.idx;
+          return `
+            <button type="button" class="rank-card${isSel ? ' is-sel' : ''}${rank === 0 ? ' is-top' : ''}" data-r5-pick="${it.idx}">
+              <span class="rk-num">#${rank + 1}</span>
+              <span class="rk-icon">${emoji}</span>
+              <div class="rk-meta">
+                <strong>${it.title}</strong>
+                <small>${it.sub}</small>
+              </div>
+              <span class="rk-pct">${zeroUser ? '—' : `${pct}%`}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      rListEl.querySelectorAll<HTMLButtonElement>('[data-r5-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          r5State.selectedIdx = Number(btn.dataset.r5Pick);
+          updateR5Ranking();
+        });
+      });
+
+      const dotTerms = r5State.user.map((u, i) => `${u}·${sel.vec[i]}`).join(' + ');
+      const dotVal = vecDot(r5State.user, sel.vec);
+      rDotEl.innerHTML = zeroUser
+        ? `<span class="hl-rose">Mueve algún deslizador por encima de 0</span> para calcular tu ángulo.`
+        : `<strong>u · v</strong> (${sel.title}): <code>${dotTerms} = ${dotVal}</code> → <span class="hl-lime">${Math.round(Math.max(0, sel.cos) * 100)}% Match</span>`;
+
+      drawRadar(sel.vec, sel.title);
+    };
+
+    const drawRadar = (itemVec: number[], itemTitle: string) => {
+      const { ctx, W, H } = rSetup;
+      const dark = isDark();
+      const dom = DOMAINS[r5State.domain];
+      ctx.fillStyle = dark ? '#051218' : '#f4f8f5';
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W / 2;
+      const cy = H / 2 + 8;
+      const maxR = 128;
+      const N = 5;
+
+      // Anillos pentagonales
+      for (let level = 1; level <= 5; level++) {
+        const rr = (maxR * level) / 5;
+        ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(15, 23, 42, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI * 2) / N;
+          const x = cx + Math.cos(ang) * rr;
+          const y = cy + Math.sin(ang) * rr;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Ejes y etiquetas
+      ctx.font = '700 11px Inter, system-ui, sans-serif';
+      ctx.fillStyle = dark ? '#e2e8f0' : '#1e293b';
+      for (let i = 0; i < N; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI * 2) / N;
+        ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+        ctx.stroke();
+
+        const lx = cx + Math.cos(ang) * (maxR + 28);
+        const ly = cy + Math.sin(ang) * (maxR + 22);
+        ctx.textAlign = Math.cos(ang) > 0.2 ? 'left' : Math.cos(ang) < -0.2 ? 'right' : 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(dom.axes[i], lx, ly);
+      }
+
+      const drawPoly = (vec: number[], fill: string, stroke: string) => {
+        ctx.save();
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        vec.forEach((val, i) => {
+          const ang = -Math.PI / 2 + (i * Math.PI * 2) / N;
+          const rr = (Math.max(0, Math.min(10, val)) / 10) * maxR;
+          const x = cx + Math.cos(ang) * rr;
+          const y = cy + Math.sin(ang) * rr;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawPoly(itemVec, 'rgba(56, 189, 248, 0.22)', '#38bdf8');
+      drawPoly(r5State.user, 'rgba(132, 204, 22, 0.26)', '#84cc16');
+
+      // Leyenda superior
+      ctx.font = '700 11px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#84cc16';
+      ctx.fillText('● Tu perfil u', 14, 20);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`● ${itemTitle}`, 110, 20);
+    };
+
+    rDomainBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        r5State.domain = (btn.dataset.r5Domain as 'spotify' | 'netflix') || 'spotify';
+        rDomainBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        r5State.selectedIdx = 0;
+        renderR5Sliders();
+        updateR5Ranking();
+      });
+    });
+
+    // =========================================================================
+    // PASO 04: FILTRADO COLABORATIVO (NETFLIX)
+    // =========================================================================
+    const cfMatrixEl = lab.querySelector<HTMLElement>('[data-cf-matrix]')!;
+    const cfVerdictEl = lab.querySelector<HTMLElement>('[data-cf-verdict]')!;
+
+    const CF_SHOWS = ['Stranger Things', 'The Office', 'Interestelar', 'La Casa de Papel', '❓ Serie sorpresa'];
+    const CF_USERS = [
+      { name: 'Lucía', icon: '👩', ratings: [5, 2, 5, 4, 5] },
+      { name: 'Mateo', icon: '👨', ratings: [1, 5, 2, 1, 1] },
+      { name: 'Sofía', icon: '🧑‍🎤', ratings: [4, 3, 5, 5, 4] },
+      { name: 'Hugo', icon: '👦', ratings: [2, 5, 1, 3, 2] },
+    ];
+    let cfUserRatings = [5, 2, 4, 5]; // Primeras 4 series
+
+    const renderCF = () => {
+      const scored = CF_USERS.map((u) => {
+        const sim = cosineSim(cfUserRatings, u.ratings.slice(0, 4));
+        return { ...u, sim, pct: Math.round(Math.max(0, sim) * 100) };
+      });
+      const twin = scored.reduce((best, cur) => (cur.sim > best.sim ? cur : best), scored[0]);
+
+      const posUsers = scored.filter((u) => u.sim > 0);
+      const sumW = posUsers.reduce((acc, u) => acc + u.sim, 0);
+      const pred = sumW > 0 ? posUsers.reduce((acc, u) => acc + u.sim * u.ratings[4], 0) / sumW : 3;
+
+      const starBtn = (col: number, val: number) =>
+        `<div class="star-picker" role="group" aria-label="Puntuación para ${CF_SHOWS[col]}">${[1, 2, 3, 4, 5]
+          .map(
+            (s) =>
+              `<button type="button" class="st-btn${s <= val ? ' is-on' : ''}" data-cf-col="${col}" data-cf-val="${s}">★</button>`,
+          )
+          .join('')}</div>`;
+
+      cfMatrixEl.innerHTML = `
+        <table class="cf-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              ${CF_SHOWS.map((sh, idx) => `<th class="${idx === 4 ? 'is-target' : ''}">${sh}</th>`).join('')}
+              <th>Match contigo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-you">
+              <td><strong>🎧 Tú</strong></td>
+              ${cfUserRatings.map((v, col) => `<td>${starBtn(col, v)}</td>`).join('')}
+              <td class="is-target"><strong>${fmt(pred, 1)} ★ ?</strong></td>
+            </tr>
+            ${scored
+              .map(
+                (u) => `
+              <tr class="${u.name === twin.name ? 'is-twin' : ''}">
+                <td>${u.icon} ${u.name}${u.name === twin.name ? ' <span class="twin-tag">Alma gemela</span>' : ''}</td>
+                ${u.ratings
+                  .map((r, i) => `<td class="${i === 4 ? 'is-target' : ''}"><span class="ro-stars">${'★'.repeat(r)}<small>${r}</small></span></td>`)
+                  .join('')}
+                <td><strong class="sim-badge">${u.pct}%</strong></td>
+              </tr>
+            `,
+              )
+              .join('')}
+          </tbody>
+        </table>
+      `;
+
+      cfMatrixEl.querySelectorAll<HTMLButtonElement>('[data-cf-col]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cfUserRatings[Number(btn.dataset.cfCol)] = Number(btn.dataset.cfVal);
+          renderCF();
+        });
+      });
+
+      const msg =
+        pred >= 4
+          ? '🔥 <strong>¡Te la recomendamos al instante!</strong> Aparece la primera en tu portada.'
+          : pred >= 3
+            ? '🤔 <strong>Puede que te guste.</strong> La verás en sugerencias secundarias.'
+            : '⏭️ <strong>Mejor pásala de largo.</strong> A tus almas gemelas no les convenció.';
+
+      cfVerdictEl.innerHTML = `
+        <div class="cfv-score">${fmt(pred, 1)}<span>/5 ★</span></div>
+        <div class="cfv-meta">
+          <span class="cfv-kicker">Predicción ponderada por similitud coseno</span>
+          <div>${msg}</div>
+          <small>Tu usuario más parecido ahora es <span class="hl-lime">${twin.icon} ${twin.name} (${twin.pct}%)</span>, que le puso <strong>${twin.ratings[4]} ★</strong> a la Serie sorpresa.</small>
+        </div>
+      `;
+    };
+
+    lab.querySelector<HTMLButtonElement>('[data-cf-random]')?.addEventListener('click', () => {
+      cfUserRatings = cfUserRatings.map(() => 1 + Math.floor(Math.random() * 5));
+      renderCF();
+    });
+
+    // -------------------------------------------------------------------------
+    // Render inicial y observador de tema
+    // -------------------------------------------------------------------------
+    const redrawAll = () => {
+      updateV1UI();
+      drawV1();
+      updateCosUI();
+      drawCos();
+      updateR5Ranking();
+      renderCF();
+    };
+
+    new MutationObserver(redrawAll).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    renderR5Sliders();
+    redrawAll();
+  }
+</script>
+
+<style>
+  .rec-lab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .rec-lab {
+    --world-accent-ink: #a3e635;
+  }
+
+  /* PALABRAS EN NEGRITA CON COLOR */
+  .rec-lab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .rec-lab :global(.hl-lime) { color: #a3e635; }
+  .rec-lab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .rec-lab :global(.hl-cyan) { color: #38bdf8; }
+  .rec-lab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .rec-lab :global(.hl-amber) { color: #fbbf24; }
+  .rec-lab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .rec-lab :global(.hl-rose) { color: #fb7185; }
+  .rec-lab :global(.hl-violet) { color: #6d28d9; font-weight: 800; }
+  :global([data-theme="dark"]) .rec-lab :global(.hl-violet) { color: #c084fc; }
+
+  /* PESTAÑAS */
+  .rec-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rec-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.78rem/1 var(--mono);
+    gap: 0.45rem;
+    padding: 0.62rem 1rem;
+    transition: all 0.16s ease;
+  }
+
+  .rec-tab:hover { border-color: var(--world-accent); color: var(--ink-strong); }
+  .rec-tab.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--world-accent) 36%, transparent);
+    color: #091406;
+  }
+  .tab-num {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    padding: 0.2rem 0.45rem;
+  }
+
+  .rec-panel { display: none; }
+  .rec-panel.is-active { display: block; }
+
+  .rec-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.35rem;
+  }
+
+  .rec-card-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    justify-content: space-between;
+  }
+
+  .step-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+  }
+
+  .rec-card-head h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .subdesc {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin: 0.35rem 0 0;
+    max-width: 68ch;
+  }
+
+  .btn-row, .mode-toggle-row, .mode-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .ctrl-btn, .mode-pill {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.56rem 0.85rem;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .mode-pill { border-radius: 999px; }
+  .ctrl-btn:hover, .mode-pill:hover { border-color: var(--world-accent); color: var(--ink-strong); }
+  .ctrl-btn.is-primary, .mode-pill.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+
+  /* STEPPER 3 FASES */
+  .evo-bar {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .evo-step {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    font: 700 0.78rem/1.15 var(--sans);
+    gap: 0.55rem;
+    padding: 0.62rem 0.85rem;
+  }
+  .evo-step.is-active {
+    background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-sunken));
+    border-color: var(--world-accent);
+    color: var(--ink-strong);
+  }
+  .evo-num {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    display: inline-flex;
+    flex-shrink: 0;
+    font: 800 0.72rem/1 var(--mono);
+    height: 1.5rem;
+    justify-content: center;
+    width: 1.5rem;
+  }
+  .evo-step.is-active .evo-num { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .match-banner {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-left: 4px solid var(--world-accent);
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: 0.94rem;
+    padding: 0.78rem 1rem;
+  }
+
+  /* CANVAS */
+  .canvas-shell {
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  .rec-canvas { display: block; height: auto; touch-action: none; width: 100%; }
+  .canvas-hint-br {
+    backdrop-filter: blur(8px);
+    background: rgba(5, 18, 24, 0.8);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    bottom: 0.7rem;
+    color: #ecfccb;
+    font: 600 0.65rem/1 var(--mono);
+    padding: 0.35rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    right: 0.75rem;
+  }
+
+  /* FÓRMULA VIVA PASO 02 */
+  .rec-lab :global(.formula-live-card) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.95rem 1.1rem;
+  }
+  .rec-lab :global(.fl-top) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: space-between;
+  }
+  .rec-lab :global(.fl-eq) {
+    color: var(--ink-strong);
+    font: 700 0.94rem/1.3 var(--mono);
+  }
+  .rec-lab :global(.fl-chips) { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .rec-lab :global(.mini-chip) {
+    border-radius: 999px;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.34rem 0.68rem;
+  }
+  .rec-lab :global(.mini-chip.is-cyan) {
+    background: color-mix(in srgb, #38bdf8 16%, transparent);
+    border: 1px solid #38bdf8;
+    color: #0369a1;
+  }
+  :global([data-theme="dark"]) .rec-lab :global(.mini-chip.is-cyan) { color: #7dd3fc; }
+  .rec-lab :global(.mini-chip.is-rose) {
+    background: color-mix(in srgb, #f43f5e 14%, transparent);
+    border: 1px solid #f43f5e;
+    color: #be123c;
+  }
+  :global([data-theme="dark"]) .rec-lab :global(.mini-chip.is-rose) { color: #fda4af; }
+  .rec-lab :global(.match-meter) {
+    background: var(--bg-raised);
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+    width: 100%;
+  }
+  .rec-lab :global(.mm-bar) {
+    background: linear-gradient(90deg, #38bdf8, #84cc16);
+    border-radius: 999px;
+    height: 100%;
+    transition: width 0.16s ease;
+  }
+  .rec-lab :global(.fl-verdict) { color: var(--muted); font-size: 0.88rem; }
+
+  /* RADAR 5D PASO 03 */
+  .radar-workspace {
+    align-items: center;
+    display: grid;
+    gap: 1.15rem;
+    grid-template-columns: 1fr 1.05fr;
+  }
+  .sliders-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.72rem;
+  }
+  .rec-lab :global(.r5-slider-item) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.62rem 0.85rem;
+  }
+  .rec-lab :global(.r5-sh) {
+    display: flex;
+    font: 700 0.78rem/1 var(--sans);
+    justify-content: space-between;
+  }
+  .rec-lab :global(.r5-sh strong) { color: var(--world-accent-ink); font-family: var(--mono); }
+  .rec-lab :global(.rec-slider) { accent-color: #84cc16; cursor: pointer; width: 100%; }
+
+  .radar-col { display: flex; flex-direction: column; gap: 0.6rem; }
+  .rec-lab :global(.dot-strip) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 0.58rem 0.8rem;
+  }
+
+  .rec-lab :global(.rec-ranking) {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .rec-lab :global(.rank-card) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.68rem 0.85rem;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .rec-lab :global(.rank-card:hover) { border-color: #38bdf8; }
+  .rec-lab :global(.rank-card.is-sel) {
+    background: color-mix(in srgb, #38bdf8 14%, var(--bg-sunken));
+    border-color: #38bdf8;
+  }
+  .rec-lab :global(.rank-card.is-top) { border-left: 4px solid var(--world-accent); }
+  .rec-lab :global(.rk-num) { color: var(--muted); font: 800 0.74rem/1 var(--mono); width: 1.5rem; }
+  .rec-lab :global(.rk-icon) { font-size: 1.25rem; }
+  .rec-lab :global(.rk-meta) { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .rec-lab :global(.rk-meta strong) { color: var(--ink-strong); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-lab :global(.rk-meta small) { color: var(--muted); font-size: 0.72rem; }
+  .rec-lab :global(.rk-pct) { color: var(--world-accent-ink); font: 800 0.92rem/1 var(--mono); }
+
+  /* FILTRADO COLABORATIVO PASO 04 */
+  .cf-table-wrap { overflow-x: auto; }
+  .rec-lab :global(.cf-table) {
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    min-width: 680px;
+    width: 100%;
+  }
+  .rec-lab :global(.cf-table th),
+  .rec-lab :global(.cf-table td) {
+    border-bottom: 1px solid var(--line);
+    padding: 0.68rem 0.65rem;
+    text-align: center;
+  }
+  .rec-lab :global(.cf-table th:first-child),
+  .rec-lab :global(.cf-table td:first-child) { text-align: left; }
+  .rec-lab :global(.cf-table th) {
+    color: var(--muted);
+    font: 700 0.68rem/1.2 var(--mono);
+    text-transform: uppercase;
+  }
+  .rec-lab :global(.cf-table .is-target) {
+    background: color-mix(in srgb, #a855f7 10%, transparent);
+  }
+  .rec-lab :global(.cf-table tr.is-you) {
+    background: color-mix(in srgb, var(--world-accent) 10%, transparent);
+  }
+  .rec-lab :global(.cf-table tr.is-twin) {
+    background: color-mix(in srgb, #10b981 12%, transparent);
+  }
+  .rec-lab :global(.twin-tag) {
+    background: var(--world-accent);
+    border-radius: 999px;
+    color: #071406;
+    font: 800 0.6rem/1 var(--mono);
+    margin-left: 0.35rem;
+    padding: 0.18rem 0.45rem;
+    text-transform: uppercase;
+  }
+  .rec-lab :global(.star-picker) { display: inline-flex; gap: 2px; }
+  .rec-lab :global(.st-btn) {
+    background: transparent;
+    border: none;
+    color: var(--line-strong);
+    cursor: pointer;
+    font-size: 1.08rem;
+    padding: 0 1px;
+  }
+  .rec-lab :global(.st-btn.is-on) { color: #f59e0b; }
+  .rec-lab :global(.ro-stars) { color: #f59e0b; font-size: 0.85rem; }
+  .rec-lab :global(.ro-stars small) { color: var(--muted); font-family: var(--mono); font-size: 0.72rem; margin-left: 0.25rem; }
+  .rec-lab :global(.sim-badge) { color: var(--world-accent-ink); font-family: var(--mono); }
+
+  .rec-lab :global(.cf-verdict) {
+    align-items: center;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--world-accent) 15%, var(--bg-sunken)),
+      color-mix(in srgb, #a855f7 10%, var(--bg-sunken))
+    );
+    border: 1.5px solid var(--world-accent);
+    border-radius: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.1rem;
+    padding: 1rem 1.2rem;
+  }
+  .rec-lab :global(.cfv-score) {
+    background: var(--world-accent);
+    border-radius: 12px;
+    color: #071406;
+    font: 800 2rem/1 var(--mono);
+    padding: 0.72rem 0.95rem;
+  }
+  .rec-lab :global(.cfv-score span) { font-size: 0.55em; font-weight: 700; }
+  .rec-lab :global(.cfv-meta) { display: flex; flex: 1; flex-direction: column; gap: 0.2rem; min-width: 220px; }
+  .rec-lab :global(.cfv-kicker) { color: var(--world-accent-ink); font: 700 0.68rem/1 var(--mono); text-transform: uppercase; }
+  .rec-lab :global(.cfv-meta small) { color: var(--muted); font-size: 0.84rem; }
+
+  /* DIDÁCTICA Y STEPPER */
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.89rem;
+    line-height: 1.54;
+    padding: 0.9rem 1.05rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.3rem 0 0; }
+
+  .stepper-footer {
+    align-items: center;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    padding-top: 0.9rem;
+  }
+  .step-nav-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.76rem/1 var(--mono);
+    padding: 0.62rem 1.05rem;
+  }
+  .step-nav-btn:hover { border-color: var(--world-accent); color: var(--ink-strong); }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 820px) {
+    .radar-workspace, .evo-bar { grid-template-columns: 1fr; }
+    .canvas-hint-br { display: none; }
+  }
+</style>

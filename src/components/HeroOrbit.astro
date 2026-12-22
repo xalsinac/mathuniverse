@@ -3,9 +3,9 @@ import { resources } from '../data/resources';
 import MathGlyph from './MathGlyph.astro';
 
 // En getartcraft.com hay entre 36 y 40 tarjetas poblando los 6 brazos de la espiral (y ~14 en móvil).
-// Generamos 27 nodos (3 por cada uno de los 9 recursos) repartidos de forma entrelazada (round-robin)
+// Generamos 36 nodos (3 por cada uno de los 12 recursos) repartidos de forma entrelazada (round-robin)
 // para que la espiral se vea densa, viva y equilibrada, deduplicando dinámicamente para evitar gemelos juntos.
-const NODES_COUNT = 27;
+const NODES_COUNT = 36;
 const orbitNodes = Array.from({ length: NODES_COUNT }, (_, idx) => {
   const resource = resources[idx % resources.length];
   return {

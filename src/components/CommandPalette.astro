@@ -4,6 +4,7 @@ import { selectividadExams, MODALITIES } from '../data/selectividad';
 import { GYM_LEVELS, GYM_BRANCHES } from '../data/gym';
 import { craftProjects } from '../data/craft';
 import { challengeExams } from '../data/challenge';
+import { worldExperiences } from '../data/world';
 
 // Construimos el índice de búsqueda global para el Command Palette (⌘K / Ctrl+K)
 const appItems = resources.map((r) => ({
@@ -11,7 +12,7 @@ const appItems = resources.map((r) => ({
   category: 'Aplicaciones y Recursos',
   title: r.name,
   subtitle: r.description,
-  badge: r.href !== '#' ? 'ONLINE' : 'FICHA',
+  badge: r.href !== '#' ? 'ONLINE' : 'PRÓXIMAMENTE',
   color: r.color,
   href: r.href !== '#' ? r.href : `/#recurso-${r.id}`,
   resourceId: r.id,
@@ -184,7 +185,20 @@ const challengeItems = [
   })),
 ];
 
-const searchIndex = [...toolItems, ...appItems, ...gymItems, ...craftItems, ...challengeItems, ...pauItems];
+const worldItems = worldExperiences
+  .filter((e) => e.status === 'live' && e.href)
+  .map((e) => ({
+    id: `world-${e.id}`,
+    category: 'Math World · Vida Real',
+    title: e.title,
+    subtitle: e.hookQuestion,
+    badge: '11 · WORLD',
+    color: '#84cc16',
+    href: e.href!,
+    external: false,
+  }));
+
+const searchIndex = [...toolItems, ...worldItems, ...appItems, ...gymItems, ...craftItems, ...challengeItems, ...pauItems];
 ---
 
 <!-- Modal Buscador Global (Command Palette · ⌘K / Ctrl+K) -->

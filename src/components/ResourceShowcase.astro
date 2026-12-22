@@ -22,7 +22,7 @@ import MathGlyph from './MathGlyph.astro';
         <span class="eyebrow-sep" aria-hidden="true">/</span>
         Recursos y aplicaciones
       </span>
-      <span class="eyebrow-right">Nueve espacios · Clic para explorar · Doble clic para abrir</span>
+      <span class="eyebrow-right">Doce espacios · Clic para explorar · Doble clic para abrir</span>
     </div>
 
     <div class="showcase-stage section-body" data-showcase style={`--active-accent:${resources[0].color}`}>
@@ -54,14 +54,15 @@ import MathGlyph from './MathGlyph.astro';
 
               <div class="detail-actions">
                 <a
-                  class="cta-primary"
+                  class:list={['cta-primary', { 'is-upcoming': !isReady }]}
                   href={resource.href}
                   data-entry-link
+                  aria-disabled={!isReady ? 'true' : undefined}
                   target={isExternal ? '_blank' : undefined}
                   rel={isExternal ? 'noopener noreferrer' : undefined}
                 >
-                  <span>{isReady ? `Entrar en ${resource.name}` : 'Explorar recurso'}</span>
-                  <span aria-hidden="true">{isExternal ? '↗' : '→'}</span>
+                  <span>{isReady ? `Entrar en ${resource.name}` : 'Próximamente'}</span>
+                  <span aria-hidden="true">{isReady ? (isExternal ? '↗' : '→') : '✦'}</span>
                 </a>
                 <a class="cta-secondary" href="#universo">
                   <span>Sobre el universo</span>
@@ -100,7 +101,9 @@ import MathGlyph from './MathGlyph.astro';
               data-color={resource.color}
               style={`--app-color:${resource.color}`}
               aria-pressed={index === 0 ? 'true' : 'false'}
-              title={`${resource.name} — Clic para ver detalles, doble clic para abrir`}
+              title={isReady
+                ? `${resource.name} — Clic para ver detalles, doble clic para abrir`
+                : `${resource.name} — Próximamente (clic para ver detalles)`}
             >
               <span class="app-tile-squircle" data-tile-squircle>
                 <span class="app-tile-glare" data-tile-glare aria-hidden="true" />
@@ -209,6 +212,14 @@ import MathGlyph from './MathGlyph.astro';
         tile.addEventListener('pointerleave', resetTilt);
         tile.addEventListener('pointercancel', resetTilt);
       }
+    });
+
+    root.querySelectorAll<HTMLAnchorElement>('[data-entry-link]').forEach((link) => {
+      link.addEventListener('click', (ev) => {
+        if (link.getAttribute('href') === '#') {
+          ev.preventDefault();
+        }
+      });
     });
 
     // Permitir que los planetas de la galaxia o el buscador ⌘K seleccionen directamente una ficha
@@ -372,6 +383,15 @@ import MathGlyph from './MathGlyph.astro';
     color: #ffffff;
   }
 
+  .cta-primary.is-upcoming,
+  .cta-primary.is-upcoming:hover {
+    background: var(--invert-bg);
+    border-color: var(--invert-bg);
+    color: var(--invert-fg);
+    cursor: default;
+    opacity: 0.72;
+  }
+
   .cta-secondary {
     background: transparent;
     border: 1px solid var(--line-strong);
@@ -440,7 +460,7 @@ import MathGlyph from './MathGlyph.astro';
   /* Columna derecha: cuadrícula de iconos de aplicaciones */
   .app-grid {
     display: grid;
-    gap: 1.65rem 1.15rem;
+    gap: 1.35rem 1.15rem;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     justify-items: center;
   }

@@ -1,0 +1,2370 @@
+---
+// Laboratorio interactivo paso a paso: Trilateración y GPS (Math World)
+---
+
+<section class="gps-lab" data-gps-lab>
+  <!-- Navegación por capítulos -->
+  <nav class="gps-tabs" role="tablist" aria-label="Pasos del laboratorio GPS">
+    <button type="button" role="tab" aria-selected="true" class="gps-tab is-active" data-gps-tab="pulse">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Medir con luz</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="gps-tab" data-gps-tab="trilat">
+      <span class="tab-num">02</span>
+      <span class="tab-label">1 → 2 → 3 satélites</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="gps-tab" data-gps-tab="clock">
+      <span class="tab-num">03</span>
+      <span class="tab-label">¿Por qué 4 satélites?</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="gps-tab" data-gps-tab="einstein">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Relatividad de Einstein</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: MEDIR CON LUZ ==================== -->
+  <div class="gps-panel is-active" data-gps-panel="pulse" role="tabpanel">
+    <div class="gps-card">
+      <div class="gps-card-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Distancia y velocidad de la luz</span>
+          <h2>Un satélite nunca «mira» dónde estás: solo grita la hora</h2>
+          <p class="subdesc">
+            Arrastra el satélite o tu móvil para cambiar la distancia y observa cuánto tarda un pulso de radio (viajando a la velocidad de la luz) en llegar hasta ti.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn is-primary" data-pulse-fire>📡 Enviar pulso de luz</button>
+          <button type="button" class="ctrl-btn is-toggle is-active" data-pulse-auto aria-pressed="true">🔁 Pulso automático</button>
+          <button type="button" class="ctrl-btn is-toggle" data-pulse-orbit aria-pressed="false">🛰️ Órbita</button>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="gps-canvas"
+          data-canvas-pulse
+          aria-label="Simulación interactiva de un satélite GPS enviando un pulso de luz a un móvil"
+        ></canvas>
+        <div class="canvas-badge-tl">Cámara lenta · × 1/25</div>
+        <div class="canvas-hint-br">Arrastra el satélite o el móvil</div>
+      </div>
+
+      <div class="metric-hero-row">
+        <div class="metric-hero-card">
+          <span class="mh-label">Tiempo de viaje (t)</span>
+          <div class="mh-value"><span data-pulse-time>67,4</span> <small>ms</small></div>
+          <span class="mh-note">Cronometrado por el reloj</span>
+        </div>
+        <div class="metric-eq" aria-hidden="true">×</div>
+        <div class="metric-hero-card is-const">
+          <span class="mh-label">Velocidad de la luz (c)</span>
+          <div class="mh-value">299 792 <small>km/s</small></div>
+          <span class="mh-note">Constante en el vacío</span>
+        </div>
+        <div class="metric-eq" aria-hidden="true">=</div>
+        <div class="metric-hero-card is-accent">
+          <span class="mh-label">Distancia calculada (d = c · t)</span>
+          <div class="mh-value"><span data-pulse-dist>20 200</span> <small>km</small></div>
+          <span class="mh-note" data-pulse-status>Satélite en el cénit</span>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Sabías que tu móvil NO envía ninguna señal al satélite?</strong>
+        <p>
+          Por eso el GPS funciona igual en modo avión. Cada satélite emite constantemente un mensaje muy simple: <em>«Estoy en la posición (X, Y, Z) y son exactamente las 12:00:00,000000»</em>. Al recibirlo <code>0,0674 s</code> después, tu teléfono multiplica por <code>c = 299 792,458 km/s</code> y deduce que está a unos <code>20 200 km</code> de ese satélite.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-gps-goto="trilat">
+          Siguiente: Trilateración paso a paso →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: TRILATERACIÓN ==================== -->
+  <div class="gps-panel" data-gps-panel="trilat" role="tabpanel">
+    <div class="gps-card">
+      <div class="gps-card-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Geometría de circunferencias</span>
+          <h2>De una duda infinita a una esquina exacta con 3 satélites</h2>
+          <p class="subdesc">
+            Enciende los satélites de uno en uno y arrastra el móvil o cualquier satélite sobre el mapa de la ciudad.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn is-challenge" data-trilat-challenge>🎯 Modo Reto</button>
+          <button type="button" class="ctrl-btn is-toggle" data-trilat-eq-toggle aria-pressed="false">📐 Ver ecuaciones</button>
+        </div>
+      </div>
+
+      <div class="sat-selector-bar">
+        <div class="sat-pills" role="group" aria-label="Número de satélites activos">
+          <button type="button" class="sat-pill" data-sat-count="1">
+            <span class="sat-dot s1"></span> 1 Satélite
+          </button>
+          <button type="button" class="sat-pill" data-sat-count="2">
+            <span class="sat-dot s2"></span> 2 Satélites
+          </button>
+          <button type="button" class="sat-pill is-active" data-sat-count="3">
+            <span class="sat-dot s3"></span> 3 Satélites
+          </button>
+        </div>
+        <div class="challenge-bar" data-challenge-bar hidden>
+          <span data-challenge-msg>Haz clic en el mapa donde se cruzan las 3 circunferencias.</span>
+          <div class="btn-row">
+            <button type="button" class="ctrl-btn" data-challenge-new>Nuevo reto</button>
+            <button type="button" class="ctrl-btn" data-challenge-exit>Salir</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cartel de estado protagonista -->
+      <div class="trilat-answer-banner" data-trilat-banner></div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="gps-canvas"
+          data-canvas-trilat
+          aria-label="Mapa urbano interactivo para explorar la trilateración con 1, 2 y 3 satélites"
+        ></canvas>
+        <div class="canvas-badge-tl">Escala · 1 cuadrícula ≈ 1,3 km</div>
+        <div class="canvas-hint-br" data-trilat-hint>Arrastra 📱 o S1, S2, S3</div>
+      </div>
+
+      <div class="eq-panel" data-trilat-eq hidden>
+        <div class="eq-panel-head">
+          <strong>Sistema de circunferencias en vivo</strong>
+          <span>Origen (0, 0) en el centro del mapa · valores en km</span>
+        </div>
+        <div class="eq-list" data-trilat-eq-list></div>
+        <p class="eq-bridge">
+          <strong>Del plano 2D al espacio 3D:</strong> en el espacio real cada satélite define una <em>esfera</em> de radio <code>r</code>. Al cortarse con la esfera de la Tierra, se convierte en una <em>circunferencia</em> sobre el mapa — exactamente lo que estás viendo.
+        </p>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué se llama «trilateración» y no «triangulación»?</strong>
+        <p>
+          La <em>triangulación</em> clásica mide ángulos con brújulas o teodolitos. El GPS no mide ángulos: mide únicamente <strong>distancias</strong> (radios de esferas o circunferencias). Por eso 1 satélite te deja en infinitos puntos, 2 satélites reducen la duda a solo 2 puntos y el 3.º desempata y clava la esquina exacta.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-gps-goto="pulse">← Medir con luz</button>
+        <button type="button" class="step-nav-btn is-next" data-gps-goto="clock">
+          Siguiente: ¿Por qué hacen falta 4? →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: EL RELOJ BARATO ==================== -->
+  <div class="gps-panel" data-gps-panel="clock" role="tabpanel">
+    <div class="gps-card">
+      <div class="gps-card-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · El 4.º satélite y las 4 incógnitas</span>
+          <h2>¿Por qué necesitas 4 satélites si 3 bastaban?</h2>
+          <p class="subdesc">
+            Los satélites llevan relojes atómicos de millones de euros. Tu móvil lleva un reloj de cuarzo barato. Un desfase de solo <strong>1 microsegundo</strong> (0,000001 s) desplaza cada circunferencia <strong>300 metros</strong>.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn is-primary" data-clock-sync>
+            🛰️ Activar 4.º satélite y sincronizar reloj
+          </button>
+        </div>
+      </div>
+
+      <div class="slider-panel">
+        <div class="slider-head">
+          <label for="gps-clock-slider">Desfase del reloj del móvil (Δt)</label>
+          <span class="slider-val" data-clock-dt-label>+2,0 μs</span>
+        </div>
+        <input
+          id="gps-clock-slider"
+          type="range"
+          min="-5"
+          max="5"
+          step="0.1"
+          value="2"
+          class="gps-slider"
+          data-clock-slider
+        />
+        <div class="preset-row">
+          <button type="button" class="chip-btn" data-clock-preset="0">0 μs (Atómico)</button>
+          <button type="button" class="chip-btn" data-clock-preset="1">+1 μs (+300 m)</button>
+          <button type="button" class="chip-btn" data-clock-preset="3">+3 μs (+900 m)</button>
+          <button type="button" class="chip-btn" data-clock-preset="-2.5">−2,5 μs (−750 m)</button>
+        </div>
+      </div>
+
+      <div class="metric-hero-row is-compact">
+        <div class="metric-hero-card">
+          <span class="mh-label">Desfase Δt</span>
+          <div class="mh-value"><span data-clock-dt>+2,0</span> <small>μs</small></div>
+          <span class="mh-note">Error del reloj de cuarzo</span>
+        </div>
+        <div class="metric-hero-card is-warn">
+          <span class="mh-label">Error en cada radio (c · Δt)</span>
+          <div class="mh-value"><span data-clock-err>+600</span> <small>m</small></div>
+          <span class="mh-note">Todas crecen o encogen a la vez</span>
+        </div>
+        <div class="metric-hero-card is-status" data-clock-status-card>
+          <span class="mh-label">Estado de la intersección</span>
+          <div class="clock-status-text" data-clock-status>❌ Las circunferencias no coinciden</div>
+          <span class="mh-note" data-clock-s4-note>3 satélites activos · Prueba a ajustar Δt</span>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="gps-canvas"
+          data-canvas-clock
+          aria-label="Simulación del error de reloj en los radios GPS y sincronización con un cuarto satélite"
+        ></canvas>
+        <div class="canvas-badge-tl">1 μs = 300 metros de error</div>
+        <div class="canvas-hint-br">Mueve el deslizador Δt o activa S4</div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>4 incógnitas necesitan 4 ecuaciones (Álgebra en vivo)</strong>
+        <p>
+          En el espacio 3D tu móvil no conoce 3 cosas, sino <strong>4 incógnitas</strong>: tu latitud <code>x</code>, longitud <code>y</code>, altitud <code>z</code> y el error de su propio reloj <code>Δt</code>. Añadiendo un <strong>4.º satélite</strong>, el chip busca el único valor de <code>Δt</code> que hace que las 4 esferas se junten en un único punto. ¡El GPS convierte tu móvil barato en un reloj atómico gratis!
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-gps-goto="trilat">← 1 → 2 → 3 satélites</button>
+        <button type="button" class="step-nav-btn is-next" data-gps-goto="einstein">
+          Siguiente: Relatividad de Einstein →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: EINSTEIN ==================== -->
+  <div class="gps-panel" data-gps-panel="einstein" role="tabpanel">
+    <div class="gps-card">
+      <div class="gps-card-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Física y matemáticas en el bolsillo</span>
+          <h2>Sin la Relatividad de Einstein, el GPS fallaría 11 km al día</h2>
+          <p class="subdesc">
+            A 20.200 km de altura y viajando a 14.000 km/h, el tiempo literalmente pasa a otro ritmo para los satélites. Desliza el tiempo para ver hasta dónde te enviaría el mapa si no lo corrigieran.
+          </p>
+        </div>
+      </div>
+
+      <div class="relativity-grid">
+        <div class="rel-card is-slow">
+          <span class="rel-tag">Relatividad Especial (1905)</span>
+          <div class="rel-num">−7 μs<small>/día</small></div>
+          <p>Los satélites vuelan a <strong>14.000 km/h</strong>. Por moverse tan rápido, sus relojes marchan ligeramente <em>más despacio</em>.</p>
+        </div>
+        <div class="rel-card is-fast">
+          <span class="rel-tag">Relatividad General (1915)</span>
+          <div class="rel-num">+45 μs<small>/día</small></div>
+          <p>Allí arriba la <strong>gravedad es mucho más débil</strong> que en la Tierra. Por eso los relojes orbitales corren <em>más deprisa</em>.</p>
+        </div>
+        <div class="rel-card is-net">
+          <span class="rel-tag">Efecto neto sin corregir</span>
+          <div class="rel-num">+38 μs<small>/día</small></div>
+          <p>Cada día se acumulan <code>38 × 300 m</code> = <strong>+11,4 km/día</strong> de error (unos <strong>475 metros cada hora</strong>).</p>
+        </div>
+      </div>
+
+      <div class="slider-panel">
+        <div class="slider-head">
+          <label for="gps-einstein-slider">Tiempo acumulado sin corregir la relatividad</label>
+          <span class="slider-val" data-ein-time-label>24 horas (1 día)</span>
+        </div>
+        <input
+          id="gps-einstein-slider"
+          type="range"
+          min="1"
+          max="168"
+          step="1"
+          value="24"
+          class="gps-slider"
+          data-ein-slider
+        />
+        <div class="preset-row">
+          <button type="button" class="chip-btn" data-ein-preset="1">1 hora</button>
+          <button type="button" class="chip-btn" data-ein-preset="12">12 horas</button>
+          <button type="button" class="chip-btn" data-ein-preset="24">24 horas (1 día)</button>
+          <button type="button" class="chip-btn" data-ein-preset="72">3 días</button>
+          <button type="button" class="chip-btn" data-ein-preset="168">7 días (1 semana)</button>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="gps-canvas"
+          data-canvas-einstein
+          aria-label="Visualizador de la deriva del error GPS por efectos relativistas acumulados"
+        ></canvas>
+      </div>
+
+      <div class="einstein-summary" data-ein-summary></div>
+
+      <div class="didactic-box">
+        <strong>Cómo se soluciona en la vida real</strong>
+        <p>
+          Antes de lanzar cada satélite GPS al espacio, los ingenieros ajustan intencionadamente la frecuencia de su reloj atómico ligeramente por debajo de <code>10,23 MHz</code> (exactamente <code>10,22999999543 MHz</code>) para que, una vez en órbita, los <code>+38 μs/día</code> de Einstein queden compensados a la perfección.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-gps-goto="clock">← ¿Por qué 4 satélites?</button>
+        <button type="button" class="step-nav-btn is-next" data-gps-goto="pulse">↺ Volver al Paso 1</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const lab = document.querySelector<HTMLElement>('[data-gps-lab]');
+  if (lab) {
+    // -------------------------------------------------------------------------
+    // Helpers de tema, DPI y formato numérico en español
+    // -------------------------------------------------------------------------
+    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    const fmt = (n: number, dec = 0) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    const C_KM_S = 299792.458;
+    const R_EARTH_KM = 6371;
+    const R_ORBIT_KM = 26571; // 6371 + 20200 km
+
+    type CanvasSetup = {
+      canvas: HTMLCanvasElement;
+      ctx: CanvasRenderingContext2D;
+      W: number;
+      H: number;
+    };
+
+    const setups: CanvasSetup[] = [];
+    const setupHiDpi = (canvas: HTMLCanvasElement, logicalW: number, logicalH: number): CanvasSetup => {
+      const ctx = canvas.getContext('2d')!;
+      const applySize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(logicalW * dpr);
+        canvas.height = Math.round(logicalH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      applySize();
+      const s = { canvas, ctx, W: logicalW, H: logicalH };
+      setups.push(s);
+      return s;
+    };
+
+    const getCanvasPoint = (canvas: HTMLCanvasElement, e: PointerEvent, W: number, H: number) => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * W,
+        y: ((e.clientY - rect.top) / rect.height) * H,
+      };
+    };
+
+    const drawSatelliteIcon = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      color: string,
+      label?: string,
+      angle = 0,
+    ) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Glow exterior
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+      grad.addColorStop(0, color + '66');
+      grad.addColorStop(1, color + '00');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Paneles solares
+      ctx.fillStyle = isDark() ? '#0f172a' : '#1e293b';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-19, -5.5, 11, 11);
+      ctx.strokeRect(-19, -5.5, 11, 11);
+      ctx.fillRect(8, -5.5, 11, 11);
+      ctx.strokeRect(8, -5.5, 11, 11);
+
+      // Líneas de celdas solares
+      ctx.strokeStyle = color + '77';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-13.5, -5.5);
+      ctx.lineTo(-13.5, 5.5);
+      ctx.moveTo(13.5, -5.5);
+      ctx.lineTo(13.5, 5.5);
+      ctx.stroke();
+
+      // Cuerpo central
+      ctx.fillStyle = isDark() ? '#e2e8f0' : '#f8fafc';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-6.5, -7, 13, 14, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Antena inferior
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 7);
+      ctx.lineTo(0, 12);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 12.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      if (label) {
+        ctx.save();
+        ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
+        const padX = 6;
+        const tw = ctx.measureText(label).width;
+        const bx = x - tw / 2 - padX;
+        const by = y - 32;
+        ctx.fillStyle = isDark() ? 'rgba(6, 15, 10, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw + padX * 2, 18, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isDark() ? '#f8fafc' : '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, by + 9.2);
+        ctx.restore();
+      }
+    };
+
+    const drawPhonePin = (ctx: CanvasRenderingContext2D, x: number, y: number, glow = false) => {
+      ctx.save();
+      ctx.translate(x, y);
+      if (glow) {
+        const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 30);
+        g.addColorStop(0, 'rgba(132, 204, 22, 0.65)');
+        g.addColorStop(1, 'rgba(132, 204, 22, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = isDark() ? '#051a0d' : '#ffffff';
+      ctx.strokeStyle = '#84cc16';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(-8.5, -13, 17, 26, 4.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(-5.5, -8.5, 11, 14.5);
+      ctx.fillStyle = isDark() ? '#ecfccb' : '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 9.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    // -------------------------------------------------------------------------
+    // Sistema de pestañas y stepper
+    // -------------------------------------------------------------------------
+    let activeTab = 'pulse';
+    const tabs = lab.querySelectorAll<HTMLButtonElement>('[data-gps-tab]');
+    const panels = lab.querySelectorAll<HTMLElement>('[data-gps-panel]');
+
+    const activateTab = (id: string, scrollTop = false) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.gpsTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.gpsPanel === id));
+      drawAllImmediate();
+      if (scrollTop) {
+        lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => activateTab(t.dataset.gpsTab || 'pulse')));
+    lab.querySelectorAll<HTMLButtonElement>('[data-gps-goto]').forEach((btn) => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.gpsGoto || 'pulse', true));
+    });
+
+    // =========================================================================
+    // PASO 01: MEDIR CON LUZ (d = c · t)
+    // =========================================================================
+    const pulseCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-pulse]')!;
+    const pulseSetup = setupHiDpi(pulseCanvas, 800, 360);
+    const pulseTimeEl = lab.querySelector<HTMLElement>('[data-pulse-time]')!;
+    const pulseDistEl = lab.querySelector<HTMLElement>('[data-pulse-dist]')!;
+    const pulseStatusEl = lab.querySelector<HTMLElement>('[data-pulse-status]')!;
+    const pulseAutoBtn = lab.querySelector<HTMLButtonElement>('[data-pulse-auto]')!;
+    const pulseOrbitBtn = lab.querySelector<HTMLButtonElement>('[data-pulse-orbit]')!;
+
+    const pState = {
+      cx: 400,
+      cy: 990,
+      earthR: 705,
+      orbitR: 915,
+      satAngle: -0.06,
+      phoneAngle: 0.0,
+      orbitDir: 1,
+      autoPulse: true,
+      autoOrbit: false,
+      dragging: null as null | 'sat' | 'phone',
+      pulseActive: true,
+      pulseProgress: 0, // 0..1 del viaje de la señal
+      pulseCooldown: 0,
+      hitFlash: 0,
+      lastRealDist: 20200,
+      lastRealMs: 67.38,
+    };
+
+    const getPulseGeometry = () => {
+      const satX = pState.cx + Math.sin(pState.satAngle) * pState.orbitR;
+      const satY = pState.cy - Math.cos(pState.satAngle) * pState.orbitR;
+      const phX = pState.cx + Math.sin(pState.phoneAngle) * pState.earthR;
+      const phY = pState.cy - Math.cos(pState.phoneAngle) * pState.earthR;
+      const pxDist = Math.hypot(satX - phX, satY - phY);
+
+      // Geometría esférica real (acotada al horizonte visible)
+      const deltaAngleReal = Math.min(1.22, Math.abs(pState.satAngle - pState.phoneAngle) * 2.15);
+      const realDistKm = Math.sqrt(
+        R_EARTH_KM * R_EARTH_KM +
+          R_ORBIT_KM * R_ORBIT_KM -
+          2 * R_EARTH_KM * R_ORBIT_KM * Math.cos(deltaAngleReal),
+      );
+      const realMs = (realDistKm / C_KM_S) * 1000;
+      pState.lastRealDist = realDistKm;
+      pState.lastRealMs = realMs;
+      return { satX, satY, phX, phY, pxDist, realDistKm, realMs, deltaAngleReal };
+    };
+
+    const updatePulseReadout = (overrideMs?: number) => {
+      const { realDistKm, realMs, deltaAngleReal } = getPulseGeometry();
+      const shownMs = overrideMs !== undefined ? overrideMs : realMs;
+      pulseTimeEl.textContent = fmt(shownMs, 1);
+      pulseDistEl.textContent = fmt(Math.round(realDistKm));
+      if (deltaAngleReal < 0.14) pulseStatusEl.textContent = 'Satélite casi en el cénit (mínima distancia)';
+      else if (deltaAngleReal < 0.7) pulseStatusEl.textContent = 'Ángulo intermedio sobre la ciudad';
+      else pulseStatusEl.textContent = 'Cerca del horizonte (la señal recorre más km)';
+    };
+
+    const firePulse = () => {
+      pState.pulseActive = true;
+      pState.pulseProgress = 0;
+      pState.pulseCooldown = 0;
+    };
+
+    lab.querySelector<HTMLButtonElement>('[data-pulse-fire]')?.addEventListener('click', firePulse);
+    pulseAutoBtn.addEventListener('click', () => {
+      pState.autoPulse = !pState.autoPulse;
+      pulseAutoBtn.classList.toggle('is-active', pState.autoPulse);
+      pulseAutoBtn.setAttribute('aria-pressed', String(pState.autoPulse));
+      if (pState.autoPulse && !pState.pulseActive) firePulse();
+    });
+    pulseOrbitBtn.addEventListener('click', () => {
+      pState.autoOrbit = !pState.autoOrbit;
+      pulseOrbitBtn.classList.toggle('is-active', pState.autoOrbit);
+      pulseOrbitBtn.setAttribute('aria-pressed', String(pState.autoOrbit));
+    });
+
+    const clampAngle = (val: number, lim: number) => Math.max(-lim, Math.min(lim, val));
+
+    pulseCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(pulseCanvas, e, 800, 360);
+      const g = getPulseGeometry();
+      if (Math.hypot(pt.x - g.satX, pt.y - g.satY) < 34) {
+        pState.dragging = 'sat';
+        pulseCanvas.setPointerCapture(e.pointerId);
+      } else if (Math.hypot(pt.x - g.phX, pt.y - g.phY) < 34) {
+        pState.dragging = 'phone';
+        pulseCanvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    pulseCanvas.addEventListener('pointermove', (e) => {
+      const pt = getCanvasPoint(pulseCanvas, e, 800, 360);
+      if (!pState.dragging) {
+        const g = getPulseGeometry();
+        const hover =
+          Math.hypot(pt.x - g.satX, pt.y - g.satY) < 34 || Math.hypot(pt.x - g.phX, pt.y - g.phY) < 34;
+        pulseCanvas.style.cursor = hover ? 'grab' : 'default';
+        return;
+      }
+      pulseCanvas.style.cursor = 'grabbing';
+      const ang = Math.atan2(pt.x - pState.cx, pState.cy - pt.y);
+      if (pState.dragging === 'sat') pState.satAngle = clampAngle(ang, 0.36);
+      if (pState.dragging === 'phone') pState.phoneAngle = clampAngle(ang, 0.36);
+      updatePulseReadout();
+    });
+
+    const stopPulseDrag = () => {
+      pState.dragging = null;
+      pulseCanvas.style.cursor = 'default';
+    };
+    pulseCanvas.addEventListener('pointerup', stopPulseDrag);
+    pulseCanvas.addEventListener('pointercancel', stopPulseDrag);
+
+    const drawPulse = (dt: number) => {
+      const { ctx, W, H } = pulseSetup;
+      const dark = isDark();
+
+      if (pState.autoOrbit && !pState.dragging) {
+        pState.satAngle += pState.orbitDir * dt * 0.14;
+        if (Math.abs(pState.satAngle) > 0.33) pState.orbitDir *= -1;
+      }
+
+      const g = getPulseGeometry();
+      if (pState.pulseActive) {
+        const realSec = g.realMs / 1000;
+        const slowMoSec = realSec * 25; // × 1/25 (~1.7 s para 20.200 km)
+        pState.pulseProgress += dt / slowMoSec;
+        if (pState.pulseProgress >= 1) {
+          pState.pulseProgress = 1;
+          pState.pulseActive = false;
+          pState.hitFlash = 1;
+          pState.pulseCooldown = 0.7;
+          updatePulseReadout(g.realMs);
+        } else {
+          updatePulseReadout(pState.pulseProgress * g.realMs);
+        }
+      } else {
+        if (pState.autoPulse) {
+          pState.pulseCooldown -= dt;
+          if (pState.pulseCooldown <= 0) firePulse();
+        } else {
+          updatePulseReadout(g.realMs);
+        }
+      }
+      if (pState.hitFlash > 0) pState.hitFlash = Math.max(0, pState.hitFlash - dt * 1.6);
+
+      // Fondo cielo / espacio
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      if (dark) {
+        skyGrad.addColorStop(0, '#020b06');
+        skyGrad.addColorStop(0.68, '#051f10');
+        skyGrad.addColorStop(1, '#083318');
+      } else {
+        skyGrad.addColorStop(0, '#0f291c');
+        skyGrad.addColorStop(0.68, '#17442c');
+        skyGrad.addColorStop(1, '#266942');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Estrellas sutiles
+      ctx.fillStyle = 'rgba(236, 252, 203, 0.42)';
+      for (let i = 0; i < 38; i++) {
+        const sx = (i * 173 + 41) % W;
+        const sy = (i * 97 + 19) % 210;
+        const sr = i % 5 === 0 ? 1.5 : 0.9;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Órbita discontinua (20.200 km)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.28)';
+      ctx.setLineDash([6, 7]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(pState.cx, pState.cy, pState.orbitR, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(217, 249, 157, 0.65)';
+      ctx.font = '600 10.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillText('ÓRBITA GPS · 20 200 km DE ALTITUD', 18, 48);
+
+      // Horizonte terrestre curvo
+      const earthGrad = ctx.createRadialGradient(pState.cx, pState.cy - 220, 40, pState.cx, pState.cy, pState.earthR + 25);
+      earthGrad.addColorStop(0, '#166534');
+      earthGrad.addColorStop(0.75, '#0a3319');
+      earthGrad.addColorStop(1, '#04140a');
+      ctx.fillStyle = earthGrad;
+      ctx.beginPath();
+      ctx.arc(pState.cx, pState.cy, pState.earthR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#84cc16';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Pequeña silueta urbana alrededor de la curva
+      ctx.fillStyle = 'rgba(163, 230, 53, 0.16)';
+      for (let a = -0.38; a <= 0.38; a += 0.032) {
+        const bx = pState.cx + Math.sin(a) * pState.earthR;
+        const by = pState.cy - Math.cos(a) * pState.earthR;
+        const bh = 8 + Math.abs(Math.sin(a * 31)) * 18;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(a);
+        ctx.fillRect(-4, -bh, 8, bh + 1);
+        ctx.restore();
+      }
+
+      // Línea de vista satélite -> móvil
+      ctx.save();
+      ctx.strokeStyle = 'rgba(190, 242, 100, 0.36)';
+      ctx.setLineDash([4, 5]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(g.satX, g.satY);
+      ctx.lineTo(g.phX, g.phY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Onda expansiva del pulso de luz
+      const waveR = pState.pulseActive ? pState.pulseProgress * g.pxDist : g.pxDist;
+      if (pState.pulseActive || pState.hitFlash > 0) {
+        const alpha = pState.pulseActive ? 0.85 : pState.hitFlash * 0.65;
+        ctx.save();
+        ctx.strokeStyle = `rgba(163, 230, 53, ${alpha})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(g.satX, g.satY, waveR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Estela secundaria
+        if (waveR > 26 && pState.pulseActive) {
+          ctx.strokeStyle = `rgba(52, 211, 153, ${alpha * 0.42})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(g.satX, g.satY, waveR - 22, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Paquete de luz viajando exactamente sobre la línea
+      if (pState.pulseActive) {
+        const lx = g.satX + (g.phX - g.satX) * pState.pulseProgress;
+        const ly = g.satY + (g.phY - g.satY) * pState.pulseProgress;
+        const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 16);
+        glow.addColorStop(0, '#ecfccb');
+        glow.addColorStop(0.45, '#a3e635');
+        glow.addColorStop(1, 'rgba(132, 204, 22, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Etiqueta central de distancia / cronómetro
+      const midX = (g.satX + g.phX) / 2 + 16;
+      const midY = (g.satY + g.phY) / 2;
+      const chipText = `${fmt(Math.round(g.realDistKm))} km · ${fmt(g.realMs, 1)} ms`;
+      ctx.save();
+      ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
+      const cw = ctx.measureText(chipText).width + 18;
+      ctx.fillStyle = 'rgba(3, 20, 9, 0.86)';
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(Math.min(W - cw - 12, Math.max(12, midX)), midY - 13, cw, 26, 13);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ecfccb';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(chipText, Math.min(W - cw - 12, Math.max(12, midX)) + 9, midY + 0.5);
+      ctx.restore();
+
+      // Satélite y teléfono
+      drawPhonePin(ctx, g.phX, g.phY - 10, pState.hitFlash > 0.15);
+      drawSatelliteIcon(ctx, g.satX, g.satY, '#a3e635', 'SATÉLITE GPS', pState.satAngle * 0.6);
+    };
+
+    // =========================================================================
+    // PASO 02: TRILATERACIÓN EN LA CIUDAD (1 -> 2 -> 3 SATÉLITES)
+    // =========================================================================
+    const trilatCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-trilat]')!;
+    const trilatSetup = setupHiDpi(trilatCanvas, 800, 460);
+    const trilatBanner = lab.querySelector<HTMLElement>('[data-trilat-banner]')!;
+    const trilatHint = lab.querySelector<HTMLElement>('[data-trilat-hint]')!;
+    const trilatEqPanel = lab.querySelector<HTMLElement>('[data-trilat-eq]')!;
+    const trilatEqToggle = lab.querySelector<HTMLButtonElement>('[data-trilat-eq-toggle]')!;
+    const trilatEqList = lab.querySelector<HTMLElement>('[data-trilat-eq-list]')!;
+    const challengeBtn = lab.querySelector<HTMLButtonElement>('[data-trilat-challenge]')!;
+    const challengeBar = lab.querySelector<HTMLElement>('[data-challenge-bar]')!;
+    const challengeMsg = lab.querySelector<HTMLElement>('[data-challenge-msg]')!;
+    const satPills = lab.querySelectorAll<HTMLButtonElement>('[data-sat-count]');
+
+    const H_STREETS = [
+      { name: 'Av. Pitágoras', y: 78 },
+      { name: 'C/ Euclides', y: 154 },
+      { name: 'Paseo Hipatia', y: 230 },
+      { name: 'Av. Gauss', y: 306 },
+      { name: 'C/ Noether', y: 382 },
+    ];
+    const V_STREETS = [
+      { name: 'C/ Euler', x: 128 },
+      { name: 'C/ Arquímedes', x: 264 },
+      { name: 'C/ Turing', x: 400 },
+      { name: 'C/ Lovelace', x: 536 },
+      { name: 'C/ Kepler', x: 672 },
+    ];
+    const SAT_COLORS = ['#84cc16', '#38bdf8', '#f59e0b'];
+
+    const tState = {
+      satCount: 3,
+      phone: { x: 400, y: 230 },
+      sats: [
+        { x: 215, y: 120, name: 'S1', color: SAT_COLORS[0] },
+        { x: 590, y: 135, name: 'S2', color: SAT_COLORS[1] },
+        { x: 430, y: 395, name: 'S3', color: SAT_COLORS[2] },
+      ],
+      dragging: null as null | { type: 'phone' } | { type: 'sat'; idx: number },
+      orbitPhase: 0,
+      challenge: false,
+      challengeGuess: null as null | { x: number; y: number; errM: number },
+    };
+
+    const nearestStreet = (x: number, y: number) => {
+      let bh = H_STREETS[0];
+      for (const s of H_STREETS) if (Math.abs(s.y - y) < Math.abs(bh.y - y)) bh = s;
+      let bv = V_STREETS[0];
+      for (const s of V_STREETS) if (Math.abs(s.x - x) < Math.abs(bv.x - x)) bv = s;
+      return `${bh.name} con ${bv.name}`;
+    };
+
+    const drawCityGrid = (ctx: CanvasRenderingContext2D, W: number, H: number, showNames = true) => {
+      const dark = isDark();
+      ctx.fillStyle = dark ? '#04120a' : '#edf6ee';
+      ctx.fillRect(0, 0, W, H);
+
+      // Manzanas urbanas sutiles
+      ctx.fillStyle = dark ? 'rgba(132, 204, 22, 0.045)' : 'rgba(22, 101, 52, 0.065)';
+      const xs = [20, ...V_STREETS.map((s) => s.x), W - 20];
+      const ys = [18, ...H_STREETS.map((s) => s.y), H - 18];
+      for (let i = 0; i < xs.length - 1; i++) {
+        for (let j = 0; j < ys.length - 1; j++) {
+          ctx.beginPath();
+          ctx.roundRect(xs[i] + 10, ys[j] + 10, xs[i + 1] - xs[i] - 20, ys[j + 1] - ys[j] - 20, 6);
+          ctx.fill();
+        }
+      }
+
+      // Calles
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(15, 23, 42, 0.16)';
+      ctx.lineWidth = 6;
+      H_STREETS.forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(0, s.y);
+        ctx.lineTo(W, s.y);
+        ctx.stroke();
+      });
+      V_STREETS.forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(s.x, 0);
+        ctx.lineTo(s.x, H);
+        ctx.stroke();
+      });
+
+      // Línea central discontinua tenue
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(226, 232, 240, 0.11)' : 'rgba(255, 255, 255, 0.85)';
+      ctx.setLineDash([7, 7]);
+      ctx.lineWidth = 1;
+      H_STREETS.forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(0, s.y);
+        ctx.lineTo(W, s.y);
+        ctx.stroke();
+      });
+      V_STREETS.forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(s.x, 0);
+        ctx.lineTo(s.x, H);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      if (showNames) {
+        ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillStyle = dark ? 'rgba(217, 249, 157, 0.48)' : 'rgba(20, 83, 45, 0.62)';
+        H_STREETS.forEach((s) => ctx.fillText(s.name, 14, s.y - 7));
+        ctx.save();
+        V_STREETS.forEach((s) => {
+          ctx.fillText(s.name, s.x + 8, H - 14);
+        });
+        ctx.restore();
+      }
+    };
+
+    const getSecondIntersection = () => {
+      const s1 = tState.sats[0];
+      const s2 = tState.sats[1];
+      const p = tState.phone;
+      const dx = s2.x - s1.x;
+      const dy = s2.y - s1.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 1) return null;
+      const ux = dx / d;
+      const uy = dy / d;
+      const proj = (p.x - s1.x) * ux + (p.y - s1.y) * uy;
+      const qx = s1.x + proj * ux;
+      const qy = s1.y + proj * uy;
+      const p2 = { x: 2 * qx - p.x, y: 2 * qy - p.y };
+      return Math.hypot(p2.x - p.x, p2.y - p.y) > 8 ? p2 : null;
+    };
+
+    const updateTrilatUI = () => {
+      satPills.forEach((btn) => btn.classList.toggle('is-active', Number(btn.dataset.satCount) === tState.satCount));
+
+      const address = nearestStreet(tState.phone.x, tState.phone.y);
+      if (tState.challenge) {
+        if (tState.challengeGuess) {
+          const ok = tState.challengeGuess.errM <= 180;
+          trilatBanner.className = `trilat-answer-banner ${ok ? 'is-locked' : 'is-warn'}`;
+          trilatBanner.innerHTML = `
+            <div class="tb-icon">${ok ? '🏆' : '📏'}</div>
+            <div class="tb-body">
+              <span class="tb-kicker">Resultado del reto</span>
+              <strong>${ok ? '¡Clavado!' : 'Casi lo tienes'} · Error: ${fmt(Math.round(tState.challengeGuess.errM))} m</strong>
+              <small>El móvil estaba en ${address}</small>
+            </div>
+          `;
+        } else {
+          trilatBanner.className = 'trilat-answer-banner is-two';
+          trilatBanner.innerHTML = `
+            <div class="tb-icon">🎯</div>
+            <div class="tb-body">
+              <span class="tb-kicker">Modo Reto activo</span>
+              <strong>¿Dónde se esconde el móvil?</strong>
+              <small>Pulsa el punto exacto donde se cruzan las 3 circunferencias</small>
+            </div>
+          `;
+        }
+      } else if (tState.satCount === 1) {
+        trilatBanner.className = 'trilat-answer-banner is-one';
+        trilatBanner.innerHTML = `
+          <div class="tb-icon">⭕</div>
+          <div class="tb-body">
+            <span class="tb-kicker">1 Satélite · Incertidumbre total</span>
+            <strong>Podrías estar en infinitos puntos de esta circunferencia</strong>
+            <small>Solo conoces tu distancia a S1 (radio r₁). Activa el 2.º satélite para recortar opciones.</small>
+          </div>
+        `;
+      } else if (tState.satCount === 2) {
+        const p2 = getSecondIntersection();
+        trilatBanner.className = 'trilat-answer-banner is-two';
+        trilatBanner.innerHTML = `
+          <div class="tb-icon">✌️</div>
+          <div class="tb-body">
+            <span class="tb-kicker">2 Satélites · Solo quedan ${p2 ? '2' : '1'} puntos posibles</span>
+            <strong>${p2 ? '¿Estás aquí o en el punto fantasma?' : 'Las dos circunferencias son tangentes en un punto'}</strong>
+            <small>${p2 ? 'Dos circunferencias distintas se cortan en 2 lugares. Necesitas S3 para desempatar.' : 'Arrastra S1 o S2 para ver el caso general con dos intersecciones.'}</small>
+          </div>
+        `;
+      } else {
+        trilatBanner.className = 'trilat-answer-banner is-locked';
+        trilatBanner.innerHTML = `
+          <div class="tb-icon">📍</div>
+          <div class="tb-body">
+            <span class="tb-kicker">3 Satélites · Posición fijada</span>
+            <strong>${address}</strong>
+            <small>Las 3 circunferencias solo coinciden simultáneamente en un único punto del mapa.</small>
+          </div>
+        `;
+      }
+
+      // Actualizar ecuaciones (escala 1 px = 10 m -> 0.01 km)
+      if (!trilatEqPanel.hidden) {
+        trilatEqList.innerHTML = tState.sats
+          .slice(0, tState.satCount)
+          .map((s, idx) => {
+            const sx = (s.x - 400) * 0.01;
+            const sy = (230 - s.y) * 0.01;
+            const rKm = Math.hypot(tState.phone.x - s.x, tState.phone.y - s.y) * 0.01;
+            const xTerm = sx >= 0 ? `(x − ${fmt(sx, 2)})²` : `(x + ${fmt(Math.abs(sx), 2)})²`;
+            const yTerm = sy >= 0 ? `(y − ${fmt(sy, 2)})²` : `(y + ${fmt(Math.abs(sy), 2)})²`;
+            return `<div class="eq-row" style="--eq-c:${s.color}"><span class="eq-badge">${s.name}</span><code>${xTerm} + ${yTerm} = ${fmt(rKm, 2)}²</code><span class="eq-r">r${idx + 1} = ${fmt(rKm, 2)} km</span></div>`;
+          })
+          .join('');
+      }
+    };
+
+    satPills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (tState.challenge) return;
+        tState.satCount = Number(btn.dataset.satCount);
+        updateTrilatUI();
+      });
+    });
+
+    trilatEqToggle.addEventListener('click', () => {
+      const next = trilatEqPanel.hidden;
+      trilatEqPanel.hidden = !next;
+      trilatEqToggle.classList.toggle('is-active', next);
+      trilatEqToggle.setAttribute('aria-pressed', String(next));
+      updateTrilatUI();
+    });
+
+    const startNewChallenge = () => {
+      tState.challenge = true;
+      tState.satCount = 3;
+      tState.challengeGuess = null;
+      tState.phone = {
+        x: 155 + Math.random() * 490,
+        y: 95 + Math.random() * 270,
+      };
+      challengeBar.hidden = false;
+      challengeBtn.classList.add('is-active');
+      challengeMsg.textContent = 'Haz clic en el mapa donde se cruzan las 3 circunferencias.';
+      trilatHint.textContent = 'Haz clic para adivinar el punto';
+      updateTrilatUI();
+    };
+
+    const exitChallenge = () => {
+      tState.challenge = false;
+      tState.challengeGuess = null;
+      challengeBar.hidden = true;
+      challengeBtn.classList.remove('is-active');
+      trilatHint.textContent = 'Arrastra 📱 o S1, S2, S3';
+      updateTrilatUI();
+    };
+
+    challengeBtn.addEventListener('click', () => (tState.challenge ? exitChallenge() : startNewChallenge()));
+    lab.querySelector<HTMLButtonElement>('[data-challenge-new]')?.addEventListener('click', startNewChallenge);
+    lab.querySelector<HTMLButtonElement>('[data-challenge-exit]')?.addEventListener('click', exitChallenge);
+
+    trilatCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(trilatCanvas, e, 800, 460);
+      if (tState.challenge) {
+        if (!tState.challengeGuess) {
+          const errPx = Math.hypot(pt.x - tState.phone.x, pt.y - tState.phone.y);
+          const errM = errPx * 10;
+          tState.challengeGuess = { x: pt.x, y: pt.y, errM };
+          challengeMsg.textContent =
+            errM <= 180 ? `¡Genial! Error de solo ${fmt(Math.round(errM))} m.` : `Te quedaste a ${fmt(Math.round(errM))} m. ¡Prueba otro!`;
+          updateTrilatUI();
+        }
+        return;
+      }
+      if (Math.hypot(pt.x - tState.phone.x, pt.y - tState.phone.y) < 28) {
+        tState.dragging = { type: 'phone' };
+        trilatCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+      for (let i = 0; i < tState.satCount; i++) {
+        if (Math.hypot(pt.x - tState.sats[i].x, pt.y - tState.sats[i].y) < 28) {
+          tState.dragging = { type: 'sat', idx: i };
+          trilatCanvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+    });
+
+    trilatCanvas.addEventListener('pointermove', (e) => {
+      const pt = getCanvasPoint(trilatCanvas, e, 800, 460);
+      if (tState.challenge) {
+        trilatCanvas.style.cursor = tState.challengeGuess ? 'default' : 'crosshair';
+        return;
+      }
+      if (!tState.dragging) {
+        let hover = Math.hypot(pt.x - tState.phone.x, pt.y - tState.phone.y) < 28;
+        for (let i = 0; i < tState.satCount; i++) {
+          if (Math.hypot(pt.x - tState.sats[i].x, pt.y - tState.sats[i].y) < 28) hover = true;
+        }
+        trilatCanvas.style.cursor = hover ? 'grab' : 'default';
+        return;
+      }
+      trilatCanvas.style.cursor = 'grabbing';
+      const clampedX = Math.max(36, Math.min(764, pt.x));
+      const clampedY = Math.max(36, Math.min(424, pt.y));
+      if (tState.dragging.type === 'phone') {
+        tState.phone.x = clampedX;
+        tState.phone.y = clampedY;
+      } else {
+        tState.sats[tState.dragging.idx].x = clampedX;
+        tState.sats[tState.dragging.idx].y = clampedY;
+      }
+      updateTrilatUI();
+    });
+
+    const stopTrilatDrag = () => {
+      tState.dragging = null;
+      trilatCanvas.style.cursor = 'default';
+    };
+    trilatCanvas.addEventListener('pointerup', stopTrilatDrag);
+    trilatCanvas.addEventListener('pointercancel', stopTrilatDrag);
+
+    const drawTrilat = (dt: number) => {
+      tState.orbitPhase += dt * 1.1;
+      const { ctx, W, H } = trilatSetup;
+      const dark = isDark();
+      drawCityGrid(ctx, W, H, true);
+
+      // Circunferencias activas
+      for (let i = 0; i < tState.satCount; i++) {
+        const s = tState.sats[i];
+        const r = Math.hypot(tState.phone.x - s.x, tState.phone.y - s.y);
+
+        // Relleno translúcido suave
+        ctx.save();
+        ctx.fillStyle = s.color + (dark ? '12' : '16');
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Contorno principal
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Pulso sutil animado hacia afuera
+        const pr = ((tState.orbitPhase * 0.45 + i * 0.33) % 1) * r;
+        ctx.strokeStyle = s.color + '44';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, pr, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Etiqueta del radio (si no es modo reto oculto)
+        if (!tState.challenge || tState.challengeGuess) {
+          const ang = Math.atan2(tState.phone.y - s.y, tState.phone.x - s.x);
+          const lx = s.x + Math.cos(ang) * (r * 0.5);
+          const ly = s.y + Math.sin(ang) * (r * 0.5);
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = s.color + '77';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(tState.phone.x, tState.phone.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '700 10.5px ui-monospace, SFMono-Regular, monospace';
+          const lbl = `r${i + 1}=${fmt(r * 0.01, 2)} km`;
+          const tw = ctx.measureText(lbl).width + 10;
+          ctx.fillStyle = dark ? 'rgba(4, 18, 10, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(lx - tw / 2, ly - 9, tw, 18, 9);
+          ctx.fill();
+          ctx.fillStyle = dark ? '#ecfccb' : '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, lx, ly + 0.5);
+        }
+        ctx.restore();
+      }
+
+      // Caso 1 satélite: punto fantasma orbitando la circunferencia
+      if (tState.satCount === 1 && !tState.challenge) {
+        const s1 = tState.sats[0];
+        const r1 = Math.hypot(tState.phone.x - s1.x, tState.phone.y - s1.y);
+        const gx = s1.x + Math.cos(tState.orbitPhase) * r1;
+        const gy = s1.y + Math.sin(tState.orbitPhase) * r1;
+        ctx.save();
+        ctx.strokeStyle = '#a3e635';
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 11, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.45)';
+        ctx.beginPath();
+        ctx.arc(gx, gy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillStyle = dark ? '#ecfccb' : '#1a2e05';
+        ctx.fillText('¿Aquí?', gx + 14, gy + 4);
+        ctx.restore();
+      }
+
+      // Caso 2 satélites: 2.º punto de intersección fantasma
+      if (tState.satCount === 2 && !tState.challenge) {
+        const p2 = getSecondIntersection();
+        if (p2) {
+          ctx.save();
+          const pulse = 1 + Math.sin(tState.orbitPhase * 4) * 0.16;
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(p2.x, p2.y, 16 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(p2.x, p2.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          const lbl = '¿O aquí?';
+          ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
+          const tw = ctx.measureText(lbl).width + 12;
+          const bx = Math.min(W - tw - 10, Math.max(10, p2.x - tw / 2));
+          const by = Math.max(10, p2.y - 36);
+          ctx.fillStyle = dark ? 'rgba(69, 10, 10, 0.92)' : 'rgba(255, 241, 242, 0.96)';
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, tw, 20, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = dark ? '#fecdd3' : '#9f1239';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, bx + tw / 2, by + 10.5);
+          ctx.restore();
+        }
+      }
+
+      // Retícula radar fijada cuando hay 3 satélites
+      if (tState.satCount === 3 && (!tState.challenge || tState.challengeGuess)) {
+        const pulse = 1 + Math.sin(tState.orbitPhase * 3.5) * 0.14;
+        ctx.save();
+        ctx.strokeStyle = '#84cc16';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(tState.phone.x, tState.phone.y, 21 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tState.phone.x - 28, tState.phone.y);
+        ctx.lineTo(tState.phone.x - 14, tState.phone.y);
+        ctx.moveTo(tState.phone.x + 14, tState.phone.y);
+        ctx.lineTo(tState.phone.x + 28, tState.phone.y);
+        ctx.moveTo(tState.phone.x, tState.phone.y - 28);
+        ctx.lineTo(tState.phone.x, tState.phone.y - 14);
+        ctx.moveTo(tState.phone.x, tState.phone.y + 14);
+        ctx.lineTo(tState.phone.x, tState.phone.y + 28);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Si hay intento en modo reto, dibujar marca de clic + línea de error
+      if (tState.challenge && tState.challengeGuess) {
+        const g = tState.challengeGuess;
+        ctx.save();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(g.x, g.y);
+        ctx.lineTo(tState.phone.x, tState.phone.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Móvil (oculto durante reto sin responder)
+      if (!tState.challenge || tState.challengeGuess) {
+        drawPhonePin(ctx, tState.phone.x, tState.phone.y, tState.satCount === 3);
+      }
+
+      // Satélites activos encima
+      for (let i = 0; i < tState.satCount; i++) {
+        const s = tState.sats[i];
+        drawSatelliteIcon(ctx, s.x, s.y, s.color, s.name);
+      }
+    };
+
+    // =========================================================================
+    // PASO 03: EL RELOJ BARATO Y EL 4.º SATÉLITE
+    // =========================================================================
+    const clockCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-clock]')!;
+    const clockSetup = setupHiDpi(clockCanvas, 800, 440);
+    const clockSlider = lab.querySelector<HTMLInputElement>('[data-clock-slider]')!;
+    const clockDtLabel = lab.querySelector<HTMLElement>('[data-clock-dt-label]')!;
+    const clockDtVal = lab.querySelector<HTMLElement>('[data-clock-dt]')!;
+    const clockErrVal = lab.querySelector<HTMLElement>('[data-clock-err]')!;
+    const clockStatusEl = lab.querySelector<HTMLElement>('[data-clock-status]')!;
+    const clockStatusCard = lab.querySelector<HTMLElement>('[data-clock-status-card]')!;
+    const clockS4Note = lab.querySelector<HTMLElement>('[data-clock-s4-note]')!;
+
+    const cState = {
+      deltaT: 2.0, // microsegundos
+      showS4: false,
+      animating: false,
+      animStart: 0,
+      animFrom: 2.0,
+      phone: { x: 400, y: 220 },
+      sats: [
+        { x: 215, y: 112, name: 'S1', color: '#84cc16' },
+        { x: 585, y: 112, name: 'S2', color: '#38bdf8' },
+        { x: 400, y: 392, name: 'S3', color: '#f59e0b' },
+        { x: 165, y: 315, name: 'S4', color: '#a855f7' },
+      ],
+    };
+
+    const updateClockUI = () => {
+      const dt = cState.deltaT;
+      const sign = dt > 0.01 ? '+' : '';
+      const dtStr = `${sign}${fmt(dt, 1)}`;
+      const errM = Math.round(dt * 300);
+      const errStr = `${errM > 0 ? '+' : ''}${fmt(errM)}`;
+      clockDtLabel.textContent = `${dtStr} μs`;
+      clockDtVal.textContent = dtStr;
+      clockErrVal.textContent = errStr;
+      clockSlider.value = String(dt.toFixed(1));
+
+      const synced = Math.abs(dt) < 0.08;
+      clockStatusCard.classList.toggle('is-ok', synced);
+      clockStatusCard.classList.toggle('is-err', !synced);
+      if (synced) {
+        clockStatusEl.textContent = '✅ Sincronizado · Punto exacto';
+        clockS4Note.textContent = cState.showS4
+          ? '4 satélites resuelven (x, y, z, Δt)'
+          : 'Reloj atómico simulado (Δt = 0)';
+      } else {
+        clockStatusEl.textContent = '❌ Las circunferencias no coinciden';
+        clockS4Note.textContent =
+          dt > 0 ? 'Radios demasiado grandes: se solapan' : 'Radios demasiado cortos: queda un hueco';
+      }
+    };
+
+    clockSlider.addEventListener('input', () => {
+      cState.animating = false;
+      cState.deltaT = parseFloat(clockSlider.value);
+      updateClockUI();
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-clock-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cState.animating = false;
+        cState.deltaT = parseFloat(btn.dataset.clockPreset || '0');
+        updateClockUI();
+      });
+    });
+
+    lab.querySelector<HTMLButtonElement>('[data-clock-sync]')?.addEventListener('click', () => {
+      cState.showS4 = true;
+      cState.animFrom = Math.abs(cState.deltaT) < 0.15 ? 2.6 : cState.deltaT;
+      cState.animStart = performance.now();
+      cState.animating = true;
+    });
+
+    const drawClock = () => {
+      if (cState.animating) {
+        const p = Math.min(1, (performance.now() - cState.animStart) / 1100);
+        const eased = 1 - Math.pow(1 - p, 3);
+        cState.deltaT = cState.animFrom * (1 - eased);
+        if (p >= 1) {
+          cState.deltaT = 0;
+          cState.animating = false;
+        }
+        updateClockUI();
+      }
+
+      const { ctx, W, H } = clockSetup;
+      const dark = isDark();
+      drawCityGrid(ctx, W, H, false);
+
+      const drPx = cState.deltaT * 15; // 1 μs = 300 m = 15 px
+      const activeCount = cState.showS4 ? 4 : 3;
+      const radii = cState.sats.map((s) => Math.max(12, Math.hypot(cState.phone.x - s.x, cState.phone.y - s.y) + drPx));
+
+      // Región roja exacta de incertidumbre cuando Δt > 0 (intersección de los 3 discos)
+      if (cState.deltaT > 0.12) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cState.sats[0].x, cState.sats[0].y, radii[0], 0, Math.PI * 2);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.arc(cState.sats[1].x, cState.sats[1].y, radii[1], 0, Math.PI * 2);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.arc(cState.sats[2].x, cState.sats[2].y, radii[2], 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+        ctx.fill();
+        ctx.restore();
+      } else if (cState.deltaT < -0.12) {
+        // Hueco triangular cuando los radios se encogen (puntos más cercanos a P sobre cada circunferencia)
+        const tips = cState.sats.slice(0, 3).map((s, idx) => {
+          const d = Math.hypot(cState.phone.x - s.x, cState.phone.y - s.y);
+          const ratio = radii[idx] / d;
+          return { x: s.x + (cState.phone.x - s.x) * ratio, y: s.y + (cState.phone.y - s.y) * ratio };
+        });
+        ctx.save();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(tips[0].x, tips[0].y);
+        ctx.lineTo(tips[1].x, tips[1].y);
+        ctx.lineTo(tips[2].x, tips[2].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Radios verdaderos tenues como referencia
+      if (Math.abs(cState.deltaT) >= 0.12) {
+        ctx.save();
+        ctx.setLineDash([3, 6]);
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < activeCount; i++) {
+          const s = cState.sats[i];
+          const trueR = Math.hypot(cState.phone.x - s.x, cState.phone.y - s.y);
+          ctx.strokeStyle = s.color + '44';
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, trueR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Circunferencias medidas (afectadas por Δt)
+      for (let i = 0; i < activeCount; i++) {
+        const s = cState.sats[i];
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = i === 3 ? 2.8 : 2.3;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, radii[i], 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Etiqueta de error central si está desfasado
+      const synced = Math.abs(cState.deltaT) < 0.08;
+      if (!synced) {
+        ctx.save();
+        ctx.font = '700 11.5px ui-monospace, SFMono-Regular, monospace';
+        const txt = `Zona sin solución única (±${fmt(Math.round(Math.abs(cState.deltaT * 300)))} m)`;
+        const tw = ctx.measureText(txt).width + 18;
+        ctx.fillStyle = dark ? 'rgba(69, 10, 10, 0.92)' : 'rgba(255, 241, 242, 0.95)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(cState.phone.x - tw / 2, cState.phone.y - 46, tw, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = dark ? '#fecaca' : '#991b1b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, cState.phone.x, cState.phone.y - 34);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.strokeStyle = '#84cc16';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(cState.phone.x, cState.phone.y, 20, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Posición real del móvil y satélites
+      drawPhonePin(ctx, cState.phone.x, cState.phone.y, synced);
+      for (let i = 0; i < activeCount; i++) {
+        const s = cState.sats[i];
+        drawSatelliteIcon(ctx, s.x, s.y, s.color, s.name);
+      }
+    };
+
+    // =========================================================================
+    // PASO 04: EINSTEIN EN TU BOLSILLO
+    // =========================================================================
+    const einCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-einstein]')!;
+    const einSetup = setupHiDpi(einCanvas, 800, 240);
+    const einSlider = lab.querySelector<HTMLInputElement>('[data-ein-slider]')!;
+    const einTimeLabel = lab.querySelector<HTMLElement>('[data-ein-time-label]')!;
+    const einSummary = lab.querySelector<HTMLElement>('[data-ein-summary]')!;
+
+    const eState = { hours: 24 };
+
+    const getEinsteinMetrics = (hours: number) => {
+      const netUs = (38 * hours) / 24;
+      const errKm = (netUs * C_KM_S) / 1e6;
+      let place = 'En la manzana de al lado';
+      if (errKm >= 55) place = 'En otra ciudad o provincia entera';
+      else if (errKm >= 25) place = 'En otra comarca distinta';
+      else if (errKm >= 8) place = 'En otro pueblo cercano';
+      else if (errKm >= 2) place = 'A las afueras de tu ciudad';
+      else if (errKm >= 0.5) place = 'En otro barrio distinto';
+      return { netUs, errKm, place };
+    };
+
+    const formatHoursLabel = (h: number) => {
+      if (h < 24) return `${h} ${h === 1 ? 'hora' : 'horas'}`;
+      const d = Math.floor(h / 24);
+      const rem = h % 24;
+      return rem === 0 ? `${h} horas (${d} ${d === 1 ? 'día' : 'días'})` : `${d} d ${rem} h`;
+    };
+
+    const updateEinsteinUI = () => {
+      const h = eState.hours;
+      const { netUs, errKm, place } = getEinsteinMetrics(h);
+      einTimeLabel.textContent = formatHoursLabel(h);
+      einSlider.value = String(h);
+      einSummary.innerHTML = `
+        <div class="ein-stat">
+          <span>Desfase acumulado</span>
+          <strong>+${fmt(netUs, 1)} μs</strong>
+        </div>
+        <div class="ein-stat is-err">
+          <span>Error en tu mapa</span>
+          <strong>${errKm < 1 ? `${fmt(Math.round(errKm * 1000))} m` : `${fmt(errKm, 1)} km`}</strong>
+        </div>
+        <div class="ein-stat is-place">
+          <span>¿Dónde te situaría el GPS?</span>
+          <strong>${place}</strong>
+        </div>
+      `;
+    };
+
+    einSlider.addEventListener('input', () => {
+      eState.hours = parseInt(einSlider.value, 10);
+      updateEinsteinUI();
+      drawEinstein();
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-ein-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        eState.hours = parseInt(btn.dataset.einPreset || '24', 10);
+        updateEinsteinUI();
+        drawEinstein();
+      });
+    });
+
+    const drawEinstein = () => {
+      const { ctx, W, H } = einSetup;
+      const dark = isDark();
+      const { errKm } = getEinsteinMetrics(eState.hours);
+
+      ctx.fillStyle = dark ? '#04120a' : '#f1f8f2';
+      ctx.fillRect(0, 0, W, H);
+
+      // Cuadrícula tenue
+      ctx.strokeStyle = dark ? 'rgba(163, 230, 53, 0.08)' : 'rgba(20, 83, 45, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      const startX = 96;
+      const endX = W - 70;
+      const trackY = 128;
+      const span = endX - startX;
+      const maxKm = eState.hours <= 2 ? 1.5 : eState.hours <= 12 ? 8 : eState.hours <= 36 ? 16 : 86;
+      const driftX = startX + Math.min(1, errKm / maxKm) * span;
+
+      // Escala / regla inferior
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(15, 23, 42, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(startX, trackY + 34);
+      ctx.lineTo(endX, trackY + 34);
+      ctx.stroke();
+
+      ctx.font = '600 10.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 4; i++) {
+        const tx = startX + (span * i) / 4;
+        const kmTick = (maxKm * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(tx, trackY + 28);
+        ctx.lineTo(tx, trackY + 40);
+        ctx.stroke();
+        ctx.fillText(kmTick === 0 ? '0 km' : `${fmt(kmTick, maxKm < 10 ? 1 : 0)} km`, tx, trackY + 56);
+      }
+
+      // Barra de deriva roja
+      const grad = ctx.createLinearGradient(startX, 0, driftX, 0);
+      grad.addColorStop(0, 'rgba(132, 204, 22, 0.5)');
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0.85)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(startX, trackY);
+      ctx.lineTo(driftX, trackY);
+      ctx.stroke();
+
+      // Pin real ("Tu casa")
+      drawPhonePin(ctx, startX, trackY - 6, true);
+      ctx.fillStyle = dark ? '#ecfccb' : '#14532d';
+      ctx.font = '700 11.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('TU POSICIÓN REAL', startX, trackY - 38);
+
+      // Pin fantasma desviado
+      ctx.save();
+      const g = ctx.createRadialGradient(driftX, trackY, 2, driftX, trackY, 28);
+      g.addColorStop(0, 'rgba(239, 68, 68, 0.65)');
+      g.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(driftX, trackY, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(driftX, trackY, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const errTxt = errKm < 1 ? `+${fmt(Math.round(errKm * 1000))} m` : `+${fmt(errKm, 1)} km`;
+      const tw = ctx.measureText(errTxt).width + 20;
+      const bx = Math.min(W - tw - 12, Math.max(12, driftX - tw / 2));
+      ctx.fillStyle = dark ? 'rgba(69, 10, 10, 0.94)' : 'rgba(255, 241, 242, 0.96)';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(bx, trackY - 52, tw, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = dark ? '#fecaca' : '#991b1b';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(errTxt, bx + tw / 2, trackY - 40);
+      ctx.restore();
+    };
+
+    // -------------------------------------------------------------------------
+    // Bucle de animación (solo pinta la pestaña visible)
+    // -------------------------------------------------------------------------
+    const drawAllImmediate = () => {
+      updatePulseReadout();
+      updateTrilatUI();
+      updateClockUI();
+      updateEinsteinUI();
+      drawPulse(0);
+      drawTrilat(0);
+      drawClock();
+      drawEinstein();
+    };
+
+    // Redibujar inmediatamente cuando cambia el tema claro/oscuro
+    new MutationObserver(drawAllImmediate).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    // Inicializar
+    drawAllImmediate();
+
+    let lastTs = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+      lastTs = now;
+      if (activeTab === 'pulse') drawPulse(dt);
+      else if (activeTab === 'trilat') drawTrilat(dt);
+      else if (activeTab === 'clock') drawClock();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+</script>
+
+<style>
+  .gps-lab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .gps-lab {
+    --world-accent-ink: #a3e635;
+  }
+
+  /* PESTAÑAS */
+  .gps-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .gps-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.78rem/1 var(--mono);
+    gap: 0.45rem;
+    padding: 0.62rem 1rem;
+    transition: all 0.16s ease;
+  }
+
+  .gps-tab:hover {
+    border-color: var(--world-accent);
+    color: var(--ink-strong);
+  }
+
+  .gps-tab.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--world-accent) 36%, transparent);
+    color: #091406;
+  }
+
+  .tab-num {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    padding: 0.2rem 0.45rem;
+  }
+
+  /* PANELES Y TARJETAS */
+  .gps-panel {
+    display: none;
+  }
+
+  .gps-panel.is-active {
+    display: block;
+  }
+
+  .gps-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.35rem;
+  }
+
+  .gps-card-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    justify-content: space-between;
+  }
+
+  .step-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+  }
+
+  .gps-card-head h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+    line-height: 1.18;
+    margin: 0;
+  }
+
+  .subdesc {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.48;
+    margin: 0.35rem 0 0;
+    max-width: 68ch;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .ctrl-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.58rem 0.85rem;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--world-accent);
+    color: var(--ink-strong);
+  }
+
+  .ctrl-btn.is-primary {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+
+  .ctrl-btn.is-primary:hover {
+    filter: brightness(1.06);
+  }
+
+  .ctrl-btn.is-toggle.is-active,
+  .ctrl-btn.is-challenge.is-active {
+    background: color-mix(in srgb, var(--world-accent) 18%, var(--bg-sunken));
+    border-color: var(--world-accent);
+    color: var(--world-accent-ink);
+  }
+
+  /* CANVAS */
+  .canvas-shell {
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .gps-canvas {
+    display: block;
+    height: auto;
+    touch-action: none;
+    width: 100%;
+  }
+
+  .canvas-badge-tl,
+  .canvas-hint-br {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    background: rgba(3, 18, 9, 0.76);
+    border: 1px solid rgba(163, 230, 53, 0.3);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.65rem/1 var(--mono);
+    padding: 0.35rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .canvas-badge-tl {
+    left: 0.75rem;
+    top: 0.7rem;
+  }
+
+  .canvas-hint-br {
+    bottom: 0.7rem;
+    right: 0.75rem;
+  }
+
+  /* TARJETAS DE FÓRMULA / MÉTRICAS */
+  .metric-hero-row {
+    align-items: stretch;
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: 1fr auto 1fr auto 1.2fr;
+  }
+
+  .metric-hero-row.is-compact {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .metric-eq {
+    align-self: center;
+    color: var(--world-accent-ink);
+    font: 800 1.4rem/1 var(--mono);
+    text-align: center;
+  }
+
+  .metric-hero-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .metric-hero-card.is-accent {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--world-accent) 18%, var(--bg-sunken)),
+      color-mix(in srgb, #10b981 10%, var(--bg-sunken))
+    );
+    border-color: color-mix(in srgb, var(--world-accent) 52%, var(--line));
+  }
+
+  .metric-hero-card.is-warn {
+    border-color: color-mix(in srgb, #f59e0b 45%, var(--line));
+  }
+
+  .metric-hero-card.is-status.is-ok {
+    background: color-mix(in srgb, #10b981 12%, var(--bg-sunken));
+    border-color: #10b981;
+  }
+
+  .metric-hero-card.is-status.is-err {
+    background: color-mix(in srgb, #ef4444 10%, var(--bg-sunken));
+    border-color: #ef4444;
+  }
+
+  .mh-label {
+    color: var(--muted);
+    font: 700 0.66rem/1.2 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .mh-value {
+    color: var(--ink-strong);
+    font: 800 clamp(1.3rem, 2.3vw, 1.75rem)/1.1 var(--mono);
+  }
+
+  .metric-hero-card.is-accent .mh-value {
+    color: var(--world-accent-ink);
+  }
+
+  .mh-value small {
+    color: var(--muted);
+    font-size: 0.72em;
+    font-weight: 600;
+  }
+
+  .mh-note {
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .clock-status-text {
+    color: var(--ink-strong);
+    font: 700 0.92rem/1.25 var(--mono);
+  }
+
+  /* SELECTOR 1-2-3 SATÉLITES */
+  .sat-selector-bar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+
+  .sat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .sat-pill {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1.5px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.78rem/1 var(--mono);
+    gap: 0.45rem;
+    padding: 0.55rem 0.95rem;
+    transition: all 0.15s ease;
+  }
+
+  .sat-pill.is-active {
+    background: color-mix(in srgb, var(--world-accent) 18%, var(--bg-sunken));
+    border-color: var(--world-accent);
+    color: var(--ink-strong);
+  }
+
+  .sat-dot {
+    border-radius: 50%;
+    height: 9px;
+    width: 9px;
+  }
+  .sat-dot.s1 { background: #84cc16; }
+  .sat-dot.s2 { background: #38bdf8; }
+  .sat-dot.s3 { background: #f59e0b; }
+
+  .challenge-bar {
+    align-items: center;
+    background: color-mix(in srgb, var(--world-accent) 12%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 42%, var(--line));
+    border-radius: 12px;
+    color: var(--ink-strong);
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    font-size: 0.84rem;
+    gap: 0.65rem;
+    justify-content: space-between;
+    padding: 0.55rem 0.85rem;
+  }
+
+  /* CARTEL DE ESTADO EN TRILATERACIÓN */
+  .gps-lab :global(.trilat-answer-banner) {
+    align-items: center;
+    border-radius: 13px;
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.85rem 1.05rem;
+  }
+
+  .gps-lab :global(.trilat-answer-banner.is-one) {
+    background: color-mix(in srgb, #84cc16 10%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, #84cc16 40%, var(--line));
+  }
+
+  .gps-lab :global(.trilat-answer-banner.is-two) {
+    background: color-mix(in srgb, #38bdf8 12%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, #38bdf8 46%, var(--line));
+  }
+
+  .gps-lab :global(.trilat-answer-banner.is-locked) {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--world-accent) 18%, var(--bg-sunken)),
+      color-mix(in srgb, #10b981 12%, var(--bg-sunken))
+    );
+    border: 1.5px solid var(--world-accent);
+  }
+
+  .gps-lab :global(.trilat-answer-banner.is-warn) {
+    background: color-mix(in srgb, #f59e0b 12%, var(--bg-sunken));
+    border: 1px solid #f59e0b;
+  }
+
+  .gps-lab :global(.tb-icon) {
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  .gps-lab :global(.tb-body) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+  }
+
+  .gps-lab :global(.tb-kicker) {
+    color: var(--world-accent-ink);
+    font: 700 0.66rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .gps-lab :global(.tb-body strong) {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1.08rem;
+  }
+
+  .gps-lab :global(.tb-body small) {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  /* PANEL DE ECUACIONES */
+  .eq-panel {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.95rem 1.05rem;
+  }
+
+  .eq-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .eq-panel-head span {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+  }
+
+  .gps-lab :global(.eq-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .gps-lab :global(.eq-row) {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--eq-c);
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: space-between;
+    padding: 0.48rem 0.75rem;
+  }
+
+  .gps-lab :global(.eq-badge) {
+    color: var(--eq-c);
+    font: 700 0.74rem/1 var(--mono);
+  }
+
+  .gps-lab :global(.eq-row code) {
+    color: var(--ink-strong);
+    flex: 1;
+    font: 600 0.84rem/1.3 var(--mono);
+  }
+
+  .gps-lab :global(.eq-r) {
+    color: var(--muted);
+    font: 600 0.74rem/1 var(--mono);
+  }
+
+  .eq-bridge {
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    margin: 0.15rem 0 0;
+  }
+
+  /* SLIDERS */
+  .slider-panel {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.95rem 1.1rem;
+  }
+
+  .slider-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .slider-head label {
+    color: var(--ink-strong);
+    font: 700 0.82rem/1.2 var(--mono);
+  }
+
+  .slider-val {
+    background: color-mix(in srgb, var(--world-accent) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--world-accent) 45%, transparent);
+    border-radius: 999px;
+    color: var(--world-accent-ink);
+    font: 800 0.82rem/1 var(--mono);
+    padding: 0.34rem 0.72rem;
+  }
+
+  .gps-slider {
+    accent-color: #84cc16;
+    cursor: pointer;
+    height: 8px;
+    width: 100%;
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .chip-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    font: 600 0.7rem/1 var(--mono);
+    padding: 0.38rem 0.7rem;
+    transition: all 0.14s ease;
+  }
+
+  .chip-btn:hover {
+    border-color: var(--world-accent);
+    color: var(--ink-strong);
+  }
+
+  /* RELATIVIDAD */
+  .relativity-grid {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .rel-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 0.95rem 1.05rem;
+  }
+
+  .rel-card.is-slow {
+    border-top: 3px solid #38bdf8;
+  }
+
+  .rel-card.is-fast {
+    border-top: 3px solid #f59e0b;
+  }
+
+  .rel-card.is-net {
+    background: color-mix(in srgb, #ef4444 8%, var(--bg-sunken));
+    border-top: 3px solid #ef4444;
+  }
+
+  .rel-tag {
+    color: var(--muted);
+    display: block;
+    font: 700 0.66rem/1.2 var(--mono);
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+  }
+
+  .rel-num {
+    color: var(--ink-strong);
+    font: 800 1.65rem/1.1 var(--mono);
+    margin-bottom: 0.35rem;
+  }
+
+  .rel-num small {
+    color: var(--muted);
+    font-size: 0.52em;
+  }
+
+  .rel-card p {
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .gps-lab :global(.einstein-summary) {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .gps-lab :global(.ein-stat) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.8rem 1rem;
+  }
+
+  .gps-lab :global(.ein-stat span) {
+    color: var(--muted);
+    font: 700 0.66rem/1.2 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .gps-lab :global(.ein-stat strong) {
+    color: var(--ink-strong);
+    font: 800 1.2rem/1.2 var(--mono);
+  }
+
+  .gps-lab :global(.ein-stat.is-err strong) {
+    color: #dc2626;
+  }
+
+  :global([data-theme="dark"]) .gps-lab :global(.ein-stat.is-err strong) {
+    color: #f87171;
+  }
+
+  .gps-lab :global(.ein-stat.is-place) {
+    background: color-mix(in srgb, var(--world-accent) 10%, var(--bg-sunken));
+    border-color: color-mix(in srgb, var(--world-accent) 40%, var(--line));
+  }
+
+  /* CAJA DIDÁCTICA */
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.89rem;
+    line-height: 1.52;
+    padding: 0.9rem 1.05rem;
+  }
+
+  .didactic-box p {
+    color: var(--muted);
+    margin: 0.3rem 0 0;
+  }
+
+  /* STEPPER INFERIOR */
+  .stepper-footer {
+    align-items: center;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    padding-top: 0.9rem;
+  }
+
+  .step-nav-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.76rem/1 var(--mono);
+    padding: 0.62rem 1.05rem;
+    transition: all 0.15s ease;
+  }
+
+  .step-nav-btn:hover {
+    border-color: var(--world-accent);
+    color: var(--ink-strong);
+  }
+
+  .step-nav-btn.is-next {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+
+  @media (max-width: 820px) {
+    .metric-hero-row,
+    .metric-hero-row.is-compact,
+    .relativity-grid,
+    .gps-lab :global(.einstein-summary) {
+      grid-template-columns: 1fr;
+    }
+
+    .metric-eq {
+      display: none;
+    }
+
+    .canvas-hint-br {
+      display: none;
+    }
+  }
+</style>

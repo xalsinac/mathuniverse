@@ -10,7 +10,7 @@ export type Resource = {
   description: string;
   detail: string;
   href: string;
-  icon: 'lab' | 'dojo' | 'junior' | 'practice' | 'exams' | 'selectividad' | 'lessons' | 'games' | 'tools' | 'simulator';
+  icon: 'lab' | 'dojo' | 'junior' | 'practice' | 'exams' | 'selectividad' | 'lessons' | 'games' | 'tools' | 'simulator' | 'stories' | 'world' | 'classroom';
   color: string;
 };
 
@@ -131,5 +131,44 @@ export const resources: Resource[] = [
     href: '/herramientas',
     icon: 'tools',
     color: '#e68aff',
+  },
+  {
+    id: 'stories',
+    number: '10',
+    name: 'Math Stories',
+    accentWord: 'Math',
+    restWord: ' Stories',
+    eyebrow: 'Divulgación y cultura · Próximamente',
+    description: 'Próximamente: artículos breves, historia de las matemáticas, lecturas curadas y curiosidades para despertar la intuición.',
+    detail: 'Un espacio editorial con lecturas de 4 minutos, reseñas de divulgadores y puentes hacia nuestros simuladores y demostraciones.',
+    href: '#',
+    icon: 'stories',
+    color: '#f43f5e',
+  },
+  {
+    id: 'world',
+    number: '11',
+    name: 'Math World',
+    accentWord: 'Math',
+    restWord: ' World',
+    eyebrow: 'Matemáticas en el día a día',
+    description: 'Descubre dónde se esconden las matemáticas en tu día a día, en la calle, en tu móvil y en la tecnología que usas.',
+    detail: 'Mensajes cifrados, el GPS del teléfono, cómo te recomienda canciones una app, la letra del DNI, la música o las hipotecas: matemáticas que se ven y se tocan.',
+    href: '/world',
+    icon: 'world',
+    color: '#84cc16',
+  },
+  {
+    id: 'classroom',
+    number: '12',
+    name: 'Math Teacher',
+    accentWord: 'Math',
+    restWord: ' Teacher',
+    eyebrow: 'Sala de profes y aula · Próximamente',
+    description: 'Próximamente: utilidades pensadas para proyectar y dinamizar las clases de matemáticas en ESO y Bachillerato.',
+    detail: 'Generadores de enunciados para pizarra, temporizadores de examen, selectores aleatorios y dinámicas rápidas de aula.',
+    href: '#',
+    icon: 'classroom',
+    color: '#6366f1',
   },
 ];

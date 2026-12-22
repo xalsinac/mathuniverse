@@ -1,0 +1,900 @@
+---
+import { WORLD_REALMS } from '../data/world';
+---
+
+<section class="mw-hero" data-mw-hero aria-label="Math World — Matemáticas del mundo real">
+  <!-- Atmósfera radial verde esmeralda -->
+  <div class="mw-atmosphere" aria-hidden="true"></div>
+  <div class="mw-vignette" aria-hidden="true"></div>
+
+  <!-- Canvas WebGL de la bandada interactiva (fallback 2D automático si no hay WebGL) -->
+  <canvas class="mw-canvas" data-mw-canvas aria-hidden="true"></canvas>
+
+  <!-- Capa editorial minimalista (sin cápsulas ni tarjetas) -->
+  <div class="mw-overlay">
+    <div class="mw-center-stage">
+      <div class="mw-glass-badge">
+        <span class="mw-badge-dot" aria-hidden="true"></span>
+        <span class="mw-badge-num">11</span>
+        <span class="mw-badge-sep">/</span>
+        <span class="mw-badge-title">MATH WORLD</span>
+        <span class="mw-badge-tag">MATEMÁTICAS EN EL DÍA A DÍA</span>
+      </div>
+
+      <h1 class="mw-main-title">
+        Las matemáticas del mundo real,<br />
+        <span class="mw-accent-text">escondidas a plena vista.</span>
+      </h1>
+
+      <p class="mw-lead-text">
+        Descubre dónde viven las matemáticas <strong>en tu móvil, tu calle y tu día a día</strong>.
+        Mensajes cifrados, la letra del DNI, códigos de barras, GPS, algoritmos e hipotecas:
+        matemáticas que se ven y se tocan.
+      </p>
+
+      <a href="#experiencias" class="mw-pill-cta" data-hero-scroll>
+        <span>Explorar experiencias</span>
+        <span class="mw-pill-cta-orb" aria-hidden="true">↓</span>
+      </a>
+    </div>
+
+    <div class="mw-bottom-bar">
+      <a href="#experiencias" class="mw-scroll-cue" data-hero-scroll>
+        <span aria-hidden="true">↓</span>
+        <span>Scroll para explorar</span>
+      </a>
+
+      <nav class="mw-floating-dock" aria-label="Saltar a ámbito de Math World">
+        <button type="button" class="mw-dock-item is-active" data-hero-realm="all">
+          <span class="mw-dock-dot" aria-hidden="true"></span>
+          <span>Todos</span>
+        </button>
+        {
+          WORLD_REALMS.map((realm) => (
+            <button type="button" class="mw-dock-item" data-hero-realm={realm.id}>
+              <span>{realm.shortName}</span>
+            </button>
+          ))
+        }
+      </nav>
+
+      <span class="mw-bottom-hint" aria-hidden="true">Mueve el cursor · Reposa para formar el globo</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-mw-hero]');
+  const canvas = hero?.querySelector<HTMLCanvasElement>('[data-mw-canvas]');
+
+  if (hero && canvas) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    const COUNT = isMobile ? 5500 : 14000;
+    const TRAIL_LEN = 18;
+
+    // =========================================================================
+    // GEOMETRÍA PRECALCULADA: ESFERA FIBONACCI + OFFSETS VOLUMÉTRICOS 3D
+    // =========================================================================
+    const pos = new Float32Array(COUNT * 3);
+    const vel = new Float32Array(COUNT * 3);
+    const targetSphere = new Float32Array(COUNT * 3);
+    const offX = new Float32Array(COUNT);
+    const offY = new Float32Array(COUNT);
+    const offZ = new Float32Array(COUNT);
+    const continentVal = new Float32Array(COUNT);
+    const seedA = new Float32Array(COUNT);
+    const seedB = new Float32Array(COUNT);
+    const agility = new Float32Array(COUNT);
+    const lagIdx = new Uint8Array(COUNT);
+    const lightBuf = new Float32Array(COUNT);
+    const sizeBuf = new Float32Array(COUNT);
+    const dirBuf = new Float32Array(COUNT * 2);
+
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const sphereRadius = isMobile ? 1.18 : 1.42;
+
+    const pseudoNoise = (x: number, y: number, z: number): number => {
+      const a = Math.sin(x * 3.1 + y * 1.7 + z * 2.3);
+      const b = Math.cos(x * 2.2 - y * 4.1 + z * 1.9);
+      const c = Math.sin(x * 5.7 + y * 2.8 - z * 4.6) * 0.5;
+      const d = Math.cos(x * 1.3 + z * 3.4 - y * 2.0) * 0.65;
+      return (a + b + c + d) * 0.35;
+    };
+
+    for (let i = 0; i < COUNT; i++) {
+      // 1. Punto objetivo sobre esfera 3D (Fibonacci + relieve procedimental)
+      const yNorm = 1 - (i / (COUNT - 1)) * 2;
+      const rRing = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
+      const theta = goldenAngle * i;
+      const sx = Math.cos(theta) * rRing;
+      const sy = yNorm;
+      const sz = Math.sin(theta) * rRing;
+
+      const cont = pseudoNoise(sx, sy, sz);
+      const isLand = cont > 0.06 ? 1.0 : 0.0;
+      const gridLine =
+        Math.abs(Math.sin(Math.asin(Math.max(-1, Math.min(1, sy))) * 6)) > 0.991 ||
+        Math.abs(Math.sin(Math.atan2(sz, sx) * 6)) > 0.993
+          ? 0.45
+          : 0.0;
+
+      const radialBump = 1 + (isLand ? 0.095 + cont * 0.07 : -0.025) + gridLine * 0.02;
+      const R = sphereRadius * radialBump;
+
+      const i3 = i * 3;
+      targetSphere[i3] = sx * R;
+      targetSphere[i3 + 1] = sy * R;
+      targetSphere[i3 + 2] = sz * R;
+
+      // Arrancar ya en el globo 3D
+      pos[i3] = sx * R;
+      pos[i3 + 1] = sy * R;
+      pos[i3 + 2] = sz * R;
+
+      // 2. Offset volumétrico 3D real dentro de una esfera/elipsoide macizo
+      //    (evita completamente cualquier patrón de curva o espiral 1D)
+      const u = Math.random() * 2 - 1;
+      const phi = Math.random() * Math.PI * 2;
+      const sinP = Math.sqrt(Math.max(0, 1 - u * u));
+      // Distribución radial sesgada hacia el cuerpo denso con capa exterior difusa
+      const rad = Math.pow(Math.random(), 0.45) * (0.85 + Math.random() * 0.35);
+      offX[i] = sinP * Math.cos(phi) * rad * 1.15;
+      offY[i] = u * rad * 0.78;
+      offZ[i] = sinP * Math.sin(phi) * rad * 0.95;
+
+      // 3. Posición en la cola de estela: cabeza muy densa + cola emplumada
+      const lagNorm = Math.pow(Math.random(), 1.6);
+      lagIdx[i] = Math.min(TRAIL_LEN - 1, Math.floor(lagNorm * TRAIL_LEN));
+
+      continentVal[i] = Math.min(1, isLand * 0.88 + gridLine * 0.65);
+      seedA[i] = Math.random() * Math.PI * 2;
+      seedB[i] = Math.random() * Math.PI * 2;
+      agility[i] = 0.72 + Math.random() * 0.66;
+      sizeBuf[i] = 1.9 + Math.random() * 2.8 + (isLand ? 0.55 : 0);
+
+      dirBuf[i * 2] = 1;
+      dirBuf[i * 2 + 1] = 0;
+    }
+
+    // Cola suavizada de objetivos tras el cursor (estela de bandada)
+    const trailX = new Float32Array(TRAIL_LEN);
+    const trailY = new Float32Array(TRAIL_LEN);
+    const trailZ = new Float32Array(TRAIL_LEN);
+
+    let pointerX = 0;
+    let pointerY = 0;
+    let prevPointerX = 0;
+    let prevPointerY = 0;
+    let curVx = 0;
+    let curVy = 0;
+    let lastMoveTime = -10000;
+    let isPointerInside = false;
+    let morph = 1; // 1 = globo 3D, 0 = bandada siguiendo cursor
+    let rotY = 0;
+    let visible = true;
+    let rafId = 0;
+    let aspect = 1;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let width = 1;
+    let height = 1;
+
+    // =========================================================================
+    // INTERACCIÓN CON EL PUNTERO
+    // =========================================================================
+    const updatePointerFromClient = (clientX: number, clientY: number) => {
+      const rect = hero.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      const ny = -(((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
+      pointerX = nx * aspect * 2.2;
+      pointerY = ny * 1.85;
+      lastMoveTime = performance.now();
+      isPointerInside = true;
+    };
+
+    hero.addEventListener(
+      'pointermove',
+      (e) => {
+        if (reduceMotion) return;
+        updatePointerFromClient(e.clientX, e.clientY);
+      },
+      { passive: true },
+    );
+
+    hero.addEventListener('pointerenter', (e) => {
+      if (reduceMotion) return;
+      updatePointerFromClient(e.clientX, e.clientY);
+      prevPointerX = pointerX;
+      prevPointerY = pointerY;
+    });
+
+    hero.addEventListener('pointerleave', () => {
+      isPointerInside = false;
+    });
+
+    // =========================================================================
+    // SIMULACIÓN FÍSICA O(N): BANDADA VOLUMÉTRICA 3D <-> GLOBO 3D
+    // =========================================================================
+    const stepSimulation = (now: number, dt: number) => {
+      const idleSec = (now - lastMoveTime) / 1000;
+      const shouldFormGlobe = reduceMotion || !isPointerInside || idleSec > 2.0;
+      const targetMorph = shouldFormGlobe ? 1 : 0;
+      morph += (targetMorph - morph) * Math.min(1, dt * (shouldFormGlobe ? 1.55 : 4.0));
+
+      // Velocidad suavizada del cursor para estirar la bandada en dirección de vuelo
+      const instVx = (pointerX - prevPointerX) / Math.max(0.008, dt);
+      const instVy = (pointerY - prevPointerY) / Math.max(0.008, dt);
+      prevPointerX = pointerX;
+      prevPointerY = pointerY;
+      curVx += (instVx - curVx) * Math.min(1, dt * 8);
+      curVy += (instVy - curVy) * Math.min(1, dt * 8);
+      const cursorSpeed = Math.min(1.6, Math.hypot(curVx, curVy) * 0.14);
+
+      // Rotación suave del globo y de la nube volumétrica
+      rotY += dt * 0.24;
+      const cosR = Math.cos(rotY);
+      const sinR = Math.sin(rotY);
+      const tilt = 0.28;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+
+      const t = now * 0.001;
+      const cloudSpin = t * 0.42;
+      const cosC = Math.cos(cloudSpin);
+      const sinC = Math.sin(cloudSpin);
+
+      // Estela suavizada de 18 nodos tras el cursor
+      const leadRate = Math.min(1, dt * 11.5);
+      trailX[0] += (pointerX - trailX[0]) * leadRate;
+      trailY[0] += (pointerY - trailY[0]) * leadRate;
+      trailZ[0] += (Math.sin(t * 1.1) * 0.25 - trailZ[0]) * Math.min(1, dt * 4);
+
+      const chainRate = Math.min(1, dt * 11.0);
+      for (let b = 1; b < TRAIL_LEN; b++) {
+        trailX[b] += (trailX[b - 1] - trailX[b]) * chainRate;
+        trailY[b] += (trailY[b - 1] - trailY[b]) * chainRate;
+        trailZ[b] += (trailZ[b - 1] - trailZ[b]) * chainRate;
+      }
+
+      const globeOffsetX = 0;
+      const globeOffsetY = 0.02;
+
+      // Dirección de luz principal (arriba-izquierda-frente para volumen dramático)
+      const lx = shouldFormGlobe ? 0.42 : -0.35 + pointerX * 0.22;
+      const ly = shouldFormGlobe ? 0.72 : 0.72 + pointerY * 0.2;
+      const lz = 0.76;
+      const lLen = Math.hypot(lx, ly, lz) || 1;
+      const nLx = lx / lLen;
+      const nLy = ly / lLen;
+      const nLz = lz / lLen;
+
+      const damp = Math.pow(0.055, dt);
+      const kGlobe = 7.4;
+      const kFlock = 6.2;
+      const maxSpeed = 7.5;
+
+      // Estiramiento sutil a lo largo de la velocidad del vuelo
+      const stretchDirX = cursorSpeed > 0.05 ? curVx / (Math.hypot(curVx, curVy) || 1) : 1;
+      const stretchDirY = cursorSpeed > 0.05 ? curVy / (Math.hypot(curVx, curVy) || 1) : 0;
+      const stretchFactor = cursorSpeed * 0.42;
+
+      // Respiración sutil del globo en reposo
+      const breathe = 1 + Math.sin(t * 0.9) * 0.018;
+
+      for (let i = 0; i < COUNT; i++) {
+        const i3 = i * 3;
+        const px = pos[i3];
+        const py = pos[i3 + 1];
+        const pz = pos[i3 + 2];
+
+        const b = lagIdx[i];
+        const lagFrac = b / (TRAIL_LEN - 1);
+        const ag = agility[i];
+        const sA = seedA[i];
+        const sB = seedB[i];
+
+        // 1. Objetivo en el Globo 3D rotado
+        const sx0 = targetSphere[i3] * breathe;
+        const sy0 = targetSphere[i3 + 1] * breathe;
+        const sz0 = targetSphere[i3 + 2] * breathe;
+
+        const rx = sx0 * cosR + sz0 * sinR;
+        const rz1 = -sx0 * sinR + sz0 * cosR;
+        const ry = sy0 * cosT - rz1 * sinT;
+        const rz = sy0 * sinT + rz1 * cosT;
+
+        const gx = rx + globeOffsetX;
+        const gy = ry + globeOffsetY;
+        const gz = rz;
+
+        // 2. Objetivo en la bandada volumétrica 3D (offsets macizos + viento continuo)
+        const baseSpread = 0.52 + lagFrac * 0.95;
+        const oX0 = offX[i];
+        const oY0 = offY[i];
+        const oZ0 = offZ[i];
+
+        // Rotación lenta del volumen para que las capas giren y se crucen
+        const rOX = oX0 * cosC - oZ0 * sinC;
+        const rOZ = oX0 * sinC + oZ0 * cosC;
+        const rOY = oY0;
+
+        // Estiramiento ligero siguiendo la dirección del cursor
+        const proj = rOX * stretchDirX + rOY * stretchDirY;
+        const ex = (rOX + stretchDirX * proj * stretchFactor) * baseSpread;
+        const ey = (rOY + stretchDirY * proj * stretchFactor) * baseSpread;
+        const ez = rOZ * baseSpread;
+
+        // Campo de viento de baja frecuencia espacial (dobla y ondula toda la bandada)
+        const windX = Math.sin(py * 1.6 + t * 1.3) * 0.24 + Math.cos(pz * 1.3 - t * 0.9) * 0.14;
+        const windY = Math.cos(px * 1.5 - t * 1.2) * 0.22 + Math.sin(pz * 1.4 + t * 1.0) * 0.12;
+        const windZ = Math.sin((px - py) * 1.2 + t * 1.1) * 0.22;
+
+        const bx = trailX[b];
+        const by = trailY[b];
+        const bz = trailZ[b];
+
+        const fx = bx + ex + windX;
+        const fy = by + ey + windY;
+        const fz = bz + ez + windZ;
+
+        // Interpolación fluida Globo <-> Bandada
+        const tx = fx + (gx - fx) * morph;
+        const ty = fy + (gy - fy) * morph;
+        const tz = fz + (gz - fz) * morph;
+
+        const k = (kFlock + (kGlobe - kFlock) * morph) * ag;
+
+        let vx = (vel[i3] + (tx - px) * k * dt) * damp;
+        let vy = (vel[i3 + 1] + (ty - py) * k * dt) * damp;
+        let vz = (vel[i3 + 2] + (tz - pz) * k * dt) * damp;
+
+        // Aleteo orgánico individual cuando está en modo bandada
+        if (morph < 0.94) {
+          const flutter = (1 - morph) * 1.9 * dt * ag;
+          vx += Math.sin(t * 2.8 + sA + py * 2.1) * flutter;
+          vy += Math.cos(t * 2.5 + sB + px * 2.0) * flutter;
+          vz += Math.sin(t * 2.1 + sA * 1.3 + px * 1.5) * flutter * 0.85;
+        }
+
+        const vMag = Math.hypot(vx, vy, vz);
+        if (vMag > maxSpeed) {
+          const inv = maxSpeed / vMag;
+          vx *= inv;
+          vy *= inv;
+          vz *= inv;
+        }
+
+        const nx = px + vx * dt;
+        const ny = py + vy * dt;
+        const nz = pz + vz * dt;
+
+        pos[i3] = nx;
+        pos[i3 + 1] = ny;
+        pos[i3 + 2] = nz;
+        vel[i3] = vx;
+        vel[i3 + 1] = vy;
+        vel[i3 + 2] = vz;
+
+        // Dirección 2D de vuelo normalizada para alargar sutilmente cada partícula
+        const v2Mag = Math.hypot(vx, vy);
+        const i2 = i * 2;
+        if (v2Mag > 0.08) {
+          dirBuf[i2] = vx / v2Mag;
+          dirBuf[i2 + 1] = vy / v2Mag;
+        } else {
+          dirBuf[i2] = 1;
+          dirBuf[i2 + 1] = 0;
+        }
+
+        // Iluminación volumétrica 3D real:
+        // - En modo bandada: vector desde el centro de su banda al pájaro (crestas en luz, panza/reverso en sombra)
+        const fdx = nx - bx;
+        const fdy = ny - by;
+        const fdz = nz - bz;
+        const fLen = Math.hypot(fdx, fdy, fdz) || 1;
+        const flockDiff = Math.max(0, (fdx / fLen) * nLx + (fdy / fLen) * nLy + (fdz / fLen) * nLz);
+        const flockShade = 0.1 + flockDiff * 0.82 + (1 - lagFrac) * 0.22;
+
+        // - En modo globo: sombreado esférico + relieve de continentes
+        const gLen = Math.hypot(rx, ry, rz) || 1;
+        const globeDiff = Math.max(0, (rx / gLen) * nLx + (ry / gLen) * nLy + (rz / gLen) * nLz);
+        const globeShade = 0.09 + globeDiff * 0.85 + continentVal[i] * 0.3;
+
+        // - Luz puntual cálida/lima cerca del cursor
+        const distCursor = Math.hypot(nx - pointerX, ny - pointerY);
+        const cursorSpot = isPointerInside ? Math.max(0, 1 - distCursor / 1.75) * 0.52 * (1 - morph * 0.65) : 0;
+
+        // - Profundidad (pájaros traseros más oscuros para sensación de volumen macizo)
+        const depthFade = Math.max(0.16, Math.min(1.0, (nz + 1.85) / 3.2));
+        const rawLight = flockShade * (1 - morph) + globeShade * morph + cursorSpot;
+
+        lightBuf[i] = Math.max(0.05, Math.min(1.0, rawLight * depthFade));
+      }
+    };
+
+    // =========================================================================
+    // RENDERIZADO WEBGL CON DEPTH_TEST REAL Y PARTÍCULAS ORIENTADAS AL VUELO
+    // =========================================================================
+    const gl = canvas.getContext('webgl', {
+      alpha: true,
+      antialias: false,
+      depth: true,
+      powerPreference: 'high-performance',
+    });
+
+    const resize = () => {
+      const rect = hero.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = Math.max(1, Math.floor(rect.width * dpr));
+      height = Math.max(1, Math.floor(rect.height * dpr));
+      aspect = rect.width / Math.max(1, rect.height);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      if (gl) gl.viewport(0, 0, width, height);
+    };
+
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    let renderFrame: (now: number) => void;
+
+    if (gl) {
+      const vertSrc = `
+        attribute vec3 a_pos;
+        attribute float a_light;
+        attribute float a_size;
+        attribute vec2 a_dir;
+        uniform float u_aspect;
+        uniform float u_dpr;
+        uniform float u_morph;
+        varying float v_light;
+        varying vec2 v_dir;
+        varying float v_elong;
+        void main() {
+          float camZ = 4.65;
+          float zDist = max(0.85, camZ - a_pos.z);
+          float persp = 2.05 / zDist;
+          gl_Position = vec4((a_pos.x * persp) / u_aspect, a_pos.y * persp, clamp(-a_pos.z / 3.8, -1.0, 1.0), 1.0);
+          float stretchBoost = mix(1.28, 1.0, u_morph);
+          gl_PointSize = clamp(a_size * u_dpr * stretchBoost * (2.55 / zDist), 1.5, 13.5);
+          v_light = a_light;
+          v_dir = a_dir;
+          v_elong = mix(1.85, 1.0, u_morph);
+        }
+      `;
+
+      const fragSrc = `
+        precision mediump float;
+        varying float v_light;
+        varying vec2 v_dir;
+        varying float v_elong;
+        void main() {
+          // Coordenada centrada en el sprite (Y invertida para alinear con el eje de pantalla)
+          vec2 c = (gl_PointCoord - vec2(0.5)) * vec2(1.0, -1.0);
+          // Rotar el sprite hacia la dirección de vuelo del pájaro
+          vec2 d = normalize(v_dir + vec2(0.0001, 0.0));
+          float rx = dot(c, d);
+          float ry = dot(c, vec2(-d.y, d.x));
+          // Silueta elíptica/almendrada en vuelo, redonda en reposo (Globo 3D)
+          float sx = rx * 2.0;
+          float sy = ry * 2.0 * v_elong;
+          float r2 = sx * sx + sy * sy;
+          if (r2 > 1.0) discard;
+
+          float nz = sqrt(max(0.0, 1.0 - r2));
+          float microShade = clamp(dot(normalize(vec3(c * 2.0, nz)), normalize(vec3(-0.32, 0.52, 0.79))), 0.2, 1.0);
+          float l = clamp(v_light * (0.52 + 0.58 * microShade), 0.0, 1.0);
+
+          // Rampa de volumen: bosque sombra -> esmeralda -> lima eléctrico -> destello especular
+          vec3 shadow = vec3(0.008, 0.078, 0.028);
+          vec3 mid    = vec3(0.065, 0.58, 0.20);
+          vec3 lime   = vec3(0.40, 0.99, 0.20);
+          vec3 spec   = vec3(0.89, 1.0, 0.70);
+
+          vec3 col = l < 0.44
+            ? mix(shadow, mid, l / 0.44)
+            : (l < 0.80
+              ? mix(mid, lime, (l - 0.44) / 0.36)
+              : mix(lime, spec, (l - 0.80) / 0.20));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      const compile = (type: number, src: string) => {
+        const s = gl.createShader(type)!;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+
+      const program = gl.createProgram()!;
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, vertSrc));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragSrc));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LESS);
+
+      const posBuf = gl.createBuffer()!;
+      const lBuf = gl.createBuffer()!;
+      const sBuf = gl.createBuffer()!;
+      const dBuf = gl.createBuffer()!;
+
+      const aPos = gl.getAttribLocation(program, 'a_pos');
+      const aLight = gl.getAttribLocation(program, 'a_light');
+      const aSize = gl.getAttribLocation(program, 'a_size');
+      const aDir = gl.getAttribLocation(program, 'a_dir');
+      const uAspect = gl.getUniformLocation(program, 'u_aspect');
+      const uDpr = gl.getUniformLocation(program, 'u_dpr');
+      const uMorph = gl.getUniformLocation(program, 'u_morph');
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, sBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, sizeBuf, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(aSize);
+      gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, 0, 0);
+
+      gl.enableVertexAttribArray(aPos);
+      gl.enableVertexAttribArray(aLight);
+      gl.enableVertexAttribArray(aDir);
+
+      let prevTime = performance.now();
+      renderFrame = (now: number) => {
+        const dt = Math.min(0.05, Math.max(0.004, (now - prevTime) / 1000));
+        prevTime = now;
+
+        stepSimulation(now, dt);
+
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniform1f(uAspect, aspect);
+        gl.uniform1f(uDpr, dpr);
+        gl.uniform1f(uMorph, morph);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, lBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, lightBuf, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(aLight, 1, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, dBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, dirBuf, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(aDir, 2, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.POINTS, 0, COUNT);
+      };
+    } else {
+      // Fallback ligero Canvas 2D si WebGL no está disponible
+      const ctx2d = canvas.getContext('2d');
+      const stride = Math.max(1, Math.floor(COUNT / 900));
+      let prevTime = performance.now();
+      renderFrame = (now: number) => {
+        if (!ctx2d) return;
+        const dt = Math.min(0.05, Math.max(0.004, (now - prevTime) / 1000));
+        prevTime = now;
+        stepSimulation(now, dt);
+        ctx2d.clearRect(0, 0, width, height);
+        for (let i = 0; i < COUNT; i += stride) {
+          const i3 = i * 3;
+          const zDist = Math.max(0.9, 4.65 - pos[i3 + 2]);
+          const persp = 2.05 / zDist;
+          const sx = (0.5 + (pos[i3] * persp) / (2 * aspect)) * width;
+          const sy = (0.5 - (pos[i3 + 1] * persp) / 2) * height;
+          const l = lightBuf[i];
+          const r = Math.max(1.3, sizeBuf[i] * dpr * 0.7);
+          ctx2d.fillStyle = l > 0.72 ? '#8bff56' : l > 0.4 ? '#1ca644' : '#063214';
+          ctx2d.beginPath();
+          ctx2d.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+      };
+    }
+
+    const tick = (now: number) => {
+      if (!visible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      renderFrame(now);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (reduceMotion) {
+        renderFrame(performance.now());
+        return;
+      }
+      if (!rafId && visible && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((e) => e.isIntersecting);
+        if (visible) startLoop();
+      },
+      { threshold: 0.02 },
+    );
+    observer.observe(hero);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) startLoop();
+    });
+
+    startLoop();
+  }
+</script>
+
+<style>
+  .mw-hero {
+    background: #010b05;
+    color: #f3f7f2;
+    min-height: clamp(560px, 84vh, 860px);
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+  }
+
+  .mw-atmosphere {
+    background:
+      radial-gradient(62% 58% at 52% 0%, rgba(28, 175, 72, 0.56) 0%, rgba(7, 56, 22, 0.58) 42%, rgba(1, 11, 5, 0) 78%),
+      radial-gradient(48% 52% at 88% 58%, rgba(20, 130, 48, 0.34) 0%, rgba(1, 11, 5, 0) 75%),
+      radial-gradient(50% 48% at 14% 72%, rgba(12, 92, 34, 0.28) 0%, rgba(1, 11, 5, 0) 75%),
+      linear-gradient(180deg, #02160a 0%, #010b05 100%);
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 0;
+  }
+
+  .mw-vignette {
+    background: radial-gradient(circle at 50% 48%, transparent 45%, rgba(0, 0, 0, 0.62) 100%);
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+  }
+
+  .mw-canvas {
+    display: block;
+    height: 100%;
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+    z-index: 2;
+  }
+
+  .mw-overlay {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0 auto;
+    max-width: 1360px;
+    min-height: inherit;
+    padding: clamp(1.75rem, 3vw, 2.5rem) clamp(1.25rem, 3vw, 2.5rem) clamp(1.4rem, 2.4vw, 2rem);
+    position: relative;
+    z-index: 3;
+  }
+
+  .mw-center-stage {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    margin: auto;
+    max-width: 960px;
+    padding: 2rem 0;
+    text-align: center;
+  }
+
+  .mw-glass-badge {
+    align-items: center;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(6, 28, 12, 0.62);
+    border: 1px solid rgba(163, 230, 53, 0.38);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px -10px rgba(132, 204, 22, 0.35);
+    display: inline-flex;
+    flex-wrap: wrap;
+    font: 700 0.7rem/1 var(--mono);
+    gap: 0.5rem;
+    justify-content: center;
+    letter-spacing: 0.1em;
+    padding: 0.55rem 1.05rem;
+    text-transform: uppercase;
+  }
+
+  .mw-badge-dot {
+    background: #a3e635;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #a3e635;
+    height: 7px;
+    width: 7px;
+  }
+
+  .mw-badge-num,
+  .mw-badge-title {
+    color: #bef264;
+  }
+
+  .mw-badge-sep {
+    color: rgba(190, 242, 100, 0.45);
+  }
+
+  .mw-badge-tag {
+    border-left: 1px solid rgba(163, 230, 53, 0.32);
+    color: rgba(232, 250, 228, 0.86);
+    padding-left: 0.55rem;
+  }
+
+  .mw-main-title {
+    color: #f8fcf7;
+    font-family: var(--display);
+    font-size: clamp(2.45rem, 5.4vw, 4.75rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.04;
+    margin: 0;
+    text-shadow: 0 8px 32px rgba(0, 0, 0, 0.58);
+  }
+
+  .mw-accent-text {
+    background: linear-gradient(
+      180deg,
+      rgba(240, 255, 224, 0.96) 0%,
+      rgba(163, 230, 53, 0.78) 46%,
+      rgba(52, 211, 153, 0.56) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(217, 249, 157, 0.52);
+    filter:
+      drop-shadow(0 0 24px rgba(132, 204, 22, 0.42))
+      drop-shadow(0 8px 24px rgba(0, 0, 0, 0.5));
+  }
+
+  .mw-lead-text {
+    color: rgba(226, 244, 222, 0.86);
+    font-size: clamp(0.98rem, 1.35vw, 1.15rem);
+    line-height: 1.58;
+    margin: 0;
+    max-width: 60ch;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+  }
+
+  .mw-lead-text strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .mw-pill-cta {
+    align-items: center;
+    background: #f5fbf3;
+    border-radius: 999px;
+    box-shadow: 0 12px 30px -10px rgba(101, 255, 59, 0.45);
+    color: #06210c;
+    display: inline-flex;
+    font: 700 0.84rem/1 var(--sans);
+    gap: 0.9rem;
+    margin-top: 0.35rem;
+    padding: 0.42rem 0.44rem 0.42rem 1.3rem;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .mw-pill-cta:hover {
+    box-shadow: 0 16px 38px -10px rgba(101, 255, 59, 0.7);
+    transform: translateY(-2px);
+  }
+
+  .mw-pill-cta-orb {
+    align-items: center;
+    background: #6ee72b;
+    border-radius: 50%;
+    box-shadow: 0 0 14px rgba(110, 231, 43, 0.65);
+    color: #06210c;
+    display: inline-flex;
+    font-size: 1rem;
+    font-weight: 800;
+    height: 2.3rem;
+    justify-content: center;
+    width: 2.3rem;
+  }
+
+  .mw-bottom-bar {
+    align-items: center;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  @media (max-width: 920px) {
+    .mw-bottom-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  .mw-scroll-cue {
+    align-items: center;
+    color: rgba(226, 248, 220, 0.78);
+    display: inline-flex;
+    font: 600 0.72rem/1 var(--mono);
+    gap: 0.45rem;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    transition: color 0.16s ease;
+  }
+
+  .mw-scroll-cue:hover {
+    color: #9eff70;
+  }
+
+  .mw-floating-dock {
+    align-items: center;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(8, 32, 14, 0.56);
+    border: 1px solid rgba(132, 245, 96, 0.22);
+    border-radius: 999px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    justify-self: center;
+    padding: 0.32rem;
+  }
+
+  .mw-dock-item {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: rgba(226, 248, 220, 0.8);
+    cursor: pointer;
+    display: inline-flex;
+    font: 600 0.72rem/1 var(--mono);
+    gap: 0.38rem;
+    padding: 0.5rem 0.82rem;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .mw-dock-item:hover {
+    color: #ffffff;
+  }
+
+  .mw-dock-item.is-active {
+    background: rgba(125, 255, 77, 0.2);
+    color: #efffd8;
+  }
+
+  .mw-dock-dot {
+    background: #7dff4d;
+    border-radius: 50%;
+    height: 6px;
+    width: 6px;
+  }
+
+  .mw-bottom-hint {
+    color: rgba(214, 255, 206, 0.5);
+    font: 500 0.66rem/1 var(--mono);
+    justify-self: end;
+    letter-spacing: 0.04em;
+    text-align: right;
+  }
+
+  @media (max-width: 920px) {
+    .mw-bottom-hint {
+      display: none;
+    }
+  }
+</style>
