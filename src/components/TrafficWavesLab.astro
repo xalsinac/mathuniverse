@@ -1,0 +1,1855 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+// Laboratorio interactivo paso a paso (5 pestañas): Atascos fantasma y ondas de tráfico
+// Paso 01: El circuito fantasma (Sugiyama 2008 — velocidad media + mínima)
+// Paso 02: La onda hacia atrás (diagrama x–t continuo con Coche #1 protagonista)
+// Paso 03: Cómo romper el atasco (selector 0 / 1 / 2 coches pacificadores)
+// Paso 04: El truco del hueco (comparativa 2 autopistas: aunque se te cuelen, llegas ANTES)
+// Paso 05: El Diagrama Fundamental Q = ρ · v
+
+const formulaFlowHtml = katex.renderToString(
+  'Q(\\rho) = \\rho \\cdot v(\\rho) \\quad \\left[\\text{coches/hora}\\right]',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaWaveHtml = katex.renderToString(
+  'c_{\\text{onda}} = \\frac{\\Delta Q}{\\Delta \\rho} < 0 \\;\\;\\text{(la cola retrocede)}',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="traflab" data-traf-lab>
+  <!-- Navegación en 1 sola fila (5 pestañas) -->
+  <nav class="traflab-tabs" role="tablist" aria-label="Pasos del laboratorio de atascos fantasma">
+    <button type="button" role="tab" aria-selected="true" class="traflab-tab is-active" data-traf-tab="ring">
+      <span class="tab-num">01</span>
+      <span class="tab-label">El circuito</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="traflab-tab" data-traf-tab="spacetime">
+      <span class="tab-num">02</span>
+      <span class="tab-label">La onda atrás</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="traflab-tab" data-traf-tab="pacifier">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Romper el atasco</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="traflab-tab" data-traf-tab="gap">
+      <span class="tab-num">04</span>
+      <span class="tab-label">El truco del hueco</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="traflab-tab" data-traf-tab="diagram">
+      <span class="tab-num">05</span>
+      <span class="tab-label">Diagrama Q(ρ)</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: EL CIRCUITO ==================== -->
+  <div class="traflab-panel is-active" data-traf-panel="ring" role="tabpanel">
+    <div class="traflab-card">
+      <div class="traflab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 5 · El famoso experimento circular de Sugiyama (2008)</span>
+          <h2>Un solo frenazo de medio segundo crea un <span class="hl-rose">atasco eterno</span></h2>
+          <p class="subdesc">
+            Todos los coches empiezan a la misma velocidad perfecta, sin semáforos ni accidentes. Pulsa <strong>Frenar un coche</strong> (o haz <strong>clic directamente sobre cualquiera en la pista</strong>) y observa cómo se propaga la reacción en cadena y cómo cae la velocidad del coche más lento.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del circuito circular">
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-rose" data-rg-brake>🛑 Frenar un coche (0,8 s)</button>
+            <button type="button" class="sb-action-btn" data-rg-reset>🔄 Reiniciar tráfico fluido</button>
+            <small class="sb-hint">También puedes clicar cualquier coche en el circuito para hacerlo frenar.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Coches en la pista</span>
+              <strong class="slider-pill is-lime" data-rg-count-lbl>22 coches</strong>
+            </div>
+            <input type="range" min="8" max="28" step="1" value="22" class="lab-slider is-lime" data-rg-count aria-label="Número de coches en la pista" />
+            <div class="slider-ends">
+              <small>8 (despejado)</small>
+              <small>28 (saturado)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Tiempo de reacción</span>
+              <strong class="slider-pill is-amber" data-rg-react-lbl>0,70 s</strong>
+            </div>
+            <input type="range" min="0.25" max="1.1" step="0.05" value="0.7" class="lab-slider is-amber" data-rg-react aria-label="Tiempo de reacción humano en segundos" />
+            <div class="slider-ends">
+              <small>0,25 s (robot)</small>
+              <small>1,10 s (distraído)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Velocidad media</span>
+                <strong class="hl-cyan" data-rg-avg>35 km/h</strong>
+              </div>
+              <div class="m-card">
+                <span>Coche más lento ahora</span>
+                <strong class="hl-rose" data-rg-min>35 km/h</strong>
+              </div>
+              <div class="m-card">
+                <span>Coches frenando ahora</span>
+                <strong class="hl-amber" data-rg-braking>0</strong>
+              </div>
+              <div class="m-card">
+                <span>Estado de la autopista</span>
+                <strong class="hl-lime" data-rg-state>🟢 Flujo fluido</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-clickable"
+            data-canvas-ring
+            aria-label="Simulación interactiva de coches circulando en una autopista circular donde un pequeño frenazo genera un atasco fantasma"
+          ></canvas>
+          <div class="canvas-badge-tl" data-rg-badge>➡️ Coches avanzan en sentido horario · Clica cualquier coche</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué baja tanto el «coche más lento» aunque la media parezca estable al principio?</strong>
+        <p>
+          Por el <strong>tiempo de reacción humano</strong>: los coches que acaban de salir del atasco aceleran fuerte mientras los de atrás frenan cada vez más duro. Por eso en la gráfica inferior ves dos líneas: la <strong>cian (media)</strong> baja poco a poco, pero la <strong>roja (mínima)</strong> se desploma cada vez que una nueva ola golpea.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-traf-goto="spacetime">
+          Siguiente: La onda hacia atrás →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: LA ONDA HACIA ATRÁS ==================== -->
+  <div class="traflab-panel" data-traf-panel="spacetime" role="tabpanel">
+    <div class="traflab-card">
+      <div class="traflab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 5 · Diagrama espacio-tiempo (x – t)</span>
+          <h2>Sigue al <span class="hl-cyan">Coche #1</span> y verás cómo <span class="hl-rose">el atasco camina hacia atrás</span></h2>
+          <p class="subdesc">
+            Imagina que hacemos una foto a la carretera cada décima de segundo y las apilamos de arriba abajo. La línea gruesa blanca es el <strong>Coche #1</strong>: cuando va rápido avanza hacia la derecha (<code>↘</code>), cuando cae en la banda roja casi se para (<code>↓</code>), y la banda roja entera baja inclinada hacia la <strong>izquierda</strong> (<code>↙</code>).
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del diagrama espacio-tiempo">
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-rose" data-st-brake>🛑 Provocar otro frenazo</button>
+            <button type="button" class="sb-action-btn" data-st-pause>⏸️ Pausar / Seguir</button>
+            <button type="button" class="sb-action-btn" data-st-reset>🔄 Reiniciar gráfica</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Densidad de coches</span>
+              <strong class="slider-pill is-lime" data-st-count-lbl>22 coches</strong>
+            </div>
+            <input type="range" min="12" max="26" step="1" value="22" class="lab-slider is-lime" data-st-count aria-label="Densidad de coches en el diagrama espacio-tiempo" />
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Dirección de los coches</span>
+                <strong class="hl-lime" data-st-car-v>↘ Avanzan (+34 km/h)</strong>
+              </div>
+              <div class="m-card">
+                <span>Dirección de la ola roja</span>
+                <strong class="hl-rose">↙ Retrocede (−15 a −22 km/h)</strong>
+              </div>
+            </div>
+            <small class="sb-hint">Es igual que una ola en un estadio: la ola viaja alrededor de la grada aunque nadie cambie de sitio.</small>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-spacetime
+            aria-label="Autopista desenrollada y diagrama espacio-tiempo continuo destacando al Coche #1 y la banda roja que retrocede"
+          ></canvas>
+          <div class="canvas-badge-tl">Sigue la línea blanca (Coche #1): rápido ↘ · frenazo ↓</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>Cómo leer este dibujo en 3 segundos</strong>
+        <p>
+          <strong>1.</strong> Cada raya continua es el viaje de un coche de izquierda a derecha (cuando sale por <code>260 m</code> reentra por <code>0 m</code>). <strong>2.</strong> La línea gruesa blanca es siempre el mismo coche (<strong>#1</strong>). <strong>3.</strong> Aunque los coches van hacia la derecha, las cicatrices <strong>rojas</strong> se inclinan hacia la izquierda porque cada vez frenan coches situados más atrás.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-traf-goto="ring">← El circuito</button>
+        <button type="button" class="step-nav-btn is-next" data-traf-goto="pacifier">
+          Siguiente: Romper el atasco →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: ROMPER EL ATASCO ==================== -->
+  <div class="traflab-panel" data-traf-panel="pacifier" role="tabpanel">
+    <div class="traflab-card">
+      <div class="traflab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 5 · El experimento de Arizona (Stern et al., 2018)</span>
+          <h2>Solo <span class="hl-cyan">1 o 2 coches tranquilos</span> disuelven todo el atasco</h2>
+          <p class="subdesc">
+            La pista arranca <strong>ya atrapada en un atasco fantasma</strong> (simulación a <code>1,5×</code> para que veas el cambio en directo). Activa <strong>1 coche pacificador (azul)</strong> o <strong>2 coches</strong> y observa cómo absorben los frenazos sin acelerar más que nadie.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del coche pacificador">
+          <div class="sb-group">
+            <span class="sb-label">Coches pacificadores</span>
+            <div class="pac-grid">
+              <button type="button" class="pac-btn is-active" data-pc-count="0" aria-pressed="true">0 · Todos</button>
+              <button type="button" class="pac-btn" data-pc-count="1" aria-pressed="false">1 · (5 %)</button>
+              <button type="button" class="pac-btn" data-pc-count="2" aria-pressed="false">2 · (9 %)</button>
+            </div>
+            <button type="button" class="sb-action-btn is-cyan" data-pc-toggle aria-pressed="false">🤖 Activar 1 coche pacificador</button>
+            <button type="button" class="sb-action-btn is-rose" data-pc-brake>🛑 Frenar otro coche</button>
+            <button type="button" class="sb-action-btn" data-pc-reset>🔄 Restaurar atasco inicial</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Velocidad media</span>
+                <strong class="hl-lime" data-pc-avg>33 km/h</strong>
+              </div>
+              <div class="m-card">
+                <span>Coche más lento ahora</span>
+                <strong class="hl-cyan" data-pc-min>14 km/h</strong>
+              </div>
+              <div class="m-card">
+                <span>Coches frenando</span>
+                <strong class="hl-rose" data-pc-braking>5</strong>
+              </div>
+              <div class="m-card">
+                <span>Oscilación (desv. típica)</span>
+                <strong class="hl-amber" data-pc-std>13 km/h</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-pacifier
+            aria-label="Circuito circular con atasco activo que se disuelve al activar 1 o 2 coches pacificadores azules"
+          ></canvas>
+          <div class="canvas-badge-tl" data-pc-badge>Atasco activo · Pulsa «Activar 1 coche pacificador»</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Cómo funciona la magia?</strong>
+        <p>
+          Con <strong>1 pacificador (5 % de los coches)</strong> la onda roja desaparece en unos <code>20–25 s</code> de pantalla (a <code>1,5×</code>). Con <strong>2 pacificadores (9 %)</strong> el atasco se evapora en menos de <code>10 s</code>. El secreto es mantener una velocidad suave y dejar un pequeño colchón delante para no tener que pisar el freno a fondo.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-traf-goto="spacetime">← La onda atrás</button>
+        <button type="button" class="step-nav-btn is-next" data-traf-goto="gap">
+          Siguiente: El truco del hueco →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: EL TRUCO DEL HUECO (NUEVA) ==================== -->
+  <div class="traflab-panel" data-traf-panel="gap" role="tabpanel">
+    <div class="traflab-card">
+      <div class="traflab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 5 · La paradoja que cambia cómo conduces</span>
+          <h2>Dejar espacio (aunque se te cuelen) te hace llegar <span class="hl-lime">ANTES a casa</span></h2>
+          <p class="subdesc">
+            A casi todo el mundo le molesta que un coche se cuele delante en hora punta. Pero mira las dos autopistas a la vez: arriba nadie deja hueco y cada incorporación desata frenazos en cadena; abajo el <strong>coche azul deja margen</strong> y absorbe cada cambio de carril sin frenar.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del truco del hueco">
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-cyan" data-gp-merge>🚗 Colar un coche ahora</button>
+            <button type="button" class="sb-action-btn" data-gp-reset>🔄 Reiniciar comparativa</button>
+            <small class="sb-hint">Pulsa el botón para obligar a un coche vecino a incorporarse en las dos autopistas a la vez.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Frecuencia de colados</span>
+              <strong class="slider-pill is-amber" data-gp-freq-lbl>Normal</strong>
+            </div>
+            <input type="range" min="1" max="5" step="1" value="3" class="lab-slider is-amber" data-gp-freq aria-label="Frecuencia de incorporaciones de coches" />
+            <div class="slider-ends">
+              <small>Pocas</small>
+              <small>Muchas</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Coches colados delante (azul)</span>
+                <strong class="hl-amber" data-gp-cutins>0 coches</strong>
+              </div>
+              <div class="m-card">
+                <span>Frenazos bruscos</span>
+                <strong class="hl-rose" data-gp-brakes>Pegado: 0 · Hueco: 0</strong>
+              </div>
+              <div class="m-card">
+                <span>Ventaja en viaje de 15 km</span>
+                <strong class="hl-lime" data-gp-save>Calculando…</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-gap
+            aria-label="Comparativa de dos autopistas: conducir pegado sin hueco provoca frenazos y retraso; dejar hueco absorbe coches que se cuelan y llega antes a casa"
+          ></canvas>
+          <div class="canvas-badge-tl">Arriba: 0 hueco (frenazos) · Abajo: con hueco (absorbe colados)</div>
+        </div>
+      </div>
+
+      <!-- Explicación espaciada en 3 tarjetas claras -->
+      <div class="gap-cards">
+        <article class="gap-card">
+          <span class="gap-num">01 · La cuenta real</span>
+          <h3>«Se me han colado 3 coches… ¿cuánto pierdo?»</h3>
+          <p>
+            A <code>50 km/h</code>, 3 coches con su separación suman unos <strong>45 metros</strong>. ¿Cuánto tarda tu coche en recorrer esos 45 metros?
+          </p>
+          <strong class="gap-stat hl-amber">¡Apenas 3 segundos!</strong>
+          <p class="gap-foot">Es menos tiempo del que dura un semáforo en ámbar.</p>
+        </article>
+
+        <article class="gap-card is-danger">
+          <span class="gap-num">02 · El error caro</span>
+          <h3>«¿Y si me pego y freno fuerte para no dejar pasar?»</h3>
+          <p>
+            Al impedir el paso y clavar frenos, disparas una <strong>ola fantasma</strong> hacia atrás. Toda la autopista cae de <code>80</code> a <code>25 km/h</code> durante kilómetros.
+          </p>
+          <strong class="gap-stat hl-rose">Pierdes 10 a 15 minutos</strong>
+          <p class="gap-foot">¡Es más de 200 veces más tiempo del que querías «defender»!</p>
+        </article>
+
+        <article class="gap-card is-good">
+          <span class="gap-num">03 · Egoísmo inteligente</span>
+          <h3>El efecto cremallera (Zipper Merge)</h3>
+          <p>
+            Dejar un hueco de <strong>2–3 segundos</strong> no es ser blando: es regalar a la carretera un amortiguador. Aunque se te cuelen coches delante, nadie pisa el freno rojo y <strong>toda la fila avanza más rápido</strong>.
+          </p>
+          <strong class="gap-stat hl-lime">Llegas antes y gastas menos</strong>
+          <p class="gap-foot">Menos estrés, menos gasolina y cero frenazos sorpresa.</p>
+        </article>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-traf-goto="pacifier">← Romper el atasco</button>
+        <button type="button" class="step-nav-btn is-next" data-traf-goto="diagram">
+          Siguiente: Diagrama Q(ρ) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 05: EL DIAGRAMA FUNDAMENTAL ==================== -->
+  <div class="traflab-panel" data-traf-panel="diagram" role="tabpanel">
+    <div class="traflab-card">
+      <div class="traflab-head">
+        <div>
+          <span class="step-kicker">Paso 5 de 5 · Capacidad máxima y paradoja de la hora punta</span>
+          <h2>¿Por qué añadir más coches a una autopista hace que <span class="hl-amber">pasen MENOS</span>?</h2>
+          <p class="subdesc">
+            Arrastra sobre la gráfica para cambiar la densidad de tráfico (<code>ρ</code>, coches por kilómetro). Hasta cierto límite el flujo sube, pero al cruzar la cima entras en la <strong>zona roja</strong>: cada coche extra frena a todos y reduce cuántos llegan por hora.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del diagrama fundamental">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Densidad (ρ)</span>
+              <strong class="slider-pill is-lime" data-dg-rho-lbl>65 coches/km</strong>
+            </div>
+            <input type="range" min="10" max="140" step="1" value="65" class="lab-slider is-lime" data-dg-rho aria-label="Densidad de tráfico en coches por kilómetro" />
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Escenarios rápidos</span>
+            <button type="button" class="sb-btn" data-dg-preset="28">🟢 Autopista despejada (28)</button>
+            <button type="button" class="sb-btn is-active" data-dg-preset="68">⚡ Capacidad máxima (68)</button>
+            <button type="button" class="sb-btn" data-dg-preset="125">🔴 Hora punta colapsada (125)</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Flujo total (Q)</span>
+                <strong class="hl-lime" data-dg-q>3.320 coches/h</strong>
+              </div>
+              <div class="m-card">
+                <span>Velocidad de equilibrio</span>
+                <strong class="hl-cyan" data-dg-v>49 km/h</strong>
+              </div>
+              <div class="m-card">
+                <span>Distancia libre media</span>
+                <strong class="hl-amber" data-dg-gap>10,2 m</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-clickable"
+            data-canvas-diagram
+            aria-label="Diagrama Fundamental interactivo del flujo de tráfico en función de la densidad con carretera animada"
+          ></canvas>
+          <div class="canvas-badge-tl" data-dg-badge>Arrastra sobre la curva Q(ρ) · Zona crítica</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">Ecuación del flujo de tráfico</span>
+          <div class="df-math" set:html={formulaFlowHtml} />
+          <small>Cuántos coches cruzan un punto por hora depende del producto entre lo llena que está la vía (<code>ρ</code>) y lo rápido que avanza (<code>v</code>).</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Velocidad de la onda de choque</span>
+          <div class="df-math" set:html={formulaWaveHtml} />
+          <small>En la bajada derecha de la curva, la pendiente es <strong>negativa</strong>: eso demuestra matemáticamente que el atasco viaja en sentido contrario al tráfico.</small>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué bajan el límite de velocidad en los paneles antes de la hora punta?</strong>
+        <p>
+          Aunque parezca contradictorio bajar de <code>120</code> a <code>80 km/h</code> cuando aún no hay atasco, esa medida mantiene los coches más ordenados y evita superar la <strong>densidad crítica</strong>. Así la autopista no cae en la zona roja y al final <strong>todos llegan antes a casa</strong>.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-traf-goto="gap">← El truco del hueco</button>
+        <a href="/world" class="step-nav-btn is-next" style="text-decoration:none;">Explorar más en Math World →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    RING_LENGTH_M,
+    V_MAX_MS,
+    createRingCars,
+    triggerBrakePerturbation,
+    stepRingSimulation,
+    computeRingMetrics,
+    fundamentalFlow,
+  } from '../lib/trafficWavesMath';
+  import type { TrafficCar } from '../lib/trafficWavesMath';
+
+  const root = document.querySelector<HTMLElement>('[data-traf-lab]');
+  if (root) {
+    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+    const fmtInt = (n: number) => Math.round(n).toLocaleString('es-ES');
+    const fmt = (n: number, d = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    const speedColor = (vMs: number) => {
+      const t = clamp(vMs / (V_MAX_MS * 0.72), 0, 1);
+      if (t < 0.48) {
+        const u = t / 0.48;
+        const r = Math.round(244 + (251 - 244) * u);
+        const g = Math.round(63 + (191 - 63) * u);
+        const b = Math.round(94 + (36 - 94) * u);
+        return `rgb(${r},${g},${b})`;
+      }
+      const u = (t - 0.48) / 0.52;
+      const r = Math.round(251 + (132 - 251) * u);
+      const g = Math.round(191 + (204 - 191) * u);
+      const b = Math.round(36 + (22 - 36) * u);
+      return `rgb(${r},${g},${b})`;
+    };
+
+    const setupHiDpi = (canvas: HTMLCanvasElement, w: number, h: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.aspectRatio = `${w} / ${h}`;
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w, h };
+    };
+
+    const getCanvasPos = (ev: PointerEvent, canvas: HTMLCanvasElement, w: number, h: number) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((ev.clientX - r.left) / r.width) * w,
+        y: ((ev.clientY - r.top) / r.height) * h,
+      };
+    };
+
+    const roundRectPath = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+    ) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    const drawCanvasPill = (
+      ctx: CanvasRenderingContext2D,
+      W: number,
+      H: number,
+      cx: number,
+      cy: number,
+      text: string,
+      borderColor: string,
+      textColor: string,
+    ) => {
+      ctx.save();
+      ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      const padX = 11;
+      const pillH = 24;
+      const maxW = W - 28;
+      const textW = Math.min(maxW - padX * 2, ctx.measureText(text).width);
+      const pillW = Math.min(maxW, textW + padX * 2);
+      const ccx = clamp(cx, 14 + pillW / 2, W - 14 - pillW / 2);
+      const ccy = clamp(cy, 44, H - 16);
+      ctx.fillStyle = 'rgba(4, 15, 18, 0.92)';
+      roundRectPath(ctx, ccx - pillW / 2, ccy - pillH / 2, pillW, pillH, pillH / 2);
+      ctx.fill();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.4;
+      roundRectPath(ctx, ccx - pillW / 2, ccy - pillH / 2, pillW, pillH, pillH / 2);
+      ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, ccx, ccy + 0.5, maxW - padX * 2);
+      ctx.restore();
+    };
+
+    const drawCarOnRing = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      R: number,
+      car: TrafficCar,
+      isPac: boolean,
+      nowMs = 0,
+    ) => {
+      const ang = (car.x / RING_LENGTH_M) * Math.PI * 2 - Math.PI / 2;
+      const px = cx + Math.cos(ang) * R;
+      const py = cy + Math.sin(ang) * R;
+      const tangent = ang + Math.PI / 2;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(tangent);
+
+      if (isPac) {
+        const pulse = 18 + Math.sin(nowMs * 0.008) * 3.5;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.beginPath(); ctx.arc(0, 0, pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, pulse, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (car.braking) {
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.beginPath();
+        ctx.arc(-11, -3.5, 5.5, 0, Math.PI * 2);
+        ctx.arc(-11, 3.5, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = isPac ? '#38bdf8' : speedColor(car.v);
+      roundRectPath(ctx, -10.5, -5.8, 21, 11.6, 4);
+      ctx.fill();
+      ctx.strokeStyle = isPac ? '#e0f2fe' : '#091114';
+      ctx.lineWidth = isPac ? 1.8 : 1.1;
+      roundRectPath(ctx, -10.5, -5.8, 21, 11.6, 4);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(10, 22, 28, 0.72)';
+      roundRectPath(ctx, 1, -4.1, 5.2, 8.2, 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.9)';
+      ctx.fillRect(9.2, -4.4, 1.8, 2.2);
+      ctx.fillRect(9.2, 2.2, 1.8, 2.2);
+
+      ctx.fillStyle = car.braking ? '#ff2a55' : 'rgba(127, 29, 29, 0.7)';
+      ctx.fillRect(-11.1, -4.4, 2, 2.4);
+      ctx.fillRect(-11.1, 2, 2, 2.4);
+
+      if (isPac) {
+        ctx.rotate(-tangent);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '800 8.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('PAC', 0, -19);
+      }
+
+      ctx.restore();
+      return { px, py };
+    };
+
+    const drawRingRoadBase = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      R: number,
+      jamCenterX: number | null,
+    ) => {
+      const innerBg = ctx.createRadialGradient(cx, cy, 12, cx, cy, R + 36);
+      innerBg.addColorStop(0, '#0a2520');
+      innerBg.addColorStop(0.75, '#071b18');
+      innerBg.addColorStop(1, '#041215');
+      ctx.fillStyle = innerBg;
+      ctx.beginPath(); ctx.arc(cx, cy, R - 18, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 38;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(cx, cy, R - 19, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, R + 19, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([10, 10]);
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2 + Math.PI / 4;
+        const ax = cx + Math.cos(a) * (R - 32);
+        const ay = cy + Math.sin(a) * (R - 32);
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.48)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6, -3); ctx.lineTo(0, 0); ctx.lineTo(-6, 3);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (jamCenterX !== null) {
+        const jamAng = (jamCenterX / RING_LENGTH_M) * Math.PI * 2 - Math.PI / 2;
+        const span = 0.55;
+        ctx.save();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = '#f43f5e';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R + 29, jamAng - span, jamAng + span);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        const tipA = jamAng - span;
+        ctx.translate(cx + Math.cos(tipA) * (R + 29), cy + Math.sin(tipA) * (R + 29));
+        ctx.rotate(tipA - Math.PI / 2);
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.moveTo(8, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    };
+
+    // =========================================================================
+    // PESTAÑAS
+    // =========================================================================
+    let activeTab = 'ring';
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-traf-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-traf-panel]'));
+    const showTab = (id: string) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.trafTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.trafPanel === id));
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.trafTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-traf-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        showTab(b.dataset.trafGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // =========================================================================
+    // PASO 01: EL CIRCUITO (velocidad media + mínima)
+    // =========================================================================
+    const rgSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-ring]')!, 760, 470);
+    const rgCountIn = root.querySelector<HTMLInputElement>('[data-rg-count]')!;
+    const rgCountLbl = root.querySelector<HTMLElement>('[data-rg-count-lbl]')!;
+    const rgReactIn = root.querySelector<HTMLInputElement>('[data-rg-react]')!;
+    const rgReactLbl = root.querySelector<HTMLElement>('[data-rg-react-lbl]')!;
+    const rgAvgEl = root.querySelector<HTMLElement>('[data-rg-avg]')!;
+    const rgMinEl = root.querySelector<HTMLElement>('[data-rg-min]')!;
+    const rgBrakingEl = root.querySelector<HTMLElement>('[data-rg-braking]')!;
+    const rgStateEl = root.querySelector<HTMLElement>('[data-rg-state]')!;
+    const rgBadge = root.querySelector<HTMLElement>('[data-rg-badge]')!;
+
+    const rgState = {
+      count: 22,
+      reactionSec: 0.7,
+      cars: createRingCars(22),
+      histAvg: [] as number[],
+      histMin: [] as number[],
+      histTimer: 0,
+      lastPositions: [] as { x: number; y: number }[],
+    };
+
+    const resetRing = () => {
+      rgState.cars = createRingCars(rgState.count);
+      rgState.histAvg = [];
+      rgState.histMin = [];
+      rgState.histTimer = 0;
+    };
+
+    const rgCx = 380;
+    const rgCy = 196;
+    const rgR = 135;
+
+    const renderRing = (dt: number) => {
+      stepRingSimulation(rgState.cars, dt, { reactionSec: rgState.reactionSec });
+      const m = computeRingMetrics(rgState.cars);
+
+      rgState.histTimer += dt;
+      if (rgState.histTimer >= 0.14) {
+        rgState.histTimer = 0;
+        rgState.histAvg.push(m.avgSpeedKmh);
+        rgState.histMin.push(m.minSpeedKmh);
+        if (rgState.histAvg.length > 150) {
+          rgState.histAvg.shift();
+          rgState.histMin.shift();
+        }
+      }
+
+      const { ctx, w: W, h: H } = rgSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      drawRingRoadBase(ctx, rgCx, rgCy, rgR, m.jamCenterX);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = m.state === 'jam' ? '#fb7185' : m.state === 'unstable' ? '#fbbf24' : '#a3e635';
+      ctx.font = '800 32px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`${Math.round(m.avgSpeedKmh)}`, rgCx, rgCy - 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('km/h media', rgCx, rgCy + 16);
+
+      rgState.lastPositions = rgState.cars.map((car) => {
+        const { px, py } = drawCarOnRing(ctx, rgCx, rgCy, rgR, car, false);
+        return { x: px, y: py };
+      });
+
+      if (m.jamCenterX !== null) {
+        drawCanvasPill(
+          ctx, W, H, rgCx, 52,
+          '⬅️ La ola roja de frenazos retrocede en sentido contrario',
+          '#fb7185', '#ffe4e6',
+        );
+      }
+
+      // Mini gráfica inferior de 2 líneas: media (cian) + mínima (roja/verde)
+      const gx = 32;
+      const gy = 376;
+      const gw = W - 64;
+      const gh = 78;
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      roundRectPath(ctx, gx, gy, gw, gh, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 1;
+      roundRectPath(ctx, gx, gy, gw, gh, 10);
+      ctx.stroke();
+
+      ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('● Velocidad media', gx + 12, gy + 13);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('● Coche más lento', gx + 124, gy + 13);
+
+      const drawSeries = (arr: number[], color: string, lw: number) => {
+        if (arr.length < 2) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        arr.forEach((v, idx) => {
+          const x = gx + 10 + (idx / 149) * (gw - 20);
+          const y = gy + gh - 8 - clamp(v / 62, 0, 1) * (gh - 30);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      drawSeries(rgState.histAvg, '#38bdf8', 2.2);
+      drawSeries(rgState.histMin, '#fb7185', 2.2);
+
+      rgAvgEl.textContent = `${fmt(m.avgSpeedKmh, 1)} km/h`;
+      rgMinEl.textContent = `${Math.round(m.minSpeedKmh)} km/h`;
+      rgBrakingEl.textContent = String(m.brakingCount);
+      if (m.state === 'jam') {
+        rgStateEl.textContent = '🔴 Atasco fantasma';
+        rgStateEl.className = 'hl-rose';
+        rgBadge.textContent = `Atasco activo · ${m.brakingCount} coches frenando`;
+      } else if (m.state === 'unstable') {
+        rgStateEl.textContent = '🟡 Onda formándose';
+        rgStateEl.className = 'hl-amber';
+        rgBadge.textContent = 'Perturbación viajando por la pista…';
+      } else {
+        rgStateEl.textContent = '🟢 Flujo fluido';
+        rgStateEl.className = 'hl-lime';
+        rgBadge.textContent = '➡️ Coches avanzan en sentido horario · Clica cualquier coche';
+      }
+    };
+
+    rgSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, rgSetup.canvas, rgSetup.w, rgSetup.h);
+      let best = -1;
+      let bestD = 24;
+      rgState.lastPositions.forEach((pos, idx) => {
+        const d = Math.hypot(x - pos.x, y - pos.y);
+        if (d < bestD) { bestD = d; best = idx; }
+      });
+      if (best >= 0) triggerBrakePerturbation(rgState.cars, best, 0.85);
+    });
+    root.querySelector<HTMLButtonElement>('[data-rg-brake]')!.addEventListener('click', () => {
+      triggerBrakePerturbation(rgState.cars, Math.floor(Math.random() * rgState.cars.length), 0.85);
+    });
+    root.querySelector<HTMLButtonElement>('[data-rg-reset]')!.addEventListener('click', resetRing);
+    rgCountIn.addEventListener('input', () => {
+      rgState.count = Number(rgCountIn.value);
+      rgCountLbl.textContent = `${rgState.count} coches`;
+      resetRing();
+    });
+    rgReactIn.addEventListener('input', () => {
+      rgState.reactionSec = Number(rgReactIn.value);
+      rgReactLbl.textContent = `${fmt(rgState.reactionSec, 2)} s`;
+    });
+
+    // =========================================================================
+    // PASO 02: LA ONDA HACIA ATRÁS (diagrama x–t continuo y pre-llenado)
+    // =========================================================================
+    const stSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-spacetime]')!, 760, 450);
+    const stCountIn = root.querySelector<HTMLInputElement>('[data-st-count]')!;
+    const stCountLbl = root.querySelector<HTMLElement>('[data-st-count-lbl]')!;
+    const stCarVEl = root.querySelector<HTMLElement>('[data-st-car-v]')!;
+
+    const MAX_ST_ROWS = 190;
+    const stState = {
+      count: 22,
+      paused: false,
+      cars: createRingCars(22),
+      rows: [] as { x: number; v: number }[][],
+      sampleAcc: 0,
+    };
+
+    const seedSpaceTime = () => {
+      stState.cars = createRingCars(stState.count);
+      stState.rows = [];
+      stState.sampleAcc = 0;
+      // Pre-simular 19 segundos con un frenazo en t = 2 s para que la onda roja sea visible desde el inicio
+      for (let i = 0; i < 570; i++) {
+        if (i === 60) triggerBrakePerturbation(stState.cars, 0, 1.0);
+        stepRingSimulation(stState.cars, 1 / 30, { reactionSec: 0.7 });
+        if (i % 3 === 0) {
+          stState.rows.push(stState.cars.map((c) => ({ x: c.x, v: c.v })));
+          if (stState.rows.length > MAX_ST_ROWS) stState.rows.shift();
+        }
+      }
+    };
+    seedSpaceTime();
+
+    const renderSpaceTime = (dt: number) => {
+      if (!stState.paused) {
+        stepRingSimulation(stState.cars, dt, { reactionSec: 0.7 });
+        stState.sampleAcc += dt;
+        if (stState.sampleAcc >= 0.1) {
+          stState.sampleAcc = 0;
+          stState.rows.push(stState.cars.map((c) => ({ x: c.x, v: c.v })));
+          if (stState.rows.length > MAX_ST_ROWS) stState.rows.shift();
+        }
+      }
+
+      const m = computeRingMetrics(stState.cars);
+      const { ctx, w: W, h: H } = stSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const rx = 32;
+      const rw = W - 64;
+
+      // Franja superior: carretera desenrollada 0 -> 260 m
+      const ry = 48;
+      const rh = 48;
+      ctx.fillStyle = '#1e293b';
+      roundRectPath(ctx, rx, ry, rw, rh, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, rx, ry, rw, rh, 10);
+      ctx.stroke();
+
+      stState.cars.forEach((car, idx) => {
+        const cx = rx + (car.x / RING_LENGTH_M) * rw;
+        if (idx === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath(); ctx.arc(cx, ry + 24, 14, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          roundRectPath(ctx, cx - 9, ry + 15, 18, 18, 5);
+          ctx.fill();
+          ctx.fillStyle = '#041217';
+          ctx.font = '800 8.5px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('#1', cx, ry + 24.5);
+        } else {
+          ctx.fillStyle = speedColor(car.v);
+          roundRectPath(ctx, cx - 7, ry + 17, 14, 14, 4);
+          ctx.fill();
+          if (car.braking) {
+            ctx.fillStyle = '#ff2a55';
+            ctx.fillRect(cx - 8, ry + 18, 2.5, 12);
+          }
+        }
+      });
+
+      // Leyenda de colores clara encima del diagrama
+      const legY = 115;
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#a3e635'; ctx.fillText('● Rápido', rx, legY);
+      ctx.fillStyle = '#fbbf24'; ctx.fillText('● Frenando', rx + 76, legY);
+      ctx.fillStyle = '#fb7185'; ctx.fillText('● Casi parado', rx + 166, legY);
+      ctx.fillStyle = '#f8fafc'; ctx.fillText('━ Coche #1 (protagonista)', rx + 274, legY);
+
+      // Diagrama espacio-tiempo con TRAYECTORIAS CONTINUAS
+      const tx = rx;
+      const ty = 132;
+      const tw = rw;
+      const th = 286;
+      ctx.fillStyle = '#061920';
+      roundRectPath(ctx, tx, ty, tw, th, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, tx, ty, tw, th, 10);
+      ctx.stroke();
+
+      const startOff = MAX_ST_ROWS - stState.rows.length;
+      if (stState.rows.length >= 2) {
+        for (let r = 1; r < stState.rows.length; r++) {
+          const prevRow = stState.rows[r - 1];
+          const curRow = stState.rows[r];
+          const y0 = ty + ((startOff + r - 1) / MAX_ST_ROWS) * (th - 8) + 4;
+          const y1 = ty + ((startOff + r) / MAX_ST_ROWS) * (th - 8) + 4;
+
+          for (let i = 1; i < curRow.length; i++) {
+            const p0 = prevRow[i];
+            const p1 = curRow[i];
+            if (Math.abs(p1.x - p0.x) > RING_LENGTH_M * 0.5) continue;
+            const x0 = tx + (p0.x / RING_LENGTH_M) * tw;
+            const x1 = tx + (p1.x / RING_LENGTH_M) * tw;
+            ctx.strokeStyle = speedColor(p1.v);
+            ctx.lineWidth = 2.1;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          }
+        }
+
+        // Coche #1 dibujado por encima en blanco brillante grueso
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        for (let r = 1; r < stState.rows.length; r++) {
+          const p0 = stState.rows[r - 1][0];
+          const p1 = stState.rows[r][0];
+          if (Math.abs(p1.x - p0.x) > RING_LENGTH_M * 0.5) continue;
+          const x0 = tx + (p0.x / RING_LENGTH_M) * tw;
+          const x1 = tx + (p1.x / RING_LENGTH_M) * tw;
+          const y0 = ty + ((startOff + r - 1) / MAX_ST_ROWS) * (th - 8) + 4;
+          const y1 = ty + ((startOff + r) / MAX_ST_ROWS) * (th - 8) + 4;
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+        }
+        ctx.stroke();
+      }
+
+      // Dos cápsulas con flechas didácticas nítidas
+      drawCanvasPill(ctx, W, H, tx + 118, ty + 28, '↘ Cada coche avanza →', '#a3e635', '#ecfccb');
+      drawCanvasPill(ctx, W, H, tx + tw - 122, ty + th - 26, '↙ El atasco retrocede ←', '#fb7185', '#ffe4e6');
+
+      // Ejes
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('0 m', tx, ty + th + 18);
+      ctx.textAlign = 'center';
+      ctx.fillText('Posición en la carretera →', tx + tw / 2, ty + th + 18);
+      ctx.textAlign = 'right';
+      ctx.fillText('260 m', tx + tw, ty + th + 18);
+
+      ctx.save();
+      ctx.translate(15, ty + th / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('Tiempo (avanza hacia abajo) →', 0, 0);
+      ctx.restore();
+
+      stCarVEl.textContent = `↘ Avanzan (+${Math.round(m.avgSpeedKmh)} km/h)`;
+    };
+
+    root.querySelector<HTMLButtonElement>('[data-st-brake]')!.addEventListener('click', () => {
+      triggerBrakePerturbation(stState.cars, Math.floor(Math.random() * stState.cars.length), 1.0);
+    });
+    root.querySelector<HTMLButtonElement>('[data-st-pause]')!.addEventListener('click', () => {
+      stState.paused = !stState.paused;
+    });
+    root.querySelector<HTMLButtonElement>('[data-st-reset]')!.addEventListener('click', seedSpaceTime);
+    stCountIn.addEventListener('input', () => {
+      stState.count = Number(stCountIn.value);
+      stCountLbl.textContent = `${stState.count} coches`;
+      seedSpaceTime();
+    });
+
+    // =========================================================================
+    // PASO 03: ROMPER EL ATASCO (0 / 1 / 2 pacificadores a 1,5x)
+    // =========================================================================
+    const pcSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-pacifier]')!, 760, 450);
+    const pcToggleBtn = root.querySelector<HTMLButtonElement>('[data-pc-toggle]')!;
+    const pcAvgEl = root.querySelector<HTMLElement>('[data-pc-avg]')!;
+    const pcMinEl = root.querySelector<HTMLElement>('[data-pc-min]')!;
+    const pcBrakingEl = root.querySelector<HTMLElement>('[data-pc-braking]')!;
+    const pcStdEl = root.querySelector<HTMLElement>('[data-pc-std]')!;
+    const pcBadge = root.querySelector<HTMLElement>('[data-pc-badge]')!;
+
+    const makePreheatedJam = () => {
+      const cars = createRingCars(22);
+      triggerBrakePerturbation(cars, 0, 1.0);
+      for (let i = 0; i < 950; i++) {
+        stepRingSimulation(cars, 1 / 30, { reactionSec: 0.7 });
+      }
+      return cars;
+    };
+
+    const pcState = {
+      cars: makePreheatedJam(),
+      pacCount: 0,
+    };
+
+    const syncPacUI = () => {
+      root.querySelectorAll<HTMLButtonElement>('[data-pc-count]').forEach((b) => {
+        const on = Number(b.dataset.pcCount) === pcState.pacCount;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      const active = pcState.pacCount > 0;
+      pcToggleBtn.classList.toggle('is-active', active);
+      pcToggleBtn.setAttribute('aria-pressed', String(active));
+      pcToggleBtn.textContent = active
+        ? `🟢 ${pcState.pacCount} ${pcState.pacCount === 1 ? 'pacificador activo' : 'pacificadores activos'} (quitar)`
+        : '🤖 Activar 1 coche pacificador';
+    };
+
+    const renderPacifier = (dt: number, now: number) => {
+      // 1,5x velocidad visual para ver la disolución con fluidez
+      stepRingSimulation(pcState.cars, dt * 1.5, {
+        reactionSec: 0.7,
+        pacifierCount: pcState.pacCount,
+      });
+      const m = computeRingMetrics(pcState.cars);
+
+      const { ctx, w: W, h: H } = pcSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = 380;
+      const cy = 228;
+      const R = 148;
+      drawRingRoadBase(ctx, cx, cy, R, m.jamCenterX);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = pcState.pacCount > 0 && m.speedStdKmh < 5 ? '#38bdf8' : m.state === 'jam' ? '#fb7185' : '#a3e635';
+      ctx.font = '800 32px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`${Math.round(m.avgSpeedKmh)}`, cx, cy - 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(
+        pcState.pacCount === 0 ? 'km/h · todos humanos' : `km/h · ${pcState.pacCount} PAC (1,5×)`,
+        cx,
+        cy + 16,
+      );
+
+      const pacIdx2 = pcState.pacCount >= 2 ? Math.floor(pcState.cars.length / 2) : -1;
+      pcState.cars.forEach((car, idx) => {
+        const isPac = pcState.pacCount > 0 && (idx === 0 || (pcState.pacCount >= 2 && idx === pacIdx2));
+        drawCarOnRing(ctx, cx, cy, R, car, isPac, now);
+      });
+
+      if (pcState.pacCount > 0) {
+        drawCanvasPill(
+          ctx, W, H, cx, H - 24,
+          m.speedStdKmh < 4.5
+            ? '✅ ¡Atasco disuelto! Todos avanzan suaves y gastan menos gasolina'
+            : `🤖 Absorbiendo las ondas de frenazo con ${pcState.pacCount} ${pcState.pacCount === 1 ? 'coche azul' : 'coches azules'}…`,
+          '#38bdf8', '#e0f2fe',
+        );
+      }
+
+      pcAvgEl.textContent = `${fmt(m.avgSpeedKmh, 1)} km/h`;
+      pcMinEl.textContent = `${Math.round(m.minSpeedKmh)} km/h`;
+      pcBrakingEl.textContent = String(m.brakingCount);
+      pcStdEl.textContent = `${fmt(m.speedStdKmh, 1)} km/h`;
+      pcBadge.textContent =
+        pcState.pacCount > 0
+          ? `🤖 ${pcState.pacCount} ${pcState.pacCount === 1 ? 'pacificador ACTIVO' : 'pacificadores ACTIVOS'} · 1,5×`
+          : 'Atasco activo · Elige 1 o 2 pacificadores';
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-pc-count]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pcState.pacCount = Number(btn.dataset.pcCount) || 0;
+        syncPacUI();
+      });
+    });
+    pcToggleBtn.addEventListener('click', () => {
+      pcState.pacCount = pcState.pacCount > 0 ? 0 : 1;
+      syncPacUI();
+    });
+    root.querySelector<HTMLButtonElement>('[data-pc-brake]')!.addEventListener('click', () => {
+      const idx = 2 + Math.floor(Math.random() * (pcState.cars.length - 4));
+      triggerBrakePerturbation(pcState.cars, idx, 0.9);
+    });
+    root.querySelector<HTMLButtonElement>('[data-pc-reset]')!.addEventListener('click', () => {
+      pcState.pacCount = 0;
+      syncPacUI();
+      pcState.cars = makePreheatedJam();
+    });
+
+    // =========================================================================
+    // PASO 04: EL TRUCO DEL HUECO (2 autopistas paralelas)
+    // =========================================================================
+    const gpSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-gap]')!, 760, 450);
+    const gpFreqIn = root.querySelector<HTMLInputElement>('[data-gp-freq]')!;
+    const gpFreqLbl = root.querySelector<HTMLElement>('[data-gp-freq-lbl]')!;
+    const gpCutinsEl = root.querySelector<HTMLElement>('[data-gp-cutins]')!;
+    const gpBrakesEl = root.querySelector<HTMLElement>('[data-gp-brakes]')!;
+    const gpSaveEl = root.querySelector<HTMLElement>('[data-gp-save]')!;
+
+    const gpLabels = ['Muy pocas', 'Pocas', 'Normal', 'Bastantes', 'Muchas'];
+    interface MergeEvent {
+      progress: number; // 0..1
+      startX: number;
+    }
+    const gpState = {
+      freqLevel: 3,
+      timer: 1.6,
+      cutins: 0,
+      tailBrakes: 0,
+      gapBrakes: 0,
+      tailSpeed: 54,
+      gapSpeed: 54,
+      tailShock: 0, // 0..1 ola roja propagándose atrás
+      gapShock: 0,
+      tailProgress: 0,
+      gapProgress: 0,
+      merges: [] as MergeEvent[],
+      scrollTail: 0,
+      scrollGap: 0,
+    };
+
+    const spawnMerge = () => {
+      gpState.merges.push({ progress: 0, startX: 430 });
+    };
+
+    const resetGap = () => {
+      gpState.timer = 1.4;
+      gpState.cutins = 0;
+      gpState.tailBrakes = 0;
+      gpState.gapBrakes = 0;
+      gpState.tailSpeed = 54;
+      gpState.gapSpeed = 54;
+      gpState.tailShock = 0;
+      gpState.gapShock = 0;
+      gpState.tailProgress = 0;
+      gpState.gapProgress = 0;
+      gpState.merges = [];
+    };
+
+    const renderGap = (dt: number, now: number) => {
+      const interval = 6.2 - gpState.freqLevel * 0.9; // 5.3s .. 1.7s
+      gpState.timer -= dt;
+      if (gpState.timer <= 0) {
+        gpState.timer = interval;
+        spawnMerge();
+      }
+
+      // Avanzar eventos de incorporación simultánea
+      for (let i = gpState.merges.length - 1; i >= 0; i--) {
+        const ev = gpState.merges[i];
+        const prevP = ev.progress;
+        ev.progress += dt * 0.72;
+        if (prevP < 0.5 && ev.progress >= 0.5) {
+          gpState.cutins++;
+          gpState.tailBrakes++;
+          // El pegado clava frenos fuertes y dispara ola roja
+          gpState.tailShock = 1;
+          gpState.tailSpeed = Math.max(18, gpState.tailSpeed - 19);
+          // El que deja hueco apenas levanta el pie
+          gpState.gapShock = Math.min(0.35, gpState.gapShock + 0.14);
+          gpState.gapSpeed = Math.max(46, gpState.gapSpeed - 3.5);
+        }
+        if (ev.progress >= 1.35) gpState.merges.splice(i, 1);
+      }
+
+      // Recuperación lenta en el pegado, rápida y suave en el del hueco
+      gpState.tailSpeed += (54 - gpState.tailSpeed) * Math.min(1, dt * 0.22);
+      gpState.gapSpeed += (56 - gpState.gapSpeed) * Math.min(1, dt * 1.15);
+      gpState.tailShock = Math.max(0, gpState.tailShock - dt * 0.24);
+      gpState.gapShock = Math.max(0, gpState.gapShock - dt * 0.8);
+
+      gpState.scrollTail = (gpState.scrollTail + gpState.tailSpeed * 2.1 * dt) % 48;
+      gpState.scrollGap = (gpState.scrollGap + gpState.gapSpeed * 2.1 * dt) % 48;
+
+      gpState.tailProgress = (gpState.tailProgress + (gpState.tailSpeed / 56) * dt * 0.045) % 1;
+      gpState.gapProgress = (gpState.gapProgress + (gpState.gapSpeed / 56) * dt * 0.045) % 1;
+
+      const { ctx, w: W, h: H } = gpSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const drawHighway = (
+        yTop: number,
+        title: string,
+        accent: string,
+        scroll: number,
+        speed: number,
+        shock: number,
+        isGapMode: boolean,
+      ) => {
+        const hwX = 24;
+        const hwW = W - 48;
+        const hwH = 104;
+
+        ctx.fillStyle = '#0f1c24';
+        roundRectPath(ctx, hwX, yTop, hwW, hwH, 12);
+        ctx.fill();
+        ctx.strokeStyle = `${accent}66`;
+        ctx.lineWidth = 1.4;
+        roundRectPath(ctx, hwX, yTop, hwW, hwH, 12);
+        ctx.stroke();
+
+        // Línea divisoria entre 2 carriles
+        ctx.save();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([16, 32]);
+        ctx.lineDashOffset = scroll;
+        ctx.beginPath();
+        ctx.moveTo(hwX + 8, yTop + 52);
+        ctx.lineTo(hwX + hwW - 8, yTop + 52);
+        ctx.stroke();
+        ctx.restore();
+
+        // Etiqueta superior
+        ctx.fillStyle = accent;
+        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(title, hwX + 12, yTop - 9);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = shock > 0.35 ? '#fb7185' : '#ecfccb';
+        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`${Math.round(speed)} km/h`, hwX + hwW - 6, yTop - 9);
+
+        const drawMiniCar = (cx: number, cy: number, color: string, braking: boolean, lbl?: string, blinker = false) => {
+          ctx.save();
+          if (braking) {
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.52)';
+            ctx.beginPath();
+            ctx.arc(cx - 21, cy - 5, 7, 0, Math.PI * 2);
+            ctx.arc(cx - 21, cy + 5, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = color;
+          roundRectPath(ctx, cx - 20, cy - 11, 40, 22, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#071217';
+          ctx.lineWidth = 1.4;
+          roundRectPath(ctx, cx - 20, cy - 11, 40, 22, 6);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(8, 22, 30, 0.72)';
+          roundRectPath(ctx, cx + 2, cy - 7.5, 10, 15, 3);
+          ctx.fill();
+
+          if (blinker && Math.sin(now * 0.018) > 0) {
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(cx + 18, cy + 9, 4, 0, Math.PI * 2); ctx.fill();
+          }
+          if (lbl) {
+            ctx.fillStyle = '#041217';
+            ctx.font = '800 9px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(lbl, cx - 6, cy + 0.5);
+          }
+          ctx.restore();
+        };
+
+        // Coches de cola detrás del protagonista (carril inferior y = yTop + 76)
+        const mainY = yTop + 76;
+        const heroX = isGapMode ? 330 : 388;
+        const spacing = isGapMode ? 72 : 52;
+
+        // Coche guía delante
+        drawMiniCar(560, mainY, '#a3e635', false, 'LÍDER');
+
+        // Coches detrás del protagonista (en rojo/halo cuando llega la ola de freno)
+        for (let k = 1; k <= 5; k++) {
+          const cx = heroX - k * spacing;
+          if (cx < hwX + 26) continue;
+          const delayedShock = !isGapMode ? clamp(shock - k * 0.09, 0, 1) : 0;
+          const isBraking = delayedShock > 0.16;
+          drawMiniCar(cx, mainY, isBraking ? '#fb7185' : '#94a3b8', isBraking);
+        }
+
+        // Protagonista
+        if (isGapMode) {
+          // Resaltar visualmente el colchón de seguridad delante del coche azul
+          ctx.save();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+          roundRectPath(ctx, heroX + 24, mainY - 14, 536 - heroX - 24, 28, 8);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.setLineDash([5, 4]);
+          roundRectPath(ctx, heroX + 24, mainY - 14, 536 - heroX - 24, 28, 8);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Colchón de seguridad (2–3 s)', (heroX + 560) / 2, mainY - 22);
+          ctx.restore();
+
+          drawMiniCar(heroX, mainY, '#38bdf8', false, 'TÚ');
+        } else {
+          drawMiniCar(heroX, mainY, shock > 0.25 ? '#fb7185' : '#fb923c', shock > 0.18, 'TÚ');
+        }
+
+        // Coches incorporándose desde el carril superior
+        gpState.merges.forEach((ev) => {
+          const t = clamp(ev.progress, 0, 1);
+          const smooth = t * t * (3 - 2 * t);
+          const mx = 420 + (ev.progress - 0.5) * 80;
+          const my = yTop + 26 + smooth * 50;
+          drawMiniCar(mx, my, '#fbbf24', !isGapMode && t > 0.4 && t < 0.7, 'SE COLÓ', t < 0.65);
+        });
+      };
+
+      drawHighway(
+        68,
+        '😡 Conducir pegado (0 hueco) — frena en cadena',
+        '#fb7185',
+        gpState.scrollTail,
+        gpState.tailSpeed,
+        gpState.tailShock,
+        false,
+      );
+      drawHighway(
+        214,
+        '😌 Conducir dejando hueco — absorbe incorporaciones',
+        '#38bdf8',
+        gpState.scrollGap,
+        gpState.gapSpeed,
+        gpState.gapShock,
+        true,
+      );
+
+      // Barra de carrera hacia casa (Meta: 15 km)
+      const boxX = 24;
+      const boxY = 342;
+      const boxW = W - 48;
+      const boxH = 90;
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      roundRectPath(ctx, boxX, boxY, boxW, boxH, 12);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.24)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, boxX, boxY, boxW, boxH, 12);
+      ctx.stroke();
+
+      const minTail = Math.round((15 / Math.max(12, gpState.tailSpeed)) * 60);
+      const minGap = Math.round((15 / Math.max(12, gpState.gapSpeed)) * 60);
+      const diff = Math.max(0, minTail - minGap);
+
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('🏠 Trayecto a casa (15 km) · Tiempo estimado al ritmo actual', boxX + 14, boxY + 21);
+
+      const drawRaceBar = (y: number, frac: number, color: string, label: string) => {
+        const bx = boxX + 14;
+        const bw = boxW - 220;
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        roundRectPath(ctx, bx, y, bw, 14, 7);
+        ctx.fill();
+        ctx.fillStyle = color;
+        roundRectPath(ctx, bx, y, Math.max(16, frac * bw), 14, 7);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, bx + bw + 12, y + 11);
+      };
+
+      drawRaceBar(boxY + 36, gpState.tailProgress, '#fb7185', `😡 Pegado: ~${minTail} min`);
+      drawRaceBar(boxY + 60, gpState.gapProgress, '#38bdf8', `😌 Con hueco: ~${minGap} min`);
+
+      gpCutinsEl.textContent = `${gpState.cutins} ${gpState.cutins === 1 ? 'coche' : 'coches'}`;
+      gpBrakesEl.textContent = `Pegado: ${gpState.tailBrakes} · Hueco: ${gpState.gapBrakes}`;
+      gpSaveEl.textContent = diff <= 1 ? 'Casi iguales (cola un coche!)' : `¡${diff} min antes con hueco!`;
+    };
+
+    root.querySelector<HTMLButtonElement>('[data-gp-merge]')!.addEventListener('click', spawnMerge);
+    root.querySelector<HTMLButtonElement>('[data-gp-reset]')!.addEventListener('click', resetGap);
+    gpFreqIn.addEventListener('input', () => {
+      gpState.freqLevel = Number(gpFreqIn.value);
+      gpFreqLbl.textContent = gpLabels[gpState.freqLevel - 1] || 'Normal';
+    });
+
+    // =========================================================================
+    // PASO 05: DIAGRAMA FUNDAMENTAL Q(ρ)
+    // =========================================================================
+    const dgSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-diagram]')!, 760, 400);
+    const dgRhoIn = root.querySelector<HTMLInputElement>('[data-dg-rho]')!;
+    const dgRhoLbl = root.querySelector<HTMLElement>('[data-dg-rho-lbl]')!;
+    const dgQEl = root.querySelector<HTMLElement>('[data-dg-q]')!;
+    const dgVEl = root.querySelector<HTMLElement>('[data-dg-v]')!;
+    const dgGapEl = root.querySelector<HTMLElement>('[data-dg-gap]')!;
+    const dgBadge = root.querySelector<HTMLElement>('[data-dg-badge]')!;
+
+    const dgState = { rho: 68, roadOffset: 0, dragging: false };
+    const dgPlot = { x: 64, y: 54, w: 660, h: 214 };
+
+    let rhoCrit = 68;
+    let qMax = 0;
+    for (let r = 1; r <= 145; r++) {
+      const q = fundamentalFlow(r).flowCarsPerHour;
+      if (q > qMax) { qMax = q; rhoCrit = r; }
+    }
+    const qAxisMax = Math.ceil(qMax / 500) * 500 + 200;
+
+    const renderDiagram = (dt: number) => {
+      const cur = fundamentalFlow(dgState.rho);
+      dgState.roadOffset = (dgState.roadOffset + cur.speedKmh * 0.85 * dt) % 1000;
+
+      const { ctx, w: W, h: H } = dgSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const xOf = (r: number) => dgPlot.x + (r / 145) * dgPlot.w;
+      const yOf = (q: number) => dgPlot.y + dgPlot.h - (q / qAxisMax) * dgPlot.h;
+
+      const critX = xOf(rhoCrit);
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.08)';
+      ctx.fillRect(dgPlot.x, dgPlot.y, critX - dgPlot.x, dgPlot.h);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.09)';
+      ctx.fillRect(critX, dgPlot.y, dgPlot.x + dgPlot.w - critX, dgPlot.h);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      for (let q = 0; q <= qAxisMax; q += 1000) {
+        const y = yOf(q);
+        ctx.beginPath(); ctx.moveTo(dgPlot.x, y); ctx.lineTo(dgPlot.x + dgPlot.w, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(fmtInt(q), dgPlot.x - 8, y);
+      }
+
+      ctx.strokeStyle = 'rgba(226,232,240,0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(dgPlot.x, dgPlot.y);
+      ctx.lineTo(dgPlot.x, dgPlot.y + dgPlot.h);
+      ctx.lineTo(dgPlot.x + dgPlot.w, dgPlot.y + dgPlot.h);
+      ctx.stroke();
+
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let r = 0; r <= 145; r++) {
+        const x = xOf(r);
+        const y = yOf(fundamentalFlow(r).flowCarsPerHour);
+        if (r === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#a3e635';
+      ctx.stroke();
+
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#a3e635';
+      ctx.fillText('ZONA LIBRE (flujo sube)', (dgPlot.x + critX) / 2, dgPlot.y + 18);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('CONGESTIÓN (flujo cae)', (critX + dgPlot.x + dgPlot.w) / 2, dgPlot.y + 18);
+
+      const px = xOf(dgState.rho);
+      const py = yOf(cur.flowCarsPerHour);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(px, dgPlot.y); ctx.lineTo(px, dgPlot.y + dgPlot.h); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = dgState.rho > rhoCrit ? '#fb7185' : '#a3e635';
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Densidad ρ (coches/km) →', dgPlot.x + dgPlot.w / 2, dgPlot.y + dgPlot.h + 18);
+
+      const ry = 324;
+      const rh = 44;
+      ctx.fillStyle = '#1e293b';
+      roundRectPath(ctx, dgPlot.x, ry, dgPlot.w, rh, 10);
+      ctx.fill();
+
+      const visCars = Math.max(2, Math.round((dgState.rho / 140) * 24));
+      const sp = dgPlot.w / visCars;
+      for (let i = 0; i < visCars; i++) {
+        const cx = dgPlot.x + ((i * sp + dgState.roadOffset * 2.2) % dgPlot.w);
+        ctx.fillStyle = dgState.rho > rhoCrit ? '#fb7185' : '#a3e635';
+        roundRectPath(ctx, cx - 7, ry + 15, 14, 14, 4);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(
+        `Vista de la vía con ${dgState.rho} coches/km → pasan ${fmtInt(cur.flowCarsPerHour)} coches/hora`,
+        W / 2,
+        H - 14,
+      );
+
+      dgRhoLbl.textContent = `${dgState.rho} coches/km`;
+      dgRhoIn.value = String(dgState.rho);
+      dgQEl.textContent = `${fmtInt(cur.flowCarsPerHour)} coches/h`;
+      dgVEl.textContent = `${Math.round(cur.speedKmh)} km/h`;
+      dgGapEl.textContent = `${fmt(cur.gapM, 1)} m`;
+      dgBadge.textContent =
+        dgState.rho > rhoCrit
+          ? `🔴 Zona congestionada · ρ = ${dgState.rho}`
+          : Math.abs(dgState.rho - rhoCrit) < 8
+          ? `⚡ Al límite de capacidad · ρ = ${dgState.rho}`
+          : `🟢 Flujo libre · ρ = ${dgState.rho}`;
+    };
+
+    const setRhoFromX = (x: number) => {
+      dgState.rho = Math.round(clamp(((x - dgPlot.x) / dgPlot.w) * 145, 10, 140));
+    };
+
+    dgSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, dgSetup.canvas, dgSetup.w, dgSetup.h);
+      if (y < 290) {
+        dgState.dragging = true;
+        dgSetup.canvas.setPointerCapture(ev.pointerId);
+        setRhoFromX(x);
+      }
+    });
+    dgSetup.canvas.addEventListener('pointermove', (ev) => {
+      if (!dgState.dragging) return;
+      const { x } = getCanvasPos(ev, dgSetup.canvas, dgSetup.w, dgSetup.h);
+      setRhoFromX(x);
+    });
+    dgSetup.canvas.addEventListener('pointerup', () => { dgState.dragging = false; });
+    dgSetup.canvas.addEventListener('pointercancel', () => { dgState.dragging = false; });
+
+    dgRhoIn.addEventListener('input', () => { dgState.rho = Number(dgRhoIn.value); });
+    root.querySelectorAll<HTMLButtonElement>('[data-dg-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dgState.rho = Number(btn.dataset.dgPreset) || 68;
+        root.querySelectorAll<HTMLButtonElement>('[data-dg-preset]').forEach((b) =>
+          b.classList.toggle('is-active', b === btn),
+        );
+      });
+    });
+
+    // Bucle principal
+    let prev = performance.now();
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.004, (now - prev) / 1000));
+      prev = now;
+      if (activeTab === 'ring') renderRing(dt);
+      else if (activeTab === 'spacetime') renderSpaceTime(dt);
+      else if (activeTab === 'pacifier') renderPacifier(dt, now);
+      else if (activeTab === 'gap') renderGap(dt, now);
+      else if (activeTab === 'diagram') renderDiagram(dt);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+</script>
+
+<style>
+  .traflab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .traflab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .traflab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .traflab :global(.hl-lime) { color: #a3e635; }
+  .traflab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .traflab :global(.hl-cyan) { color: #38bdf8; }
+  .traflab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .traflab :global(.hl-amber) { color: #fbbf24; }
+  .traflab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .traflab :global(.hl-rose) { color: #fb7185; }
+
+  .traflab-tabs { display: flex; flex-wrap: wrap; gap: 0.42rem; }
+  .traflab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.72rem/1 var(--mono);
+    gap: 0.36rem;
+    padding: 0.54rem 0.82rem;
+    white-space: nowrap;
+  }
+  .traflab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.64rem; padding: 0.16rem 0.4rem; }
+
+  .traflab-panel { display: none; }
+  .traflab-panel.is-active { display: block; }
+
+  .traflab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .traflab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 264px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .pac-grid { display: grid; gap: 0.32rem; grid-template-columns: repeat(3, 1fr); }
+  .pac-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.66rem/1 var(--mono);
+    padding: 0.5rem 0.25rem;
+    white-space: nowrap;
+  }
+  .pac-btn.is-active { background: #38bdf8; border-color: #38bdf8; color: #041824; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.58rem 0.76rem;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-action-btn.is-rose { background: color-mix(in srgb, #f43f5e 16%, var(--bg-raised)); border-color: #f43f5e; color: #be123c; justify-content: center; }
+  :global([data-theme="dark"]) .sb-action-btn.is-rose { color: #fda4af; }
+  .sb-action-btn.is-cyan { background: color-mix(in srgb, #38bdf8 16%, var(--bg-raised)); border-color: #38bdf8; color: #0369a1; justify-content: center; }
+  :global([data-theme="dark"]) .sb-action-btn.is-cyan { color: #7dd3fc; }
+  .sb-action-btn.is-cyan.is-active { background: #38bdf8; border-color: #38bdf8; color: #041824; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.7rem/1 var(--mono); padding: 0.24rem 0.56rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .traflab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .traflab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .traflab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.86rem/1.15 var(--mono); }
+
+  .canvas-shell { align-items: center; background: #041217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-clickable { cursor: pointer; touch-action: none; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 22, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  /* Tarjetas espaciadas de la pestaña 4 (El truco del hueco) */
+  .gap-cards { display: grid; gap: 1rem; grid-template-columns: repeat(3, 1fr); margin-top: 0.25rem; }
+  .gap-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-top: 3px solid #f59e0b;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1.1rem 1.2rem;
+  }
+  .gap-card.is-danger { border-top-color: #f43f5e; }
+  .gap-card.is-good { border-top-color: #84cc16; }
+  .gap-num { color: var(--muted); font: 700 0.66rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .gap-card h3 { color: var(--ink-strong); font-family: var(--display); font-size: 1.02rem; line-height: 1.3; margin: 0; }
+  .gap-card p { color: var(--muted); font-size: 0.88rem; line-height: 1.62; margin: 0; }
+  .gap-stat { font: 800 1.15rem/1.2 var(--display); margin-top: 0.15rem; }
+  .gap-foot { font-size: 0.78rem !important; opacity: 0.85; }
+
+  .formula-grid-2 { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.94rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-2, .gap-cards { grid-template-columns: 1fr; }
+  }
+</style>

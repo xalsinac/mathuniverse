@@ -1,0 +1,1367 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import { WORLD_PAPERS } from '../lib/paperMath';
+
+// Laboratorio interactivo paso a paso: El secreto de la hoja A4 (√2)
+// Paso 01: Dobla el papel (animación de pliegue + comparador de diagonal)
+// Paso 02: ¿Por qué √2? (puzzle interactivo A0 -> A8 de 1 m² + KaTeX)
+// Paso 03: Ventajas reales (fotocopiadora 71 % / 141 % y báscula de correo)
+// Paso 04: Papeles del mundo (ISO A4, US Letter, Legal, Japón JIS B5, Folio clásico, Cuadrado)
+
+const formulaSqrt2Html = katex.renderToString(
+  '\\frac{L}{a} = \\frac{a}{L/2} \\;\\Longrightarrow\\; \\left(\\frac{L}{a}\\right)^2 = 2 \\;\\Longrightarrow\\; \\frac{L}{a} = \\sqrt{2} \\approx 1{,}414',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaAreaHtml = katex.renderToString(
+  '\\text{Área}(A_n) = \\frac{1\\,\\text{m}^2}{2^n} \\;\\Longrightarrow\\; A_4 = \\frac{1}{16}\\,\\text{m}^2',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="paplab" data-paper-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="paplab-tabs" role="tablist" aria-label="Pasos del laboratorio del papel A4">
+    <button type="button" role="tab" aria-selected="true" class="paplab-tab is-active" data-pap-tab="fold">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Dobla el papel</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="paplab-tab" data-pap-tab="puzzle">
+      <span class="tab-num">02</span>
+      <span class="tab-label">¿Por qué √2?</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="paplab-tab" data-pap-tab="perks">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Ventajas reales</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="paplab-tab" data-pap-tab="world">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Papeles del mundo</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: DOBLA EL PAPEL ==================== -->
+  <div class="paplab-panel is-active" data-pap-panel="fold" role="tabpanel">
+    <div class="paplab-card">
+      <div class="paplab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Juega con el papel</span>
+          <h2>Dobla una hoja por la mitad: ¿mantiene su forma o <span class="hl-rose">se deforma</span>?</h2>
+          <p class="subdesc">
+            Prueba a doblar un <strong>A4</strong>, un <strong>folio de EE. UU. (US Letter)</strong> o un <strong>cuadrado</strong>. A la derecha verás la hoja original y la hoja doblada al mismo alto: ¡solo con <code>√2 ≈ 1,414</code> encajan al milímetro!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de doblado">
+          <div class="sb-group">
+            <span class="sb-label">Elige un formato para doblar</span>
+            <button type="button" class="sb-btn is-active" data-fd-preset="1.4142">📄 A4 (√2 = 1,414)</button>
+            <button type="button" class="sb-btn" data-fd-preset="1.2941">🇺🇸 US Letter (1,294)</button>
+            <button type="button" class="sb-btn" data-fd-preset="1">⬜ Cuadrado (1,000)</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Proporción libre (L / a)</span>
+              <strong class="slider-pill is-lime" data-fd-ratio-lbl>1,414</strong>
+            </div>
+            <input type="range" min="1" max="1.85" step="0.005" value="1.414" class="lab-slider is-lime" data-fd-ratio aria-label="Proporción entre el lado largo y el corto" />
+            <div class="slider-ends">
+              <small>1,00 (cuadrado)</small>
+              <small>1,85 (alargado)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-fd-fold>✂️ Doblar por la mitad</button>
+            <button type="button" class="sb-action-btn" data-fd-reset>↩️ Desdoblar todo</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Doblez actual</span>
+                <strong class="hl-cyan" data-fd-count>0 dobleces (Original)</strong>
+              </div>
+              <div class="m-card">
+                <span>Proporción inicial → actual</span>
+                <strong class="hl-amber" data-fd-compare>1,414 → 1,414</strong>
+              </div>
+              <div class="m-card">
+                <span>¿Mantiene la forma?</span>
+                <strong class="hl-lime" data-fd-verdict>✅ ¡Idéntica! (0,0 % error)</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-fold
+            aria-label="Hoja de papel interactiva que se dobla por la mitad comparando su forma y diagonal con la original"
+          ></canvas>
+          <div class="canvas-badge-tl" data-fd-badge>📄 A4 · Pulsa «Doblar por la mitad»</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El truco de la diagonal</strong>
+        <p>
+          Dos rectángulos tienen exactamente la misma forma (son <strong>semejantes</strong>) cuando sus diagonales coinciden al superponer una esquina. Mira el panel derecho: con el <strong>cuadrado</strong>, un doblez lo convierte en un rectángulo muy estrecho (<code>2 : 1</code>); con <strong>A4</strong>, la diagonal nunca se mueve.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-pap-goto="puzzle">
+          Siguiente: ¿Por qué √2? →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: ¿POR QUÉ √2? ==================== -->
+  <div class="paplab-panel" data-pap-panel="puzzle" role="tabpanel">
+    <div class="paplab-card">
+      <div class="paplab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · El puzzle de 1 m² (A0 → A8)</span>
+          <h2>Un pliego gigante de <span class="hl-lime">1 metro cuadrado</span> cortado sin tirar ni 1 mm</h2>
+          <p class="subdesc">
+            Toda la familia A nace de un único rectángulo gigante (<strong>A0</strong>) cuya área es exactamente <code>1 m²</code>. Cada vez que lo partes por la mitad nace el siguiente tamaño (A1, A2, A3, A4…), ¡sin sobrar un solo recorte! <strong>Clica cualquier hoja</strong> del puzzle para ver sus datos.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del puzzle A0 a A8">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Cortar hasta</span>
+              <strong class="slider-pill is-lime" data-pz-level-lbl>A4</strong>
+            </div>
+            <input type="range" min="0" max="7" step="1" value="5" class="lab-slider is-lime" data-pz-level aria-label="Profundidad de corte de la hoja A0" />
+            <div class="slider-ends">
+              <small>A0 (entero)</small>
+              <small>A8 (miniatura)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Saltar a un tamaño</span>
+            <div class="size-grid">
+              <button type="button" class="size-btn" data-pz-sel="0">A0</button>
+              <button type="button" class="size-btn" data-pz-sel="1">A1</button>
+              <button type="button" class="size-btn" data-pz-sel="2">A2</button>
+              <button type="button" class="size-btn" data-pz-sel="3">A3</button>
+              <button type="button" class="size-btn is-active" data-pz-sel="4">A4</button>
+              <button type="button" class="size-btn" data-pz-sel="5">A5</button>
+              <button type="button" class="size-btn" data-pz-sel="6">A6</button>
+              <button type="button" class="size-btn" data-pz-sel="7">A7</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Medidas oficiales</span>
+                <strong class="hl-lime" data-pz-dim>210 × 297 mm</strong>
+              </div>
+              <div class="m-card">
+                <span>Fracción de 1 m²</span>
+                <strong class="hl-cyan" data-pz-frac>1 / 16 m²</strong>
+              </div>
+              <div class="m-card">
+                <span>Hojas que salen de 1 A0</span>
+                <strong class="hl-amber" data-pz-count>16 hojas</strong>
+              </div>
+              <div class="m-card">
+                <span>Uso habitual</span>
+                <strong data-pz-use>Folio escolar y oficina</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-clickable"
+            data-canvas-puzzle
+            aria-label="Puzzle interactivo del pliego A0 dividido en A1, A2, A3, A4, A5, A6, A7 y A8"
+          ></canvas>
+          <div class="canvas-badge-tl" data-pz-badge>Pliego A0 (841 × 1189 mm = 1 m²) · Clica una sección</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">¿De dónde sale √2?</span>
+          <div class="df-math" set:html={formulaSqrt2Html} />
+          <small>Igualamos la proporción del folio grande (<code>L/a</code>) con la del doblado (<code>a/(L/2)</code>): la única solución positiva es <strong>raíz de 2</strong>.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">¿Por qué el A4 mide 1/16 m²?</span>
+          <div class="df-math" set:html={formulaAreaHtml} />
+          <small>Cada número suma 1 doblez, así que el área se divide entre <code>2</code>: de 1 hoja A0 salen exactamente <code>2⁴ = 16</code> folios A4.</small>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-pap-goto="fold">← Dobla el papel</button>
+        <button type="button" class="step-nav-btn is-next" data-pap-goto="perks">
+          Siguiente: Ventajas reales →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: VENTAJAS REALES ==================== -->
+  <div class="paplab-panel" data-pap-panel="perks" role="tabpanel">
+    <div class="paplab-card">
+      <div class="paplab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · Lo usas en el instituto casi sin darte cuenta</span>
+          <h2>Los botones <span class="hl-cyan">71 %</span> y <span class="hl-amber">141 %</span> de la fotocopiadora y la báscula</h2>
+          <p class="subdesc">
+            La proporción <code>√2</code> no es una curiosidad bonita: ahorra papel en millones de impresoras, permite hacer chuletas/apuntes «2 en 1» sin márgenes muertos y deja calcular el peso de cualquier carta de cabeza.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de ventajas reales">
+          <div class="sb-group">
+            <span class="sb-label">Elige una ventaja</span>
+            <button type="button" class="sb-btn is-active" data-pk-mode="2up">🖨️ 2 páginas en 1 (71 %)</button>
+            <button type="button" class="sb-btn" data-pk-mode="zoom">🔍 Ampliar A4 → A3 (141 %)</button>
+            <button type="button" class="sb-btn" data-pk-mode="weight">⚖️ Báscula de correo</button>
+          </div>
+
+          <div class="sb-group" data-pk-2up-ctrl>
+            <button type="button" class="sb-btn" data-pk-cmp-letter aria-pressed="false">🇺🇸 Comparar con US Letter</button>
+            <small class="sb-hint">Actívalo para ver en rojo el papel que se desperdicia en EE. UU. al imprimir 2 páginas en 1 hoja.</small>
+          </div>
+
+          <div class="sb-group" data-pk-weight-ctrl style="display:none;">
+            <span class="sb-label">Gramaje del papel</span>
+            <div class="mini-grid-3">
+              <button type="button" class="size-btn is-active" data-pk-gsm="80">80 g</button>
+              <button type="button" class="size-btn" data-pk-gsm="100">100 g</button>
+              <button type="button" class="size-btn" data-pk-gsm="160">160 g</button>
+            </div>
+            <span class="sb-label" style="margin-top:0.35rem;">Tamaño</span>
+            <div class="mini-grid-3">
+              <button type="button" class="size-btn" data-pk-size="3">A3</button>
+              <button type="button" class="size-btn is-active" data-pk-size="4">A4</button>
+              <button type="button" class="size-btn" data-pk-size="5">A5</button>
+            </div>
+            <div class="slider-top" style="margin-top:0.35rem;">
+              <span class="sb-label">Número de hojas</span>
+              <strong class="slider-pill is-amber" data-pk-qty-lbl>16 hojas</strong>
+            </div>
+            <input type="range" min="1" max="500" step="1" value="16" class="lab-slider is-amber" data-pk-qty aria-label="Número de hojas a pesar" />
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack" data-pk-metrics></div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-perks
+            aria-label="Demostración interactiva de reducción 2-en-1 al 71 %, ampliación al 141 % y peso exacto de folios A4"
+          ></canvas>
+          <div class="canvas-badge-tl" data-pk-badge>🖨️ 2 páginas en 1: 1/√2 ≈ 70,7 % · 0 % papel tirado</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Sabías por qué un paquete de 500 folios pesa exactamente 2,5 kg?</strong>
+        <p>
+          El papel normal es de <code>80 g/m²</code> (un A0 de <code>1 m²</code> pesa 80 g). Como un A4 es <code>1/16</code> de A0, cada folio pesa <code>80 ÷ 16 = 5 gramos</code> exactos. Así que <strong>500 folios = 500 × 5 g = 2.500 g = 2,5 kg</strong> sin necesidad de calculadora.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-pap-goto="puzzle">← ¿Por qué √2?</button>
+        <button type="button" class="step-nav-btn is-next" data-pap-goto="world">
+          Siguiente: Papeles del mundo →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: PAPELES DEL MUNDO ==================== -->
+  <div class="paplab-panel" data-pap-panel="world" role="tabpanel">
+    <div class="paplab-card">
+      <div class="paplab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Comparativa global de formatos</span>
+          <h2>¿Qué papel usan en <span class="hl-cyan">EE. UU., Japón</span> y el resto del mundo?</h2>
+          <p class="subdesc">
+            No todo el planeta usa A4. Compara cada formato con el A4 en tres pruebas rápidas: <strong>tamaño real</strong>, <strong>qué pasa al doblarlo</strong> y <strong>cuánto papel desperdicia en rojo</strong> al fotocopiar 2 páginas en 1.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Selector de papeles del mundo">
+          <div class="sb-group">
+            <span class="sb-label">Elige un formato</span>
+            {WORLD_PAPERS.map((p, idx) => (
+              <button
+                type="button"
+                class={`sb-btn world-btn ${idx === 1 ? 'is-active' : ''}`}
+                data-wp-btn={p.id}
+                aria-pressed={idx === 1 ? 'true' : 'false'}
+              >
+                <span>{p.emoji} {p.name}</span>
+                <span class={`ratio-tag ${p.usesSqrt2 ? 'is-ok' : 'is-warn'}`}>
+                  {p.usesSqrt2 ? '√2' : 'no √2'}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Medidas reales</span>
+                <strong class="hl-cyan" data-wp-dim>215,9 × 279,4 mm</strong>
+              </div>
+              <div class="m-card">
+                <span>Proporción (L / a)</span>
+                <strong class="hl-amber" data-wp-ratio>1,294</strong>
+              </div>
+              <div class="m-card">
+                <span>Cambio al doblarlo</span>
+                <strong class="hl-rose" data-wp-fold>+19,4 % deformación</strong>
+              </div>
+              <div class="m-card">
+                <span>Desperdicio en 2-en-1</span>
+                <strong class="hl-rose" data-wp-waste>16,3 % vacío</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-world
+            aria-label="Comparativa visual en 3 paneles del tamaño real, doblado y desperdicio 2-en-1 de distintos papeles del mundo frente al A4"
+          ></canvas>
+          <div class="canvas-badge-tl" data-wp-badge>🇺🇸 US Letter frente a ISO A4</div>
+        </div>
+      </div>
+
+      <!-- Fichas comparativas espaciadas -->
+      <div class="world-cards">
+        <article class="w-card is-pro">
+          <span class="w-kicker">Ventaja principal</span>
+          <h3 data-wp-name>🇺🇸 US Letter · EE. UU., Canadá, México</h3>
+          <p data-wp-pros>Medidas cómodas en pulgadas exactas (8,5" × 11") y ligeramente más ancho y corto que el A4.</p>
+        </article>
+        <article class="w-card is-con">
+          <span class="w-kicker">Desventaja matemática</span>
+          <h3>¿Qué precio paga?</h3>
+          <p data-wp-cons>Al doblarlo cambia de forma (+19,4 %). Al imprimir 2 páginas en 1 hoja, se desperdicia un 16,3 % en márgenes vacíos.</p>
+        </article>
+        <article class="w-card is-info">
+          <span class="w-kicker">¿Por qué no cambian EE. UU. y Japón?</span>
+          <h3>Tradición e industria</h3>
+          <p>
+            EE. UU. mantiene <strong>Letter</strong> porque sus archivadores, sobres e impresoras ya estaban fabricados en pulgadas (<code>8,5" × 11"</code>). En cambio, <strong>Japón</strong> sí copió el truco de <code>√2</code> para su serie <strong>JIS B</strong> (por eso los cuadernos y manga B5 encajan tan bien).
+          </p>
+        </article>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-pap-goto="perks">← Ventajas reales</button>
+        <a href="/world" class="step-nav-btn is-next" style="text-decoration:none;">Explorar más en Math World →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    SQRT2,
+    ISO_A_SIZES,
+    WORLD_PAPERS,
+    isoAExactMm,
+    sheetWeightGrams,
+    aspectRatio,
+    foldSheet,
+    twoUpFit,
+  } from '../lib/paperMath';
+
+  const root = document.querySelector<HTMLElement>('[data-paper-lab]');
+  if (root) {
+    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+    const fmt = (n: number, d = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    const setupHiDpi = (canvas: HTMLCanvasElement, w: number, h: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.aspectRatio = `${w} / ${h}`;
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w, h };
+    };
+
+    const getCanvasPos = (ev: PointerEvent, canvas: HTMLCanvasElement, w: number, h: number) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((ev.clientX - r.left) / r.width) * w,
+        y: ((ev.clientY - r.top) / r.height) * h,
+      };
+    };
+
+    const roundRectPath = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+    ) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    // Dibujo de un mini folio con título, foto y líneas de texto
+    const drawMiniDoc = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      fill = '#f8fafc',
+      accent = '#84cc16',
+    ) => {
+      ctx.save();
+      ctx.fillStyle = fill;
+      roundRectPath(ctx, x, y, w, h, Math.min(6, Math.min(w, h) * 0.06));
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, x, y, w, h, Math.min(6, Math.min(w, h) * 0.06));
+      ctx.stroke();
+
+      if (w > 28 && h > 34) {
+        const pad = Math.min(w, h) * 0.12;
+        ctx.fillStyle = accent;
+        ctx.fillRect(x + pad, y + pad, w - pad * 2, Math.max(4, h * 0.09));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+        ctx.fillRect(x + pad, y + pad + h * 0.14, (w - pad * 2) * 0.56, Math.max(8, h * 0.28));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        for (let i = 0; i < 4; i++) {
+          const ly = y + pad + h * (0.5 + i * 0.09);
+          if (ly + 3 < y + h - pad) {
+            ctx.fillRect(x + pad, ly, (w - pad * 2) * (i === 3 ? 0.6 : 0.96), Math.max(2, h * 0.025));
+          }
+        }
+      }
+      ctx.restore();
+    };
+
+    // =========================================================================
+    // PESTAÑAS
+    // =========================================================================
+    let activeTab = 'fold';
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pap-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-pap-panel]'));
+    const showTab = (id: string) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.papTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.papPanel === id));
+      if (id === 'fold') renderFold();
+      if (id === 'puzzle') renderPuzzle();
+      if (id === 'perks') renderPerks();
+      if (id === 'world') renderWorld();
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.papTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-pap-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        showTab(b.dataset.papGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // =========================================================================
+    // PASO 01: DOBLA EL PAPEL
+    // =========================================================================
+    const fdSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-fold]')!, 760, 440);
+    const fdRatioIn = root.querySelector<HTMLInputElement>('[data-fd-ratio]')!;
+    const fdRatioLbl = root.querySelector<HTMLElement>('[data-fd-ratio-lbl]')!;
+    const fdCountEl = root.querySelector<HTMLElement>('[data-fd-count]')!;
+    const fdCompareEl = root.querySelector<HTMLElement>('[data-fd-compare]')!;
+    const fdVerdictEl = root.querySelector<HTMLElement>('[data-fd-verdict]')!;
+    const fdBadge = root.querySelector<HTMLElement>('[data-fd-badge]')!;
+
+    const fdState = {
+      ratio: SQRT2,
+      folds: 0,
+      animT: 1, // 0..1 progreso de la animación del último pliegue
+      animId: 0,
+    };
+
+    const renderFold = () => {
+      const { ctx, w: W, h: H } = fdSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Separador central
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(392, 54); ctx.lineTo(392, H - 22); ctx.stroke();
+
+      // Mitad izquierda: hoja física doblándose
+      const origW = 190;
+      const origH = origW * fdState.ratio;
+      const fitScale = Math.min(270 / origW, 290 / origH);
+      const baseW = origW * fitScale;
+      const baseH = origH * fitScale;
+      const cxL = 198;
+      const cyL = 228;
+
+      const cur = foldSheet(baseW, baseH, fdState.folds);
+      const prev = foldSheet(baseW, baseH, Math.max(0, fdState.folds - 1));
+      const sameShape = cur.ratioDiffPct < 0.8;
+
+      // Silueta punteada original como referencia
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(cxL - baseW / 2, cyL - baseH / 2, baseW, baseH);
+      ctx.restore();
+
+      // Tamaño interpolado durante la animación del pliegue
+      const ease = 1 - (1 - fdState.animT) ** 3;
+      const drawW = prev.width + (cur.width - prev.width) * ease;
+      const drawH = prev.height + (cur.height - prev.height) * ease;
+
+      drawMiniDoc(ctx, cxL - drawW / 2, cyL - drawH / 2, drawW, drawH, '#f8fafc', sameShape ? '#84cc16' : '#fb7185');
+
+      // Línea de corte/pliegue en el lado más largo si quedan dobleces
+      if (fdState.folds < 5) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        if (cur.height >= cur.width) {
+          ctx.moveTo(cxL - drawW / 2 - 10, cyL);
+          ctx.lineTo(cxL + drawW / 2 + 10, cyL);
+        } else {
+          ctx.moveTo(cxL, cyL - drawH / 2 - 10);
+          ctx.lineTo(cxL, cyL + drawH / 2 + 10);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Hoja doblada (escala real)', cxL, H - 22);
+
+      // Mitad derecha: comparador de forma (reescalada al mismo alto) + DIAGONAL
+      const cxR = 576;
+      const cmpH = 236;
+      const origCmpW = cmpH / fdState.ratio;
+      const curCmpW = cmpH / cur.ratio;
+      const leftX = cxR - Math.max(origCmpW, curCmpW) / 2;
+      const topY = 98;
+
+      // Título derecha
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Superpuestas a la misma altura', cxR, 68);
+
+      // Original en azul-verde suave
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.fillRect(leftX, topY, origCmpW, cmpH);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(leftX, topY, origCmpW, cmpH);
+
+      // Doblada en verde (si encaja) o rojo (si se deforma)
+      ctx.fillStyle = sameShape ? 'rgba(132, 204, 22, 0.30)' : 'rgba(244, 63, 94, 0.30)';
+      ctx.fillRect(leftX, topY, curCmpW, cmpH);
+      ctx.strokeStyle = sameShape ? '#a3e635' : '#fb7185';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash(sameShape ? [] : [6, 4]);
+      ctx.strokeRect(leftX, topY, curCmpW, cmpH);
+      ctx.setLineDash([]);
+
+      // Diagonales compartidas
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(leftX, topY + cmpH);
+      ctx.lineTo(leftX + origCmpW, topY);
+      ctx.stroke();
+
+      ctx.strokeStyle = sameShape ? '#bef264' : '#fda4af';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(leftX, topY + cmpH);
+      ctx.lineTo(leftX + curCmpW, topY);
+      ctx.stroke();
+
+      ctx.fillStyle = sameShape ? '#bef264' : '#fda4af';
+      ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(
+        sameShape ? '✅ ¡Las diagonales coinciden!' : `❌ Desajuste del ${fmt(cur.ratioDiffPct, 1)} %`,
+        cxR,
+        topY + cmpH + 34,
+      );
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Azul: hoja original · Borde color: hoja doblada', cxR, H - 22);
+
+      // Métricas
+      fdRatioLbl.textContent = fmt(fdState.ratio, 3);
+      fdCountEl.textContent =
+        fdState.folds === 0
+          ? '0 dobleces (Original)'
+          : `${fdState.folds} ${fdState.folds === 1 ? 'doblez' : 'dobleces'}`;
+      fdCompareEl.textContent = `${fmt(fdState.ratio, 3)} → ${fmt(cur.ratio, 3)}`;
+      fdVerdictEl.textContent = sameShape
+        ? `✅ ¡Idéntica! (${fmt(cur.ratioDiffPct, 1)} % error)`
+        : `❌ Cambia un ${fmt(cur.ratioDiffPct, 1)} %`;
+      fdVerdictEl.className = sameShape ? 'hl-lime' : 'hl-rose';
+      fdBadge.textContent = `Proporción ${fmt(fdState.ratio, 3)} · ${fdState.folds} ${fdState.folds === 1 ? 'doblez' : 'dobleces'}`;
+    };
+
+    const triggerFoldAnim = () => {
+      cancelAnimationFrame(fdState.animId);
+      fdState.animT = 0;
+      const start = performance.now();
+      const step = (now: number) => {
+        fdState.animT = Math.min(1, (now - start) / 360);
+        renderFold();
+        if (fdState.animT < 1) fdState.animId = requestAnimationFrame(step);
+      };
+      fdState.animId = requestAnimationFrame(step);
+    };
+
+    root.querySelector<HTMLButtonElement>('[data-fd-fold]')!.addEventListener('click', () => {
+      if (fdState.folds < 5) {
+        fdState.folds++;
+        triggerFoldAnim();
+      }
+    });
+    root.querySelector<HTMLButtonElement>('[data-fd-reset]')!.addEventListener('click', () => {
+      fdState.folds = 0;
+      fdState.animT = 1;
+      renderFold();
+    });
+    fdRatioIn.addEventListener('input', () => {
+      fdState.ratio = Number(fdRatioIn.value);
+      fdState.animT = 1;
+      renderFold();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-fd-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fdState.ratio = Number(btn.dataset.fdPreset) || SQRT2;
+        fdRatioIn.value = String(fdState.ratio);
+        fdState.folds = 0;
+        fdState.animT = 1;
+        root.querySelectorAll<HTMLButtonElement>('[data-fd-preset]').forEach((b) =>
+          b.classList.toggle('is-active', b === btn),
+        );
+        renderFold();
+      });
+    });
+
+    // =========================================================================
+    // PASO 02: ¿POR QUÉ √2? (PUZZLE A0 -> A8)
+    // =========================================================================
+    const pzSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-puzzle]')!, 760, 430);
+    const pzLevelIn = root.querySelector<HTMLInputElement>('[data-pz-level]')!;
+    const pzLevelLbl = root.querySelector<HTMLElement>('[data-pz-level-lbl]')!;
+    const pzDimEl = root.querySelector<HTMLElement>('[data-pz-dim]')!;
+    const pzFracEl = root.querySelector<HTMLElement>('[data-pz-frac]')!;
+    const pzCountEl = root.querySelector<HTMLElement>('[data-pz-count]')!;
+    const pzUseEl = root.querySelector<HTMLElement>('[data-pz-use]')!;
+    const pzBadge = root.querySelector<HTMLElement>('[data-pz-badge]')!;
+
+    const pzState = { cutDepth: 5, selectedN: 4 };
+    interface HitRect { n: number; x: number; y: number; w: number; h: number }
+    let pzRects: HitRect[] = [];
+
+    const renderPuzzle = () => {
+      const { ctx, w: W, h: H } = pzSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // A0 apaisado ocupando el centro (1189 × 841)
+      const padX = 120;
+      const boxW = W - padX * 2;
+      const boxH = boxW / SQRT2;
+      const x0 = padX;
+      const y0 = (H - boxH) / 2 + 12;
+
+      pzRects = [];
+      let curX = x0;
+      let curY = y0;
+      let curW = boxW;
+      let curH = boxH;
+
+      // Dividir recursivamente dejando el resto más grande etiquetado como A1, A2, A3...
+      const total = Math.max(0, pzState.cutDepth);
+      for (let i = 0; i <= total; i++) {
+        if (i === total) {
+          pzRects.push({ n: i, x: curX, y: curY, w: curW, h: curH });
+        } else {
+          // A_(i+1) ocupa la primera mitad
+          if (curW >= curH) {
+            const halfW = curW / 2;
+            pzRects.push({ n: i + 1, x: curX, y: curY, w: halfW, h: curH });
+            curX += halfW;
+            curW = halfW;
+          } else {
+            const halfH = curH / 2;
+            pzRects.push({ n: i + 1, x: curX, y: curY, w: curW, h: halfH });
+            curY += halfH;
+            curH = halfH;
+          }
+        }
+      }
+
+      pzRects.forEach((r) => {
+        const info = ISO_A_SIZES[r.n] || ISO_A_SIZES[8];
+        const isSel = r.n === pzState.selectedN;
+        ctx.fillStyle = isSel ? `${info.color}55` : `${info.color}22`;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeStyle = isSel ? '#ffffff' : info.color;
+        ctx.lineWidth = isSel ? 3 : 1.5;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        ctx.fillStyle = isSel ? '#ffffff' : '#ecfccb';
+        const fSize = clamp(Math.min(r.w, r.h) * 0.28, 10, 34);
+        ctx.font = `800 ${fSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(info.label, r.x + r.w / 2, r.y + r.h / 2 - (r.h > 64 ? 9 : 0));
+
+        if (r.h > 64 && r.w > 64) {
+          ctx.fillStyle = isSel ? '#ecfccb' : '#cbd5e1';
+          ctx.font = `600 ${clamp(Math.min(r.w, r.h) * 0.09, 9, 12)}px "Plus Jakarta Sans", system-ui, sans-serif`;
+          ctx.fillText(`${info.widthMm}×${info.heightMm}`, r.x + r.w / 2, r.y + r.h / 2 + fSize * 0.65);
+        }
+      });
+
+      // Dimensiones exteriores de A0
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('A0 completo = 1189 × 841 mm = 1,00 m² exacto (0 % recortes)', W / 2, H - 10);
+
+      const sel = ISO_A_SIZES[pzState.selectedN] || ISO_A_SIZES[4];
+      const count = 2 ** sel.n;
+      pzLevelLbl.textContent = `Hasta ${ISO_A_SIZES[Math.min(8, total + 1)].label}`;
+      pzDimEl.textContent = `${sel.widthMm} × ${sel.heightMm} mm`;
+      pzFracEl.textContent = count === 1 ? '1 m² completo' : `1 / ${count} m²`;
+      pzCountEl.textContent = `${count} ${count === 1 ? 'hoja' : 'hojas'}`;
+      pzUseEl.textContent = sel.example;
+      pzBadge.textContent = `Seleccionado: ${sel.label} (${sel.widthMm} × ${sel.heightMm} mm) · Clica otra sección`;
+      root.querySelectorAll<HTMLButtonElement>('[data-pz-sel]').forEach((b) =>
+        b.classList.toggle('is-active', Number(b.dataset.pzSel) === pzState.selectedN),
+      );
+    };
+
+    pzSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, pzSetup.canvas, pzSetup.w, pzSetup.h);
+      for (let i = pzRects.length - 1; i >= 0; i--) {
+        const r = pzRects[i];
+        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+          pzState.selectedN = r.n;
+          renderPuzzle();
+          break;
+        }
+      }
+    });
+    pzLevelIn.addEventListener('input', () => {
+      pzState.cutDepth = Number(pzLevelIn.value);
+      if (pzState.selectedN > pzState.cutDepth + 1) pzState.selectedN = pzState.cutDepth;
+      renderPuzzle();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-pz-sel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const n = Number(btn.dataset.pzSel) || 0;
+        pzState.selectedN = n;
+        pzState.cutDepth = Math.max(pzState.cutDepth, Math.min(7, n));
+        pzLevelIn.value = String(pzState.cutDepth);
+        renderPuzzle();
+      });
+    });
+
+    // =========================================================================
+    // PASO 03: VENTAJAS REALES (71 %, 141 %, BÁSCULA)
+    // =========================================================================
+    const pkSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-perks]')!, 760, 420);
+    const pk2upCtrl = root.querySelector<HTMLElement>('[data-pk-2up-ctrl]')!;
+    const pkWeightCtrl = root.querySelector<HTMLElement>('[data-pk-weight-ctrl]')!;
+    const pkCmpBtn = root.querySelector<HTMLButtonElement>('[data-pk-cmp-letter]')!;
+    const pkQtyIn = root.querySelector<HTMLInputElement>('[data-pk-qty]')!;
+    const pkQtyLbl = root.querySelector<HTMLElement>('[data-pk-qty-lbl]')!;
+    const pkMetrics = root.querySelector<HTMLElement>('[data-pk-metrics]')!;
+    const pkBadge = root.querySelector<HTMLElement>('[data-pk-badge]')!;
+
+    const pkState = {
+      mode: '2up' as '2up' | 'zoom' | 'weight',
+      cmpLetter: false,
+      gsm: 80,
+      sizeN: 4,
+      qty: 16,
+    };
+
+    const renderPerks = () => {
+      const { ctx, w: W, h: H } = pkSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      if (pkState.mode === '2up') {
+        const showPair = pkState.cmpLetter;
+        const drawTwoUp = (cx: number, label: string, pW: number, pH: number, accent: string) => {
+          const sheetW = showPair ? 290 : 410;
+          const sheetH = sheetW * (pW / pH);
+          const x = cx - sheetW / 2;
+          const y = 112 + (230 - sheetH) / 2;
+          const fit = twoUpFit(pW, pH);
+
+          // Hoja contenedora (desperdicio en rojo)
+          ctx.fillStyle = fit.wastePct > 1 ? 'rgba(244, 63, 94, 0.36)' : 'rgba(132, 204, 22, 0.2)';
+          ctx.fillRect(x, y, sheetW, sheetH);
+          ctx.strokeStyle = fit.wastePct > 1 ? '#fb7185' : '#a3e635';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, sheetW, sheetH);
+
+          // 2 páginas reducidas dentro
+          const pgW = pW * fit.scale * (sheetW / pH);
+          const pgH = pH * fit.scale * (sheetW / pH);
+          const totalInnerW = pgW * 2;
+          const startX = x + (sheetW - totalInnerW) / 2;
+          const startY = y + (sheetH - pgH) / 2;
+
+          drawMiniDoc(ctx, startX, startY, pgW, pgH, '#f8fafc', accent);
+          drawMiniDoc(ctx, startX + pgW, startY, pgW, pgH, '#f8fafc', accent);
+
+          ctx.fillStyle = '#ecfccb';
+          ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, cx, y - 16);
+
+          ctx.fillStyle = fit.wastePct > 1 ? '#fda4af' : '#bef264';
+          ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(
+            `Zoom: ${fmt(fit.scale * 100, 1)} % · Desperdicio: ${fmt(fit.wastePct, 1)} %`,
+            cx,
+            y + sheetH + 24,
+          );
+        };
+
+        if (showPair) {
+          drawTwoUp(198, '🇪🇺 ISO A4 (210 × 297)', 210, 297, '#84cc16');
+          drawTwoUp(562, '🇺🇸 US Letter (215,9 × 279,4)', 215.9, 279.4, '#38bdf8');
+          pkMetrics.innerHTML =
+            `<div class="m-card"><span>A4 desperdiciado</span><strong class="hl-lime">0,0 % (encaje exacto)</strong></div>` +
+            `<div class="m-card"><span>US Letter desperdiciado</span><strong class="hl-rose">16,3 % (banda roja)</strong></div>`;
+        } else {
+          drawTwoUp(W / 2, '2 páginas A4 dentro de 1 hoja A4 apaisada', 210, 297, '#84cc16');
+          pkMetrics.innerHTML =
+            `<div class="m-card"><span>Factor exacto de escala</span><strong class="hl-cyan">1 / √2 = 70,7 %</strong></div>` +
+            `<div class="m-card"><span>Papel aprovechado</span><strong class="hl-lime">100,0 % (cero margen)</strong></div>`;
+        }
+        pkBadge.textContent = '🖨️ Botón «71 %» de la fotocopiadora = 1 / √2 ≈ 0,7071';
+      } else if (pkState.mode === 'zoom') {
+        const a4W = 148;
+        const a4H = a4W * SQRT2;
+        const a3W = a4W * SQRT2;
+        const a3H = a4H * SQRT2;
+
+        drawMiniDoc(ctx, 118, 128 + (a3H - a4H) / 2, a4W, a4H, '#f8fafc', '#38bdf8');
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('A4 (100 %)', 118 + a4W / 2, 108);
+
+        // Flecha ×141 %
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText('× √2 →', 328, 224);
+        ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText('141,4 %', 328, 244);
+
+        drawMiniDoc(ctx, 398, 84, a3W, a3H, '#f8fafc', '#84cc16');
+        ctx.fillStyle = '#bef264';
+        ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText('A3 (297 × 420 mm · ¡el doble de área!)', 398 + a3W / 2, 68);
+
+        pkMetrics.innerHTML =
+          `<div class="m-card"><span>Zoom de lado</span><strong class="hl-amber">√2 = 141,4 %</strong></div>` +
+          `<div class="m-card"><span>Cambio de área</span><strong class="hl-lime">(√2)² = ×2 exacto</strong></div>`;
+        pkBadge.textContent = '🔍 Botón «141 %» de la fotocopiadora = √2 ≈ 1,4142';
+      } else {
+        const wOne = sheetWeightGrams(pkState.sizeN, pkState.gsm, 1);
+        const wTotal = sheetWeightGrams(pkState.sizeN, pkState.gsm, pkState.qty);
+        const sizeLabel = ISO_A_SIZES[pkState.sizeN].label;
+
+        // Pila de folios sobre báscula
+        const stackLayers = Math.min(18, Math.max(1, Math.round(pkState.qty / 28)));
+        const cx = W / 2;
+        const baseY = 258;
+        for (let i = 0; i < stackLayers; i++) {
+          const ly = baseY - i * 6;
+          ctx.fillStyle = i === stackLayers - 1 ? '#f8fafc' : '#cbd5e1';
+          roundRectPath(ctx, cx - 108, ly - 14, 216, 12, 3);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(15,23,42,0.35)';
+          ctx.lineWidth = 1;
+          roundRectPath(ctx, cx - 108, ly - 14, 216, 12, 3);
+          ctx.stroke();
+        }
+
+        // Cuerpo de la báscula
+        ctx.fillStyle = '#0f232b';
+        roundRectPath(ctx, cx - 145, baseY + 6, 290, 96, 16);
+        ctx.fill();
+        ctx.strokeStyle = '#84cc16';
+        ctx.lineWidth = 2;
+        roundRectPath(ctx, cx - 145, baseY + 6, 290, 96, 16);
+        ctx.stroke();
+
+        // Pantalla digital
+        ctx.fillStyle = '#04120b';
+        roundRectPath(ctx, cx - 106, baseY + 26, 212, 54, 10);
+        ctx.fill();
+        ctx.fillStyle = '#a3e635';
+        ctx.font = '800 30px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const weightStr = wTotal >= 1000 ? `${fmt(wTotal / 1000, 2)} kg` : `${fmt(wTotal, wTotal % 1 === 0 ? 0 : 1)} g`;
+        ctx.fillText(weightStr, cx, baseY + 53);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(
+          `${pkState.qty} × ${sizeLabel} (${pkState.gsm} g/m²) · ${pkState.gsm} ÷ ${2 ** pkState.sizeN} = ${fmt(wOne, wOne % 1 === 0 ? 0 : 2)} g por hoja`,
+          cx,
+          H - 22,
+        );
+
+        pkMetrics.innerHTML =
+          `<div class="m-card"><span>Peso de 1 hoja ${sizeLabel}</span><strong class="hl-cyan">${fmt(wOne, wOne % 1 === 0 ? 0 : 2)} g</strong></div>` +
+          `<div class="m-card"><span>Peso total (${pkState.qty} hojas)</span><strong class="hl-lime">${weightStr}</strong></div>`;
+        pkBadge.textContent = `⚖️ Báscula exacta · 1 hoja ${sizeLabel} = 1/${2 ** pkState.sizeN} m²`;
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-pk-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pkState.mode = btn.dataset.pkMode as typeof pkState.mode;
+        pk2upCtrl.style.display = pkState.mode === '2up' ? 'flex' : 'none';
+        pkWeightCtrl.style.display = pkState.mode === 'weight' ? 'flex' : 'none';
+        root.querySelectorAll<HTMLButtonElement>('[data-pk-mode]').forEach((b) =>
+          b.classList.toggle('is-active', b === btn),
+        );
+        renderPerks();
+      });
+    });
+    pkCmpBtn.addEventListener('click', () => {
+      pkState.cmpLetter = !pkState.cmpLetter;
+      pkCmpBtn.classList.toggle('is-active', pkState.cmpLetter);
+      pkCmpBtn.setAttribute('aria-pressed', String(pkState.cmpLetter));
+      renderPerks();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-pk-gsm]').forEach((b) => {
+      b.addEventListener('click', () => {
+        pkState.gsm = Number(b.dataset.pkGsm) || 80;
+        root.querySelectorAll<HTMLButtonElement>('[data-pk-gsm]').forEach((x) => x.classList.toggle('is-active', x === b));
+        renderPerks();
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-pk-size]').forEach((b) => {
+      b.addEventListener('click', () => {
+        pkState.sizeN = Number(b.dataset.pkSize) || 4;
+        root.querySelectorAll<HTMLButtonElement>('[data-pk-size]').forEach((x) => x.classList.toggle('is-active', x === b));
+        renderPerks();
+      });
+    });
+    pkQtyIn.addEventListener('input', () => {
+      pkState.qty = Number(pkQtyIn.value);
+      pkQtyLbl.textContent = `${pkState.qty} ${pkState.qty === 1 ? 'hoja' : 'hojas'}`;
+      renderPerks();
+    });
+
+    // =========================================================================
+    // PASO 04: PAPELES DEL MUNDO
+    // =========================================================================
+    const wpSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-world]')!, 760, 440);
+    const wpDimEl = root.querySelector<HTMLElement>('[data-wp-dim]')!;
+    const wpRatioEl = root.querySelector<HTMLElement>('[data-wp-ratio]')!;
+    const wpFoldEl = root.querySelector<HTMLElement>('[data-wp-fold]')!;
+    const wpWasteEl = root.querySelector<HTMLElement>('[data-wp-waste]')!;
+    const wpBadge = root.querySelector<HTMLElement>('[data-wp-badge]')!;
+    const wpNameEl = root.querySelector<HTMLElement>('[data-wp-name]')!;
+    const wpProsEl = root.querySelector<HTMLElement>('[data-wp-pros]')!;
+    const wpConsEl = root.querySelector<HTMLElement>('[data-wp-cons]')!;
+
+    let selectedPaperId = 'us-letter';
+
+    const renderWorld = () => {
+      const p = WORLD_PAPERS.find((x) => x.id === selectedPaperId) || WORLD_PAPERS[1];
+      const r = aspectRatio(p.widthMm, p.heightMm);
+      const folded = foldSheet(p.widthMm, p.heightMm, 1);
+      const fit = twoUpFit(p.widthMm, p.heightMm);
+
+      const { ctx, w: W, h: H } = wpSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const colW = (W - 60) / 3;
+      const centers = [30 + colW * 0.5, 30 + colW * 1.5, 30 + colW * 2.5];
+
+      // 3 marcos de panel
+      for (let i = 0; i < 3; i++) {
+        const px = 20 + i * (colW + 10);
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        roundRectPath(ctx, px, 56, colW, 356, 14);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+        ctx.lineWidth = 1;
+        roundRectPath(ctx, px, 56, colW, 356, 14);
+        ctx.stroke();
+      }
+
+      // PANEL 1: Tamaño real comparado con A4
+      const scaleMm = 0.62;
+      const a4w = 210 * scaleMm;
+      const a4h = 297 * scaleMm;
+      const pw = p.widthMm * scaleMm;
+      const ph = p.heightMm * scaleMm;
+      const cy = 248;
+
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('1. Tamaño real vs. A4', centers[0], 86);
+
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.16)';
+      ctx.fillRect(centers[0] - a4w / 2, cy - a4h / 2, a4w, a4h);
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(centers[0] - a4w / 2, cy - a4h / 2, a4w, a4h);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = `${p.color}44`;
+      ctx.fillRect(centers[0] - pw / 2, cy - ph / 2, pw, ph);
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(centers[0] - pw / 2, cy - ph / 2, pw, ph);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`${fmt(p.widthMm, p.widthMm % 1 === 0 ? 0 : 1)} × ${fmt(p.heightMm, p.heightMm % 1 === 0 ? 0 : 1)} mm`, centers[0], 392);
+
+      // PANEL 2: Forma al doblarlo
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('2. Al doblarlo por la mitad', centers[1], 86);
+
+      const cmpH = 190;
+      const origCw = cmpH / r;
+      const foldCw = cmpH / folded.ratio;
+      const lx = centers[1] - Math.max(origCw, foldCw) / 2;
+      const ty = 148;
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillRect(lx, ty, origCw, cmpH);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lx, ty, origCw, cmpH);
+
+      ctx.fillStyle = p.usesSqrt2 ? 'rgba(132, 204, 22, 0.28)' : 'rgba(244, 63, 94, 0.30)';
+      ctx.fillRect(lx, ty, foldCw, cmpH);
+      ctx.strokeStyle = p.usesSqrt2 ? '#a3e635' : '#fb7185';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(lx, ty, foldCw, cmpH);
+
+      ctx.fillStyle = p.usesSqrt2 ? '#bef264' : '#fda4af';
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(
+        p.usesSqrt2 ? '✅ Misma forma' : `❌ Cambia ${fmt(folded.ratioDiffPct, 1)} %`,
+        centers[1],
+        392,
+      );
+
+      // PANEL 3: Desperdicio 2-en-1
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('3. Desperdicio 2-en-1', centers[2], 86);
+
+      const sW = 190;
+      const sH = sW * (Math.min(p.widthMm, p.heightMm) / Math.max(p.widthMm, p.heightMm));
+      const bx = centers[2] - sW / 2;
+      const by = cy - sH / 2;
+
+      ctx.fillStyle = fit.wastePct > 1 ? 'rgba(244, 63, 94, 0.42)' : 'rgba(132, 204, 22, 0.22)';
+      ctx.fillRect(bx, by, sW, sH);
+      ctx.strokeStyle = fit.wastePct > 1 ? '#fb7185' : '#a3e635';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, sW, sH);
+
+      const innerW = Math.min(p.widthMm, p.heightMm) * fit.scale * (sW / Math.max(p.widthMm, p.heightMm));
+      const innerH = Math.max(p.widthMm, p.heightMm) * fit.scale * (sW / Math.max(p.widthMm, p.heightMm));
+      drawMiniDoc(ctx, centers[2] - innerW, cy - innerH / 2, innerW, innerH, '#f8fafc', p.color);
+      drawMiniDoc(ctx, centers[2], cy - innerH / 2, innerW, innerH, '#f8fafc', p.color);
+
+      ctx.fillStyle = fit.wastePct > 1 ? '#fda4af' : '#bef264';
+      ctx.font = '800 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`${fmt(fit.wastePct, 1)} % papel perdido`, centers[2], 392);
+
+      // Métricas y tarjetas
+      wpDimEl.textContent = `${fmt(p.widthMm, p.widthMm % 1 === 0 ? 0 : 1)} × ${fmt(p.heightMm, p.heightMm % 1 === 0 ? 0 : 1)} mm`;
+      wpRatioEl.textContent = fmt(r, 3);
+      wpFoldEl.textContent = p.usesSqrt2 ? '0 % (idéntica)' : `+${fmt(folded.ratioDiffPct, 1)} % deformación`;
+      wpFoldEl.className = p.usesSqrt2 ? 'hl-lime' : 'hl-rose';
+      wpWasteEl.textContent = fit.wastePct < 0.5 ? `${fmt(fit.wastePct, 1)} % (perfecto)` : `${fmt(fit.wastePct, 1)} % vacío`;
+      wpWasteEl.className = fit.wastePct < 1 ? 'hl-lime' : 'hl-rose';
+      wpBadge.textContent = `${p.emoji} ${p.name} frente a ISO A4`;
+      wpNameEl.textContent = `${p.emoji} ${p.name} · ${p.region}`;
+      wpProsEl.textContent = p.pros;
+      wpConsEl.textContent = p.cons;
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-wp-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedPaperId = btn.dataset.wpBtn!;
+        root.querySelectorAll<HTMLButtonElement>('[data-wp-btn]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderWorld();
+      });
+    });
+
+    // Arranque inicial
+    renderFold();
+    renderPuzzle();
+    renderPerks();
+    renderWorld();
+  }
+</script>
+
+<style>
+  .paplab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .paplab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .paplab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .paplab :global(.hl-lime) { color: #a3e635; }
+  .paplab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .paplab :global(.hl-cyan) { color: #38bdf8; }
+  .paplab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .paplab :global(.hl-amber) { color: #fbbf24; }
+  .paplab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .paplab :global(.hl-rose) { color: #fb7185; }
+
+  .paplab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .paplab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.4rem;
+    padding: 0.56rem 0.9rem;
+    white-space: nowrap;
+  }
+  .paplab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.66rem; padding: 0.18rem 0.42rem; }
+
+  .paplab-panel { display: none; }
+  .paplab-panel.is-active { display: block; }
+
+  .paplab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .paplab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 264px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .size-grid { display: grid; gap: 0.35rem; grid-template-columns: repeat(4, 1fr); }
+  .mini-grid-3 { display: grid; gap: 0.35rem; grid-template-columns: repeat(3, 1fr); }
+  .size-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.48rem 0.2rem;
+  }
+  .size-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.73rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.56rem 0.74rem;
+    width: 100%;
+  }
+  .world-btn { justify-content: space-between; }
+  .ratio-tag { border-radius: 999px; font-size: 0.64rem; padding: 0.16rem 0.44rem; }
+  .ratio-tag.is-ok { background: rgba(132, 204, 22, 0.22); color: var(--world-accent-ink); }
+  .ratio-tag.is-warn { background: rgba(244, 63, 94, 0.18); color: #be123c; }
+  :global([data-theme="dark"]) .ratio-tag.is-warn { color: #fda4af; }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-btn.is-active .ratio-tag { background: rgba(7, 20, 6, 0.18); color: #071406; }
+  .sb-action-btn.is-primary { background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-raised)); border-color: var(--world-accent); color: var(--world-accent-ink); justify-content: center; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.7rem/1 var(--mono); padding: 0.24rem 0.56rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .paplab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .paplab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .paplab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.86rem/1.15 var(--mono); }
+
+  .canvas-shell { align-items: center; background: #041217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-clickable { cursor: pointer; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 22, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  .world-cards { display: grid; gap: 0.95rem; grid-template-columns: repeat(3, 1fr); }
+  .w-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--world-accent);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem 1.15rem;
+  }
+  .w-card.is-con { border-top-color: #f43f5e; }
+  .w-card.is-info { border-top-color: #38bdf8; }
+  .w-kicker { color: var(--muted); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .w-card h3 { color: var(--ink-strong); font-family: var(--display); font-size: 1rem; line-height: 1.28; margin: 0; }
+  .w-card p { color: var(--muted); font-size: 0.86rem; line-height: 1.58; margin: 0; }
+
+  .formula-grid-2 { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.94rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-2, .world-cards { grid-template-columns: 1fr; }
+  }
+</style>

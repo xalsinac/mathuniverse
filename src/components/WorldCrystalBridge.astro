@@ -1,0 +1,244 @@
+---
+import { WORLD_BRIDGE_LINKS } from '../data/world';
+import type { BridgeOrbit } from '../data/world';
+
+interface Props {
+  experienceId: string;
+}
+
+const { experienceId } = Astro.props;
+const links = WORLD_BRIDGE_LINKS[experienceId] ?? [];
+
+const ORBIT_LABEL: Record<BridgeOrbit, string> = {
+  academy: 'Math Academy',
+  lab: 'Math Lab',
+  simulator: 'Math Simulator',
+};
+---
+
+{links.length > 0 && (
+  <aside class="wb-wrap" aria-label="Enlaces relacionados en Math Universe">
+    <span class="wb-heading">Profundiza en las matemáticas que hay detrás</span>
+    <div class="wb-stack">
+      {links.map((item) => (
+        <a
+          href={item.href}
+          class={`wb-crystal is-${item.orbit}`}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener noreferrer' : undefined}
+        >
+          <span class="wb-badge">{ORBIT_LABEL[item.orbit]}</span>
+          <span class="wb-text">
+            <span class="wb-kicker">{item.kicker}</span>
+            <span class="wb-title">{item.title}</span>
+          </span>
+          <span class="wb-arrow" aria-hidden="true">{item.external ? '↗' : '→'}</span>
+        </a>
+      ))}
+    </div>
+  </aside>
+)}
+
+<style>
+  .wb-wrap {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin: 2.25rem auto 0.5rem;
+    width: 100%;
+  }
+
+  .wb-heading {
+    color: var(--muted);
+    font: 700 0.72rem/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .wb-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 680px;
+    width: 100%;
+  }
+
+  .wb-crystal {
+    align-items: center;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    display: inline-flex;
+    gap: 0.95rem;
+    padding: 0.95rem 1.4rem;
+    text-decoration: none;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    width: 100%;
+  }
+
+  .wb-crystal:hover {
+    transform: translateY(-2px);
+  }
+
+  .wb-badge {
+    border-radius: 999px;
+    flex-shrink: 0;
+    font: 800 0.7rem/1 var(--mono);
+    letter-spacing: 0.07em;
+    padding: 0.42rem 0.78rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .wb-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.16rem;
+    min-width: 0;
+  }
+
+  .wb-kicker {
+    font: 600 0.72rem/1.2 var(--sans);
+    letter-spacing: 0.06em;
+    opacity: 0.92;
+    text-transform: uppercase;
+  }
+
+  .wb-title {
+    font: 700 0.98rem/1.3 var(--display);
+  }
+
+  .wb-arrow {
+    flex-shrink: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    transition: transform 0.2s ease;
+  }
+
+  .wb-crystal:hover .wb-arrow {
+    transform: translateX(4px);
+  }
+
+  /* ==================== ÁMBAR · MATH ACADEMY ==================== */
+  .wb-crystal.is-academy {
+    background: linear-gradient(135deg, rgba(254, 243, 199, 0.86), rgba(253, 230, 138, 0.68));
+    border: 1.5px solid rgba(217, 119, 6, 0.45);
+    box-shadow: 0 10px 24px -10px rgba(217, 119, 6, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+    color: #78350f;
+  }
+  .wb-crystal.is-academy:hover {
+    background: linear-gradient(135deg, rgba(254, 243, 199, 0.96), rgba(253, 230, 138, 0.86));
+    border-color: rgba(217, 119, 6, 0.82);
+  }
+  .wb-crystal.is-academy .wb-badge {
+    background: linear-gradient(135deg, #fcd34d, #f59e0b);
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+    color: #1c1917;
+  }
+  .wb-crystal.is-academy .wb-kicker,
+  .wb-crystal.is-academy .wb-arrow { color: #b45309; }
+  .wb-crystal.is-academy .wb-title { color: #451a03; }
+
+  :global([data-theme="dark"]) .wb-crystal.is-academy {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(234, 179, 8, 0.1));
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    box-shadow: 0 10px 28px -10px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(254, 243, 199, 0.22);
+    color: #fef3c7;
+  }
+  :global([data-theme="dark"]) .wb-crystal.is-academy:hover {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 179, 8, 0.16));
+    border-color: rgba(252, 211, 77, 0.78);
+    box-shadow: 0 16px 34px -10px rgba(245, 158, 11, 0.48), inset 0 1px 0 rgba(254, 243, 199, 0.35);
+  }
+  :global([data-theme="dark"]) .wb-crystal.is-academy .wb-kicker,
+  :global([data-theme="dark"]) .wb-crystal.is-academy .wb-arrow { color: #fcd34d; }
+  :global([data-theme="dark"]) .wb-crystal.is-academy .wb-title { color: #fffbeb; }
+
+  /* ==================== AZUL · MATH LAB ==================== */
+  .wb-crystal.is-lab {
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.86), rgba(191, 219, 254, 0.68));
+    border: 1.5px solid rgba(37, 99, 235, 0.4);
+    box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+    color: #1e3a8a;
+  }
+  .wb-crystal.is-lab:hover {
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.96), rgba(191, 219, 254, 0.86));
+    border-color: rgba(37, 99, 235, 0.78);
+  }
+  .wb-crystal.is-lab .wb-badge {
+    background: linear-gradient(135deg, #60a5fa, #3b82f6);
+    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+    color: #0f172a;
+  }
+  .wb-crystal.is-lab .wb-kicker,
+  .wb-crystal.is-lab .wb-arrow { color: #1d4ed8; }
+  .wb-crystal.is-lab .wb-title { color: #172554; }
+
+  :global([data-theme="dark"]) .wb-crystal.is-lab {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.1));
+    border: 1px solid rgba(96, 165, 250, 0.42);
+    box-shadow: 0 10px 28px -10px rgba(59, 130, 246, 0.35), inset 0 1px 0 rgba(219, 234, 254, 0.22);
+    color: #dbeafe;
+  }
+  :global([data-theme="dark"]) .wb-crystal.is-lab:hover {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(37, 99, 235, 0.16));
+    border-color: rgba(147, 197, 253, 0.78);
+    box-shadow: 0 16px 34px -10px rgba(59, 130, 246, 0.48), inset 0 1px 0 rgba(219, 234, 254, 0.35);
+  }
+  :global([data-theme="dark"]) .wb-crystal.is-lab .wb-kicker,
+  :global([data-theme="dark"]) .wb-crystal.is-lab .wb-arrow { color: #93c5fd; }
+  :global([data-theme="dark"]) .wb-crystal.is-lab .wb-title { color: #eff6ff; }
+
+  /* ==================== CIAN · MATH SIMULATOR ==================== */
+  .wb-crystal.is-simulator {
+    background: linear-gradient(135deg, rgba(207, 250, 254, 0.86), rgba(165, 243, 252, 0.68));
+    border: 1.5px solid rgba(8, 145, 178, 0.42);
+    box-shadow: 0 10px 24px -10px rgba(8, 145, 178, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+    color: #164e63;
+  }
+  .wb-crystal.is-simulator:hover {
+    background: linear-gradient(135deg, rgba(207, 250, 254, 0.96), rgba(165, 243, 252, 0.86));
+    border-color: rgba(8, 145, 178, 0.78);
+  }
+  .wb-crystal.is-simulator .wb-badge {
+    background: linear-gradient(135deg, #67e8f9, #06b6d4);
+    box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35);
+    color: #082f49;
+  }
+  .wb-crystal.is-simulator .wb-kicker,
+  .wb-crystal.is-simulator .wb-arrow { color: #0e7490; }
+  .wb-crystal.is-simulator .wb-title { color: #083344; }
+
+  :global([data-theme="dark"]) .wb-crystal.is-simulator {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(56, 189, 248, 0.08));
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    box-shadow: 0 10px 28px -10px rgba(6, 182, 212, 0.32), inset 0 1px 0 rgba(207, 250, 254, 0.2);
+    color: #cffafe;
+  }
+  :global([data-theme="dark"]) .wb-crystal.is-simulator:hover {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.26), rgba(56, 189, 248, 0.14));
+    border-color: rgba(103, 232, 249, 0.78);
+    box-shadow: 0 16px 34px -10px rgba(6, 182, 212, 0.45), inset 0 1px 0 rgba(207, 250, 254, 0.32);
+  }
+  :global([data-theme="dark"]) .wb-crystal.is-simulator .wb-kicker,
+  :global([data-theme="dark"]) .wb-crystal.is-simulator .wb-arrow { color: #67e8f9; }
+  :global([data-theme="dark"]) .wb-crystal.is-simulator .wb-title { color: #ecfeff; }
+
+  @media (max-width: 640px) {
+    .wb-crystal {
+      flex-wrap: wrap;
+      gap: 0.55rem 0.75rem;
+      padding: 0.85rem 1rem;
+    }
+    .wb-text {
+      flex-basis: calc(100% - 2rem);
+      order: 2;
+    }
+    .wb-arrow {
+      order: 3;
+    }
+  }
+</style>

@@ -298,8 +298,8 @@ export const worldExperiences: WorldExperience[] = [
       'Basta con que un conductor frene medio segundo en una vía cargada para que nazca una ola de detenciones que viaja hacia atrás durante kilómetros.',
     hiddenMath: 'Ondas de choque y sistemas dinámicos',
     level: '4.º ESO – BACH',
-    href: null,
-    status: 'soon',
+    href: '/world/atascos-fantasma',
+    status: 'live',
     tags: ['atascos', 'tráfico', 'autopista', 'ondas', 'reacción', 'coches', 'sistemas dinámicos'],
   },
   {
@@ -312,8 +312,250 @@ export const worldExperiences: WorldExperience[] = [
       'No es casualidad que un A3 sea el doble de un A4 y un A5 la mitad: sus lados guardan una proporción mágica que solo se cumple con la raíz de 2.',
     hiddenMath: 'Proporcionalidad y raíz cuadrada de 2 (√2)',
     level: '1.º – 3.º ESO',
-    href: null,
-    status: 'soon',
+    href: '/world/papel-a4-raiz2',
+    status: 'live',
     tags: ['papel', 'a4', 'a5', 'folio', 'raíz de 2', 'proporcionalidad', 'semejanza', 'geometría'],
   },
 ];
+
+// =============================================================================
+// PUENTES CRISTALINOS HACIA MATH LAB, MATH ACADEMY Y MATH SIMULATOR
+// =============================================================================
+
+export type BridgeOrbit = 'academy' | 'lab' | 'simulator';
+
+export interface WorldBridgeLink {
+  orbit: BridgeOrbit;
+  kicker: string;
+  title: string;
+  href: string;
+  external?: boolean;
+}
+
+export const WORLD_BRIDGE_LINKS: Record<string, WorldBridgeLink[]> = {
+  'papel-a4-raiz2': [
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Demostración de la irracionalidad de √2',
+      href: '/academy/teoremas/irracionalidad-raiz-2',
+    },
+    {
+      orbit: 'academy',
+      kicker: 'Geometría y proporción',
+      title: 'Teorema de Tales y semejanza',
+      href: '/academy/geometria/teorema-tales-semejanza',
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Números reales y radicales',
+      href: 'https://mathlab-phi.vercel.app/aritmetica/reales_radicales.html',
+      external: true,
+    },
+  ],
+  'criptografia-matrices': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Introducción a matrices',
+      href: 'https://mathlab-phi.vercel.app/algebra/intro_matrices.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Determinantes y matriz inversa',
+      href: 'https://mathlab-phi.vercel.app/algebra/determinantes.html',
+      external: true,
+    },
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Teorema de Rouché–Frobenius',
+      href: '/academy/algebra/rouche-frobenius',
+    },
+  ],
+  'recomendadores-ia': [
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Desigualdad de Cauchy–Schwarz y triangular',
+      href: '/academy/geometria/cauchy-schwarz-triangular',
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Vectores y producto escalar',
+      href: 'https://mathlab-phi.vercel.app/geometria/vectores.html',
+      external: true,
+    },
+  ],
+  'bandadas-pajaros': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Vectores y operaciones geométricas',
+      href: 'https://mathlab-phi.vercel.app/geometria/vectores.html',
+      external: true,
+    },
+  ],
+  'panales-abejas': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Polígonos y ángulos interiores',
+      href: 'https://mathlab-phi.vercel.app/geometria/poligonos.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Áreas y perímetros de figuras planas',
+      href: 'https://mathlab-phi.vercel.app/geometria/areas_perimetros.html',
+      external: true,
+    },
+  ],
+  'gps-trilateracion': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'La circunferencia y sus ecuaciones',
+      href: 'https://mathlab-phi.vercel.app/geometria/conicas_circumferencia.html',
+      external: true,
+    },
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Teorema de Pitágoras por disección',
+      href: '/academy/teoremas/teorema-pitagoras-diseccion',
+    },
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Secciones cónicas 3D',
+      href: '/simulator/secciones-conicas-3d',
+    },
+  ],
+  'huracanes-coriolis': [
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Trigonometría 3D interactiva',
+      href: '/simulator/trigonometria-3d',
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Razones trigonométricas y función seno',
+      href: 'https://mathlab-phi.vercel.app/geometria/trigonometria.html',
+      external: true,
+    },
+  ],
+  'mapas-mercator': [
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Trigonometría 3D interactiva',
+      href: '/simulator/trigonometria-3d',
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Trigonometría (coseno y tangente)',
+      href: 'https://mathlab-phi.vercel.app/geometria/trigonometria.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Funciones exponenciales y logaritmos',
+      href: 'https://mathlab-phi.vercel.app/funciones/funciones_avanzadas.html',
+      external: true,
+    },
+  ],
+  'musica-logaritmos': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Fracciones y proporciones',
+      href: 'https://mathlab-phi.vercel.app/aritmetica/fracciones.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Potencias y exponentes',
+      href: 'https://mathlab-phi.vercel.app/aritmetica/potencias.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Funciones exponenciales y logaritmos',
+      href: 'https://mathlab-phi.vercel.app/funciones/funciones_avanzadas.html',
+      external: true,
+    },
+  ],
+  'atascos-fantasma': [
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Definición de derivada (pendiente instantánea)',
+      href: '/academy/calculo/derivada-definicion',
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Introducción a las derivadas',
+      href: 'https://mathlab-phi.vercel.app/analisis/derivadas_intro.html',
+      external: true,
+    },
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Cálculo visual 3D',
+      href: '/simulator/calculo-visual-3d',
+    },
+  ],
+  'fotos-matrices': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Introducción a matrices',
+      href: 'https://mathlab-phi.vercel.app/algebra/intro_matrices.html',
+      external: true,
+    },
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Trigonometría 3D (ondas coseno)',
+      href: '/simulator/trigonometria-3d',
+    },
+  ],
+  'codigos-dni-ean': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Reglas de divisibilidad y restos',
+      href: 'https://mathlab-phi.vercel.app/tablas/reglas_divisibilidad.html',
+      external: true,
+    },
+  ],
+  'cubo-rubik': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Factoriales y conteo',
+      href: 'https://mathlab-phi.vercel.app/estadistica/factoriales.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Combinatoria y permutaciones',
+      href: 'https://mathlab-phi.vercel.app/estadistica/probabilidad_combinatoria.html',
+      external: true,
+    },
+  ],
+};
