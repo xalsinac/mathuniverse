@@ -1,0 +1,2051 @@
+---
+// Laboratorio interactivo paso a paso: Bandadas de pájaros y bancos de peces (Algoritmo Boids)
+---
+
+<section class="boids-lab" data-boids-lab>
+  <!-- Navegación por capítulos -->
+  <nav class="boids-tabs" role="tablist" aria-label="Pasos del laboratorio Boids">
+    <button type="button" role="tab" aria-selected="true" class="boids-tab is-active" data-boids-tab="flock">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Cielo y Océano en vivo</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="boids-tab" data-boids-tab="rules">
+      <span class="tab-num">02</span>
+      <span class="tab-label">Las 3 reglas</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="boids-tab" data-boids-tab="vecmath">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Suma de vectores</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="boids-tab" data-boids-tab="seven">
+      <span class="tab-num">04</span>
+      <span class="tab-label">La regla del 7</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: CIELO Y OCÉANO EN VIVO ==================== -->
+  <div class="boids-panel is-active" data-boids-panel="flock" role="tabpanel">
+    <div class="boids-card">
+      <div class="boids-card-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Comportamiento emergente sin jefe</span>
+          <h2>Miles de animales coordinados con <span class="hl-violet">cero órdenes centrales</span></h2>
+          <p class="subdesc">
+            Mueve el ratón o el dedo por el lienzo para espantar o atraer a la bandada. Cuando quieras ver las matemáticas en vivo, activa el <strong>Modo Lupa</strong> a la izquierda.
+          </p>
+        </div>
+      </div>
+
+      <div class="habitat-switcher" role="group" aria-label="Elegir ecosistema">
+        <button type="button" class="habitat-btn is-sky is-active" data-habitat="sky" aria-pressed="true">
+          <span class="hb-icon" aria-hidden="true">🐦</span>
+          <span class="hb-text">Estorninos · Cielo al crepúsculo</span>
+        </button>
+        <button type="button" class="habitat-btn is-ocean" data-habitat="ocean" aria-pressed="false">
+          <span class="hb-icon" aria-hidden="true">🐟</span>
+          <span class="hb-text">Banco de peces · Océano</span>
+        </button>
+      </div>
+
+      <div class="flock-stage">
+        <aside class="flock-sidebar" aria-label="Opciones de la simulación">
+          <div class="fs-group">
+            <span class="fs-group-label">Interacción del cursor</span>
+            <button type="button" class="fs-btn is-toggle is-active" data-pointer-mode="repel" aria-pressed="true">
+              🦅 Depredador (espantar)
+            </button>
+            <button type="button" class="fs-btn is-toggle" data-pointer-mode="attract" aria-pressed="false">
+              🧲 Atraer grupo
+            </button>
+          </div>
+
+          <div class="fs-group">
+            <span class="fs-group-label">Impulso</span>
+            <button type="button" class="fs-action-btn" data-flock-gust>
+              🌀 Ráfaga / Viraje
+            </button>
+          </div>
+
+          <div class="fs-group">
+            <span class="fs-group-label">Inspección visual</span>
+            <button type="button" class="fs-btn is-toggle" data-spy-toggle aria-pressed="false">
+              🔍 Modo Lupa · Vectores
+            </button>
+
+            <div class="spy-details" data-spy-details hidden>
+              <span class="spy-readout" data-spy-readout>Vecinos cerca: 0</span>
+              <div class="vector-legend-side">
+                <span><i class="lg-dot" style="--c:#f43f5e"></i> <strong class="hl-rose">Separación</strong> · evitar chocar</span>
+                <span><i class="lg-dot" style="--c:#38bdf8"></i> <strong class="hl-cyan">Alineación</strong> · igualar rumbo</span>
+                <span><i class="lg-dot" style="--c:#84cc16"></i> <strong class="hl-lime">Cohesión</strong> · ir al centro</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell flock-canvas-shell">
+          <canvas
+            class="boids-canvas"
+            data-canvas-flock
+            aria-label="Simulación interactiva en vivo de una bandada de estorninos o un banco de peces con algoritmo Boids"
+          ></canvas>
+          <div class="canvas-badge-tl" data-flock-badge>🐦 Bandada viva · 220 estorninos</div>
+          <div class="canvas-hint-br">Mueve el cursor o pulsa para lanzar una ráfaga</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El milagro del <span class="hl-violet">comportamiento emergente</span></strong>
+        <p>
+          No existe ningún «pájaro capitán» ni ningún «pez general». En 1986 el programador <strong>Craig Reynolds</strong> demostró que si cada individuo mira solo a sus vecinos cercanos y obedece <strong>3 reglas matemáticas locales</strong>, del aparente caos brota una coreografía perfecta (las famosas <em>murmuraciones</em> de estorninos o los remolinos de sardinas).
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-boids-goto="rules">
+          Siguiente: Probar las 3 reglas →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: LAS 3 REGLAS ==================== -->
+  <div class="boids-panel" data-boids-panel="rules" role="tabpanel">
+    <div class="boids-card">
+      <div class="boids-card-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Experimento de Craig Reynolds (1986)</span>
+          <h2>¿Qué pasa si apagas una de las <span class="hl-amber">3 reglas</span>?</h2>
+          <p class="subdesc">
+            Elige un escenario arriba o apaga cada regla en el panel izquierdo. Observa al instante los <strong>choques</strong>, el <strong>centro de masas</strong> y el <strong>orden del rumbo</strong> en tiempo real.
+          </p>
+        </div>
+      </div>
+
+      <div class="rules-presets-bar" role="group" aria-label="Escenarios rápidos de las 3 reglas">
+        <button type="button" class="preset-btn is-balanced is-active" data-rule-preset="balanced" aria-pressed="true">
+          ✨ Equilibrio real
+        </button>
+        <button type="button" class="preset-btn is-nosep" data-rule-preset="no-sep" aria-pressed="false">
+          💥 Sin separación
+        </button>
+        <button type="button" class="preset-btn is-nocoh" data-rule-preset="no-coh" aria-pressed="false">
+          🌬️ Sin cohesión
+        </button>
+        <button type="button" class="preset-btn is-noali" data-rule-preset="no-ali" aria-pressed="false">
+          🐝 Sin alineación
+        </button>
+      </div>
+
+      <div class="rules-stage">
+        <aside class="rules-sidebar" aria-label="Controles de las 3 reglas">
+          <div class="rule-card is-sep" data-rule-card="sep">
+            <div class="rc-top">
+              <strong class="hl-rose">1 · Separación</strong>
+              <div class="rc-right">
+                <span data-w-sep-lbl>100 %</span>
+                <button type="button" class="rc-mute-btn is-active" data-rule-toggle="sep" aria-pressed="true">ON</button>
+              </div>
+            </div>
+            <input type="range" min="0" max="200" step="5" value="100" class="boids-slider is-rose" data-w-sep aria-label="Peso de separación" />
+            <div class="rc-meta">
+              <small>No choques</small>
+              <code>Σ (p−pᵢ)/d²</code>
+            </div>
+          </div>
+
+          <div class="rule-card is-ali" data-rule-card="ali">
+            <div class="rc-top">
+              <strong class="hl-cyan">2 · Alineación</strong>
+              <div class="rc-right">
+                <span data-w-ali-lbl>100 %</span>
+                <button type="button" class="rc-mute-btn is-active" data-rule-toggle="ali" aria-pressed="true">ON</button>
+              </div>
+            </div>
+            <input type="range" min="0" max="200" step="5" value="100" class="boids-slider is-cyan" data-w-ali aria-label="Peso de alineación" />
+            <div class="rc-meta">
+              <small>Mismo rumbo</small>
+              <code>v̄ − v</code>
+            </div>
+          </div>
+
+          <div class="rule-card is-coh" data-rule-card="coh">
+            <div class="rc-top">
+              <strong class="hl-lime">3 · Cohesión</strong>
+              <div class="rc-right">
+                <span data-w-coh-lbl>100 %</span>
+                <button type="button" class="rc-mute-btn is-active" data-rule-toggle="coh" aria-pressed="true">ON</button>
+              </div>
+            </div>
+            <input type="range" min="0" max="200" step="5" value="100" class="boids-slider is-lime" data-w-coh aria-label="Peso de cohesión" />
+            <div class="rc-meta">
+              <small>Ir al centro</small>
+              <code>p̄ − p</code>
+            </div>
+          </div>
+
+          <div class="rules-actions">
+            <button type="button" class="fs-btn is-toggle is-active" data-rules-fx aria-pressed="true">
+              👁️ Señales visuales
+            </button>
+            <button type="button" class="fs-action-btn" data-rules-reset>
+              🔄 Reiniciar bandada
+            </button>
+          </div>
+        </aside>
+
+        <div class="canvas-shell rules-canvas-shell">
+          <canvas
+            class="boids-canvas"
+            data-canvas-rules
+            aria-label="Laboratorio interactivo para ajustar las fuerzas de separación, alineación y cohesión"
+          ></canvas>
+          <div class="canvas-badge-tl" data-rules-badge>✨ Equilibrio · 130 aves</div>
+          <div class="canvas-hint-tr">Haz clic para lanzar una ráfaga</div>
+          <div class="rules-hud" aria-live="polite">
+            <span class="rh-pill" data-pill-col>Choques <strong data-metric-col>0</strong></span>
+            <span class="rh-pill" data-pill-ord>Orden <strong data-metric-ord>0 %</strong></span>
+            <span class="rh-pill" data-pill-coh>Unión <strong data-metric-coh>0 %</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="narration-banner" data-rules-narration></div>
+
+      <div class="didactic-box">
+        <strong>Por qué se llama <span class="hl-violet">algoritmo Boids</span></strong>
+        <p>
+          Reynolds llamó a cada ave artificial <em>«boid»</em> (<em>bird-oid</em>, algo así como «pajarilloide»). El mismo código exacto funciona para <strong>estorninos</strong>, <strong>bancos de atunes</strong>, <strong>enjambres de drones</strong> e incluso las escenas multitudinarias de <em>El Rey León</em> y <em>Buscando a Nemo</em>.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-boids-goto="flock">← Cielo y Océano</button>
+        <button type="button" class="step-nav-btn is-next" data-boids-goto="vecmath">
+          Siguiente: Suma de vectores →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: SUMA DE VECTORES ==================== -->
+  <div class="boids-panel" data-boids-panel="vecmath" role="tabpanel">
+    <div class="boids-card">
+      <div class="boids-card-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · Geometría vectorial en directo</span>
+          <h2>Un pájaro solo calcula <span class="hl-amber">promedios y sumas de flechas</span></h2>
+          <p class="subdesc">
+            Arrastra los <strong>4 vecinos (N1–N4)</strong> alrededor del pájaro central. Prueba a meter uno dentro del <span class="hl-rose">círculo rojo de choque</span> y mira cómo se dispara al instante la flecha de separación y tuerce la <span class="hl-amber">resultante total</span>.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ctrl-btn is-primary" data-vm-random>🎲 Posiciones aleatorias</button>
+          <button type="button" class="ctrl-btn" data-vm-danger>⚠️ Acercar un vecino</button>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="boids-canvas"
+          data-canvas-vecmath
+          aria-label="Diagrama vectorial interactivo de separación, alineación, cohesión y resultante"
+        ></canvas>
+        <div class="canvas-hint-br">Arrastra N1, N2, N3 o N4</div>
+      </div>
+
+      <div class="vm-readout" data-vecmath-readout></div>
+
+      <div class="didactic-box">
+        <strong>Centro de masas = <span class="hl-lime">la media de sus coordenadas</span></strong>
+        <p>
+          La cruz <code>⊕</code> verde que ves en el dibujo es literalmente el <span class="hl-lime">centro de masas</span> de los vecinos visibles: se obtiene sumando sus posiciones <code>x</code> e <code>y</code> y dividiendo entre cuántos hay. Luego el pájaro suma <strong>3 vectores</strong> (<span class="hl-rose">F_sep</span> + <span class="hl-cyan">F_ali</span> + <span class="hl-lime">F_coh</span>) y gira ligeramente hacia la <span class="hl-amber">flecha dorada resultante</span>.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-boids-goto="rules">← Las 3 reglas</button>
+        <button type="button" class="step-nav-btn is-next" data-boids-goto="seven">
+          Siguiente: La regla del 7 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: LA REGLA DEL 7 ==================== -->
+  <div class="boids-panel" data-boids-panel="seven" role="tabpanel">
+    <div class="boids-card">
+      <div class="boids-card-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Descubrimiento real (Estudio StarFlag, 2008)</span>
+          <h2>Los estorninos reales no miden metros: <span class="hl-amber">cuentan hasta 7</span></h2>
+          <p class="subdesc">
+            Físicos italianos filmaron en 3D bandadas reales en Roma y descubrieron algo sorprendente: cada ave vigila siempre a sus <span class="hl-amber">7 vecinos más cercanos</span>, sin importar lo lejos que estén. Desliza la <strong>dispersión</strong> (ataque de halcón) y compara los dos modos.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="mode-pill is-active" data-seven-mode="topo">🔗 Regla real: 7 vecinos</button>
+          <button type="button" class="mode-pill" data-seven-mode="metric">📏 Radio fijo (metros)</button>
+        </div>
+      </div>
+
+      <div class="slider-panel">
+        <div class="slider-head">
+          <label for="boids-spread-slider">Dispersión de la bandada (como cuando ataca un halcón)</label>
+          <span class="slider-val" data-spread-lbl>1,8× · Abierta</span>
+        </div>
+        <input id="boids-spread-slider" type="range" min="1" max="3" step="0.05" value="1.8" class="boids-slider is-lime" data-spread-slider />
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="boids-canvas"
+          data-canvas-seven
+          aria-label="Comparación visual entre regla métrica de radio fijo y regla topológica de 7 vecinos más cercanos"
+        ></canvas>
+      </div>
+
+      <div class="seven-stats" data-seven-stats></div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué una <span class="hl-violet">regla topológica</span> salva la bandada?</strong>
+        <p>
+          Si un ave usara una distancia fija (por ejemplo, <em>«mira a 2 metros»</em>), en cuanto un depredador abriera la bandada se quedaría sin vecinos y el grupo se rompería. Al vigilar siempre a los <strong>7 más cercanos</strong>, las conexiones se estiran como gomas elásticas y <strong>la ola de información cruza miles de pájaros en décimas de segundo</strong>.
+        </p>
+      </div>
+
+      <div class="uses-grid">
+        <div class="use-card"><span>🐟</span><strong>Bancos de peces</strong><p>Las sardinas y atunes usan las mismas 3 reglas + su línea lateral sensible a la presión.</p></div>
+        <div class="use-card"><span>🎬</span><strong>Cine y videojuegos</strong><p>Desde <em>Batman Returns</em> (murciélagos) hasta <em>El Rey León</em> y <em>Buscando a Nemo</em>.</p></div>
+        <div class="use-card"><span>🛸</span><strong>Enjambres de drones</strong><p>Coreografías luminosas y rescates donde cada dron evita chocar sin Wi-Fi central.</p></div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-boids-goto="vecmath">← Suma de vectores</button>
+        <button type="button" class="step-nav-btn is-next" data-boids-goto="flock">↺ Volver al Cielo en vivo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const lab = document.querySelector<HTMLElement>('[data-boids-lab]');
+  if (lab) {
+    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    const fmt = (n: number, dec = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    type CanvasSetup = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; W: number; H: number };
+    const setupHiDpi = (canvas: HTMLCanvasElement, W: number, H: number): CanvasSetup => {
+      const ctx = canvas.getContext('2d')!;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, W, H };
+    };
+
+    const getCanvasPoint = (canvas: HTMLCanvasElement, e: PointerEvent, W: number, H: number) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+    };
+
+    const clampMag = (x: number, y: number, maxM: number): [number, number] => {
+      const m = Math.hypot(x, y);
+      if (m > maxM && m > 1e-6) return [(x / m) * maxM, (y / m) * maxM];
+      return [x, y];
+    };
+
+    const drawArrow = (
+      ctx: CanvasRenderingContext2D,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      color: string,
+      width = 3,
+      glow = false,
+    ) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 3) return;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      if (glow) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+      }
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - Math.cos(ang) * 7, y2 - Math.sin(ang) * 7);
+      ctx.stroke();
+
+      const head = Math.max(8, width * 2.7);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    // -------------------------------------------------------------------------
+    // Motor Boids reutilizable
+    // -------------------------------------------------------------------------
+    type Boid = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      z: number; // profundidad pseudo-3D (0.45..1.15)
+      zSeed: number;
+      speedBias: number;
+      phase: number;
+      trail: [number, number][];
+      lastSep: [number, number];
+      lastAli: [number, number];
+      lastCoh: [number, number];
+      lastNeighbors: number;
+    };
+
+    const createFlock = (count: number, W: number, H: number): Boid[] =>
+      Array.from({ length: count }, (_, i) => {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.4 + Math.random() * 1.4;
+        // Arrancar en un racimo orgánico en lugar de dispersos planos
+        const clusterAng = Math.random() * Math.PI * 2;
+        const clusterR = Math.pow(Math.random(), 0.7) * Math.min(W, H) * 0.32;
+        const x = i === 0 ? W * 0.5 : W * 0.5 + Math.cos(clusterAng) * clusterR * 1.4;
+        const y = i === 0 ? H * 0.5 : H * 0.5 + Math.sin(clusterAng) * clusterR * 0.78;
+        return {
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          z: 0.5 + Math.random() * 0.65,
+          zSeed: Math.random() * Math.PI * 2,
+          speedBias: 0.88 + Math.random() * 0.28,
+          phase: Math.random() * Math.PI * 2,
+          trail: [],
+          lastSep: [0, 0],
+          lastAli: [0, 0],
+          lastCoh: [0, 0],
+          lastNeighbors: 0,
+        };
+      });
+
+    const stepFlock = (
+      boids: Boid[],
+      W: number,
+      H: number,
+      cfg: {
+        wSep: number;
+        wAli: number;
+        wCoh: number;
+        perception: number;
+        sepDist: number;
+        maxSpeed: number;
+        organic?: boolean;
+        breeze?: boolean;
+        time?: number;
+        gust?: { x: number; y: number; life: number } | null;
+        pointer?: { x: number; y: number; active: boolean; mode: 'repel' | 'attract' };
+      },
+    ) => {
+      const { wSep, wAli, wCoh, perception, sepDist, maxSpeed, organic = false, breeze = false, time = 0, gust = null, pointer } = cfg;
+      const percSq = perception * perception;
+      const sepSq = sepDist * sepDist;
+      const margin = 78;
+
+      // Corriente Lissajous móvil que invita a la bandada a virar y plegarse en olas 3D
+      const flowX = W * (0.5 + 0.3 * Math.sin(time * 0.45));
+      const flowY = H * (0.5 + 0.27 * Math.sin(time * 0.78));
+
+      for (let i = 0; i < boids.length; i++) {
+        const b = boids[i];
+        let sepX = 0, sepY = 0, sepCnt = 0;
+        let aliX = 0, aliY = 0, aliCnt = 0;
+        let cohX = 0, cohY = 0, cohCnt = 0;
+
+        for (let j = 0; j < boids.length; j++) {
+          if (i === j) continue;
+          const o = boids[j];
+          const dx = o.x - b.x;
+          const dy = o.y - b.y;
+          const dSq = dx * dx + dy * dy;
+
+          if (dSq > 0.25 && dSq < percSq) {
+            aliX += o.vx;
+            aliY += o.vy;
+            aliCnt++;
+
+            cohX += dx;
+            cohY += dy;
+            cohCnt++;
+
+            if (dSq < sepSq) {
+              const d = Math.sqrt(dSq);
+              const push = (sepDist - d) / (dSq + 18);
+              sepX -= dx * push;
+              sepY -= dy * push;
+              sepCnt++;
+            }
+          }
+        }
+
+        let fx = 0, fy = 0;
+        if (sepCnt > 0) {
+          const [sx, sy] = clampMag(sepX * 26, sepY * 26, 0.32);
+          b.lastSep = [sx, sy];
+          fx += sx * wSep;
+          fy += sy * wSep;
+        } else {
+          b.lastSep = [0, 0];
+        }
+
+        if (aliCnt > 0) {
+          const [ax, ay] = clampMag(aliX / aliCnt - b.vx, aliY / aliCnt - b.vy, 0.19);
+          b.lastAli = [ax, ay];
+          fx += ax * wAli;
+          fy += ay * wAli;
+        } else {
+          b.lastAli = [0, 0];
+        }
+
+        if (cohCnt > 0) {
+          const [cx, cy] = clampMag((cohX / cohCnt) * 0.019, (cohY / cohCnt) * 0.019, 0.16);
+          b.lastCoh = [cx, cy];
+          fx += cx * wCoh;
+          fy += cy * wCoh;
+        } else {
+          b.lastCoh = [0, 0];
+        }
+
+        b.lastNeighbors = cohCnt;
+
+        // Dinámica orgánica de murmuración: atracción en 8 + remolino tangencial + viento curl
+        if (organic) {
+          const tx = flowX - b.x;
+          const ty = flowY - b.y;
+          const td = Math.hypot(tx, ty) + 1;
+          // Suave tirón hacia la corriente + giro tangencial para crear cintas y giros peraltados
+          fx += (tx / td) * 0.068 - (ty / td) * 0.044;
+          fy += (ty / td) * 0.068 + (tx / td) * 0.044;
+
+          // Campo de viento curl tridimensional suave
+          fx += Math.sin(b.y * 0.011 + time * 1.1) * 0.048;
+          fy += Math.cos(b.x * 0.009 - time * 0.85) * 0.048;
+
+          // Profundidad pseudo-3D viva
+          b.z = 0.45 + 0.7 * (0.5 + 0.5 * Math.sin(time * 0.85 + b.zSeed + b.x * 0.005));
+        } else if (breeze) {
+          // Brisa suave sin atractor central (así coh=0 dispersa realmente la bandada)
+          fx += Math.sin(b.y * 0.01 + time * 0.9) * 0.022;
+          fy += Math.cos(b.x * 0.009 - time * 0.75) * 0.022;
+          b.z = 0.45 + 0.7 * (0.5 + 0.5 * Math.sin(time * 0.85 + b.zSeed + b.x * 0.005));
+          if (wAli === 0) {
+            fx += (Math.random() - 0.5) * 0.14;
+            fy += (Math.random() - 0.5) * 0.14;
+          }
+        }
+
+        // Onda / Ráfaga al hacer clic o pulsar el botón
+        if (gust && gust.life > 0) {
+          const gdx = b.x - gust.x;
+          const gdy = b.y - gust.y;
+          const gd = Math.hypot(gdx, gdy) + 1;
+          if (gd < 310) {
+            const p = (1 - gd / 310) * gust.life;
+            // Empuje radial + remolino para dividir y doblar la bandada espectacularmente
+            fx += (gdx / gd) * p * 0.9 - (gdy / gd) * p * 0.55;
+            fy += (gdy / gd) * p * 0.9 + (gdx / gd) * p * 0.55;
+          }
+        }
+
+        // Interacción con cursor (depredador o imán)
+        if (pointer && pointer.active) {
+          const pdx = pointer.x - b.x;
+          const pdy = pointer.y - b.y;
+          const pd = Math.hypot(pdx, pdy);
+          if (pointer.mode === 'repel' && pd < 165 && pd > 1) {
+            const strength = Math.pow((165 - pd) / 165, 1.35) * 0.95;
+            fx -= (pdx / pd) * strength;
+            fy -= (pdy / pd) * strength;
+          } else if (pointer.mode === 'attract' && pd < 340 && pd > 14) {
+            fx += (pdx / pd) * 0.24;
+            fy += (pdy / pd) * 0.24;
+          }
+        }
+
+        // Rebote elástico suave en los bordes (sin cortes bruscos ni teletransporte lineal)
+        if (b.x < margin) {
+          const s = (margin - b.x) / margin;
+          fx += s * s * 0.72;
+        } else if (b.x > W - margin) {
+          const s = (b.x - (W - margin)) / margin;
+          fx -= s * s * 0.72;
+        }
+        if (b.y < margin) {
+          const s = (margin - b.y) / margin;
+          fy += s * s * 0.72;
+        } else if (b.y > H - margin) {
+          const s = (b.y - (H - margin)) / margin;
+          fy -= s * s * 0.72;
+        }
+
+        b.vx += fx;
+        b.vy += fy;
+        const spd = Math.hypot(b.vx, b.vy);
+        const cap = maxSpeed * b.speedBias;
+        const minSpd = 2.0 * b.speedBias;
+        if (spd > cap) {
+          b.vx = (b.vx / spd) * cap;
+          b.vy = (b.vy / spd) * cap;
+        } else if (spd < minSpd && spd > 0.01) {
+          b.vx = (b.vx / spd) * minSpd;
+          b.vy = (b.vy / spd) * minSpd;
+        }
+
+        b.x = Math.max(6, Math.min(W - 6, b.x + b.vx));
+        b.y = Math.max(6, Math.min(H - 6, b.y + b.vy));
+        b.phase += 0.22 + spd * 0.06;
+
+        b.trail.push([b.x, b.y]);
+        const maxTrail = organic ? 10 : breeze ? 9 : 7;
+        if (b.trail.length > maxTrail) b.trail.shift();
+      }
+    };
+
+    const drawCreature = (
+      ctx: CanvasRenderingContext2D,
+      b: Boid,
+      habitat: 'sky' | 'ocean',
+      isSpy = false,
+      isNeighbor = false,
+    ) => {
+      const ang = Math.atan2(b.vy, b.vx);
+      const scale = isSpy ? 1.18 : 0.56 + b.z * 0.52;
+      const alpha = isSpy ? 1 : 0.42 + b.z * 0.5;
+      ctx.save();
+
+      // Estela suave afilada por profundidad
+      if (b.trail.length > 1) {
+        ctx.strokeStyle = isSpy
+          ? 'rgba(163, 230, 53, 0.58)'
+          : habitat === 'sky'
+            ? `rgba(163, 230, 53, ${(0.08 + b.z * 0.14).toFixed(2)})`
+            : `rgba(125, 211, 252, ${(0.1 + b.z * 0.18).toFixed(2)})`;
+        ctx.lineWidth = isSpy ? 2.5 : 0.9 + b.z * 0.9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        b.trail.forEach(([tx, ty], i) => {
+          if (i === 0) ctx.moveTo(tx, ty);
+          else ctx.lineTo(tx, ty);
+        });
+        ctx.stroke();
+      }
+
+      ctx.translate(b.x, b.y);
+      ctx.rotate(ang);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = alpha;
+
+      if (habitat === 'sky') {
+        const wing = Math.sin(b.phase) * 4.2;
+        ctx.fillStyle = isSpy
+          ? '#a3e635'
+          : isNeighbor
+            ? '#38bdf8'
+            : b.z > 0.85
+              ? '#ecfccb'
+              : b.z > 0.65
+                ? '#a3e635'
+                : '#4ade80';
+        ctx.beginPath();
+        ctx.moveTo(9.5, 0);
+        ctx.lineTo(-6, -6.5 - wing * 0.5);
+        ctx.lineTo(-2.5, 0);
+        ctx.lineTo(-6, 6.5 + wing * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        const wag = Math.sin(b.phase * 1.45) * 3.4;
+        ctx.fillStyle = isSpy
+          ? '#a3e635'
+          : isNeighbor
+            ? '#fbbf24'
+            : b.z > 0.82
+              ? '#e0f2fe'
+              : '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(2, 0, 8.2, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(-11.5, -4.6 + wag * 0.55);
+        ctx.lineTo(-11.5, 4.6 + wag * 0.55);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (isSpy) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#bef264';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    };
+
+    // -------------------------------------------------------------------------
+    // Pestañas y stepper
+    // -------------------------------------------------------------------------
+    let activeTab = 'flock';
+    const tabs = lab.querySelectorAll<HTMLButtonElement>('[data-boids-tab]');
+    const panels = lab.querySelectorAll<HTMLElement>('[data-boids-panel]');
+
+    const activateTab = (id: string, scrollTop = false) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.boidsTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.boidsPanel === id));
+      if (id === 'vecmath') drawVecMath();
+      if (id === 'seven') drawSeven();
+      if (scrollTop) lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => activateTab(t.dataset.boidsTab || 'flock')));
+    lab.querySelectorAll<HTMLButtonElement>('[data-boids-goto]').forEach((b) => {
+      b.addEventListener('click', () => activateTab(b.dataset.boidsGoto || 'flock', true));
+    });
+
+    // =========================================================================
+    // PASO 01: CIELO Y OCÉANO EN VIVO
+    // =========================================================================
+    const fCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-flock]')!;
+    const fSetup = setupHiDpi(fCanvas, 860, 460);
+    const fBadge = lab.querySelector<HTMLElement>('[data-flock-badge]')!;
+    const spyReadout = lab.querySelector<HTMLElement>('[data-spy-readout]')!;
+    const spyToggle = lab.querySelector<HTMLButtonElement>('[data-spy-toggle]')!;
+    const spyDetails = lab.querySelector<HTMLElement>('[data-spy-details]')!;
+
+    const fState = {
+      boids: createFlock(220, 860, 460),
+      habitat: 'sky' as 'sky' | 'ocean',
+      pointerMode: 'repel' as 'repel' | 'attract',
+      spyOn: false,
+      time: 0,
+      gust: null as null | { x: number; y: number; life: number },
+      pointer: { x: 430, y: 230, active: false, mode: 'repel' as 'repel' | 'attract' },
+    };
+
+    const triggerGust = (x?: number, y?: number) => {
+      fState.gust = {
+        x: x ?? 260 + Math.random() * 340,
+        y: y ?? 130 + Math.random() * 200,
+        life: 1.0,
+      };
+    };
+
+    lab.querySelector<HTMLButtonElement>('[data-flock-gust]')?.addEventListener('click', () => triggerGust());
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-habitat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fState.habitat = (btn.dataset.habitat as 'sky' | 'ocean') || 'sky';
+        lab.querySelectorAll<HTMLButtonElement>('[data-habitat]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        fBadge.textContent =
+          fState.habitat === 'sky' ? '🐦 Bandada viva · 220 estorninos' : '🐟 Banco vivo · 220 peces';
+      });
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-pointer-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fState.pointerMode = (btn.dataset.pointerMode as 'repel' | 'attract') || 'repel';
+        fState.pointer.mode = fState.pointerMode;
+        lab.querySelectorAll<HTMLButtonElement>('[data-pointer-mode]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+      });
+    });
+
+    spyToggle.addEventListener('click', () => {
+      fState.spyOn = !fState.spyOn;
+      spyToggle.classList.toggle('is-active', fState.spyOn);
+      spyToggle.setAttribute('aria-pressed', String(fState.spyOn));
+      spyDetails.hidden = !fState.spyOn;
+    });
+
+    fCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(fCanvas, e, 860, 460);
+      triggerGust(pt.x, pt.y);
+    });
+    fCanvas.addEventListener('pointermove', (e) => {
+      const pt = getCanvasPoint(fCanvas, e, 860, 460);
+      fState.pointer.x = pt.x;
+      fState.pointer.y = pt.y;
+      fState.pointer.active = true;
+    });
+    fCanvas.addEventListener('pointerleave', () => (fState.pointer.active = false));
+
+    const drawFlockTab = () => {
+      const { ctx, W, H } = fSetup;
+      fState.time += 0.016;
+      if (fState.gust) {
+        fState.gust.life = Math.max(0, fState.gust.life - 0.022);
+        if (fState.gust.life <= 0) fState.gust = null;
+      }
+
+      const perception = 74;
+      stepFlock(fState.boids, W, H, {
+        wSep: 1.55,
+        wAli: 1.25,
+        wCoh: 1.05,
+        perception,
+        sepDist: 26,
+        maxSpeed: 4.1,
+        organic: true,
+        time: fState.time,
+        gust: fState.gust,
+        pointer: fState.pointer,
+      });
+
+      // Fondo atmosférico (cielo esmeralda al crepúsculo u océano con haces de luz)
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      if (fState.habitat === 'sky') {
+        bg.addColorStop(0, '#020c10');
+        bg.addColorStop(0.55, '#07221f');
+        bg.addColorStop(1, '#143c29');
+      } else {
+        bg.addColorStop(0, '#05314f');
+        bg.addColorStop(0.55, '#041a2e');
+        bg.addColorStop(1, '#020c16');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Halo suave en movimiento siguiendo el corazón de la corriente
+      const glowX = W * (0.5 + 0.3 * Math.sin(fState.time * 0.45));
+      const glowY = H * (0.5 + 0.27 * Math.sin(fState.time * 0.78));
+      const amb = ctx.createRadialGradient(glowX, glowY, 12, glowX, glowY, 260);
+      if (fState.habitat === 'sky') {
+        amb.addColorStop(0, 'rgba(132, 204, 22, 0.16)');
+        amb.addColorStop(1, 'rgba(132, 204, 22, 0)');
+      } else {
+        amb.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+        amb.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      }
+      ctx.fillStyle = amb;
+      ctx.fillRect(0, 0, W, H);
+
+      // Haces de luz submarinos (cáusticas suaves en modo Océano)
+      if (fState.habitat === 'ocean') {
+        ctx.save();
+        for (let k = 0; k < 5; k++) {
+          const rx = 120 + k * 175 + Math.sin(fState.time * 0.4 + k) * 30;
+          const beam = ctx.createLinearGradient(rx, 0, rx + 50, H);
+          beam.addColorStop(0, 'rgba(125, 211, 252, 0.1)');
+          beam.addColorStop(1, 'rgba(125, 211, 252, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(rx - 32, 0);
+          ctx.lineTo(rx + 36, 0);
+          ctx.lineTo(rx + 125, H);
+          ctx.lineTo(rx - 5, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Onda visual al lanzar una ráfaga
+      if (fState.gust) {
+        const radius = (1 - fState.gust.life) * 240;
+        ctx.save();
+        ctx.strokeStyle =
+          fState.habitat === 'sky'
+            ? `rgba(190, 242, 100, ${(fState.gust.life * 0.65).toFixed(2)})`
+            : `rgba(125, 211, 252, ${(fState.gust.life * 0.65).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(fState.gust.x, fState.gust.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Lupa del individuo espía (boids[0])
+      const spy = fState.boids[0];
+      const neighbors = new Set<number>();
+      if (fState.spyOn) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.08)';
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.5)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(spy.x, spy.y, perception, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        for (let j = 1; j < fState.boids.length; j++) {
+          const o = fState.boids[j];
+          if (Math.hypot(o.x - spy.x, o.y - spy.y) < perception) neighbors.add(j);
+        }
+      }
+
+      // Dibujar bandada ordenada por profundidad (lejos -> cerca)
+      const order = Array.from({ length: fState.boids.length - 1 }, (_, i) => i + 1).sort(
+        (a, b) => fState.boids[a].z - fState.boids[b].z,
+      );
+      for (const idx of order) {
+        drawCreature(ctx, fState.boids[idx], fState.habitat, false, neighbors.has(idx));
+      }
+      drawCreature(ctx, spy, fState.habitat, fState.spyOn, false);
+
+      if (fState.spyOn) {
+        drawArrow(ctx, spy.x, spy.y, spy.x + spy.lastSep[0] * 210, spy.y + spy.lastSep[1] * 210, '#f43f5e', 2.8, true);
+        drawArrow(ctx, spy.x, spy.y, spy.x + spy.lastAli[0] * 320, spy.y + spy.lastAli[1] * 320, '#38bdf8', 2.8, true);
+        drawArrow(ctx, spy.x, spy.y, spy.x + spy.lastCoh[0] * 340, spy.y + spy.lastCoh[1] * 340, '#84cc16', 2.8, true);
+      }
+
+      // Indicador visual del depredador o imán
+      if (fState.pointer.active) {
+        ctx.save();
+        ctx.strokeStyle = fState.pointerMode === 'repel' ? 'rgba(244, 63, 94, 0.55)' : 'rgba(132, 204, 22, 0.55)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(fState.pointer.x, fState.pointer.y, fState.pointerMode === 'repel' ? 32 : 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          fState.pointerMode === 'repel' ? (fState.habitat === 'sky' ? '🦅' : '🦈') : '🧲',
+          fState.pointer.x,
+          fState.pointer.y,
+        );
+        ctx.restore();
+      }
+
+      if (fState.spyOn) {
+        spyReadout.textContent = `Vecinos cerca: ${spy.lastNeighbors}`;
+      }
+    };
+
+    // =========================================================================
+    // PASO 02: SANDBOX DE LAS 3 REGLAS
+    // =========================================================================
+    const RULES_W = 860;
+    const RULES_H = 490;
+    const RULES_COUNT = 130;
+
+    const rCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-rules]')!;
+    const rSetup = setupHiDpi(rCanvas, RULES_W, RULES_H);
+    const wSepIn = lab.querySelector<HTMLInputElement>('[data-w-sep]')!;
+    const wAliIn = lab.querySelector<HTMLInputElement>('[data-w-ali]')!;
+    const wCohIn = lab.querySelector<HTMLInputElement>('[data-w-coh]')!;
+    const wSepLbl = lab.querySelector<HTMLElement>('[data-w-sep-lbl]')!;
+    const wAliLbl = lab.querySelector<HTMLElement>('[data-w-ali-lbl]')!;
+    const wCohLbl = lab.querySelector<HTMLElement>('[data-w-coh-lbl]')!;
+    const rNarration = lab.querySelector<HTMLElement>('[data-rules-narration]')!;
+    const rBadge = lab.querySelector<HTMLElement>('[data-rules-badge]')!;
+    const rFxBtn = lab.querySelector<HTMLButtonElement>('[data-rules-fx]')!;
+    const rResetBtn = lab.querySelector<HTMLButtonElement>('[data-rules-reset]')!;
+    const mCol = lab.querySelector<HTMLElement>('[data-metric-col]')!;
+    const mOrd = lab.querySelector<HTMLElement>('[data-metric-ord]')!;
+    const mCoh = lab.querySelector<HTMLElement>('[data-metric-coh]')!;
+    const pCol = lab.querySelector<HTMLElement>('[data-pill-col]')!;
+    const pOrd = lab.querySelector<HTMLElement>('[data-pill-ord]')!;
+    const pCoh = lab.querySelector<HTMLElement>('[data-pill-coh]')!;
+
+    const RULE_PRESETS: Record<string, { sep: number; ali: number; coh: number }> = {
+      balanced: { sep: 100, ali: 100, coh: 100 },
+      'no-sep': { sep: 0, ali: 100, coh: 165 },
+      'no-coh': { sep: 110, ali: 100, coh: 0 },
+      'no-ali': { sep: 90, ali: 0, coh: 155 },
+    };
+
+    const rState = {
+      boids: createFlock(RULES_COUNT, RULES_W, RULES_H),
+      sep: 100,
+      ali: 100,
+      coh: 100,
+      lastNonZero: { sep: 100, ali: 100, coh: 100 },
+      time: 0,
+      fxOn: true,
+      gust: null as null | { x: number; y: number; life: number },
+      frame: 0,
+    };
+
+    const syncPresetHighlight = () => {
+      lab.querySelectorAll<HTMLButtonElement>('[data-rule-preset]').forEach((btn) => {
+        const preset = RULE_PRESETS[btn.dataset.rulePreset || ''];
+        const active =
+          !!preset &&
+          rState.sep === preset.sep &&
+          rState.ali === preset.ali &&
+          rState.coh === preset.coh;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    };
+
+    const updateRulesUI = () => {
+      wSepLbl.textContent = `${rState.sep} %`;
+      wAliLbl.textContent = `${rState.ali} %`;
+      wCohLbl.textContent = `${rState.coh} %`;
+      wSepIn.value = String(rState.sep);
+      wAliIn.value = String(rState.ali);
+      wCohIn.value = String(rState.coh);
+
+      (['sep', 'ali', 'coh'] as const).forEach((k) => {
+        const val = rState[k];
+        if (val > 0) rState.lastNonZero[k] = val;
+        const on = val > 0;
+        const card = lab.querySelector<HTMLElement>(`[data-rule-card="${k}"]`);
+        const tbtn = lab.querySelector<HTMLButtonElement>(`[data-rule-toggle="${k}"]`);
+        card?.classList.toggle('is-off', !on);
+        if (tbtn) {
+          tbtn.textContent = on ? 'ON' : 'OFF';
+          tbtn.classList.toggle('is-active', on);
+          tbtn.setAttribute('aria-pressed', String(on));
+        }
+      });
+
+      syncPresetHighlight();
+
+      if (rState.sep === 0) {
+        rNarration.innerHTML = `<span class="hl-rose">¡Sin separación!</span> Los pájaros colapsan unos encima de otros: mira los <strong>destellos rojos</strong> marcando cada choque.`;
+      } else if (rState.coh === 0) {
+        rNarration.innerHTML = `<span class="hl-amber">¡Sin cohesión!</span> Nada mantiene unido al grupo: cada uno acaba yendo por su lado y la bandada se dispersa.`;
+      } else if (rState.ali === 0) {
+        rNarration.innerHTML = `<span class="hl-cyan">¡Sin alineación!</span> Se mantienen juntos sin chocar, pero como un enjambre nervioso sin olas ordenadas.`;
+      } else {
+        rNarration.innerHTML = `<span class="hl-lime">Equilibrio Boids:</span> las 3 fuerzas compiten en armonía y crean olas fluidas idénticas a las de la naturaleza.`;
+      }
+    };
+
+    [
+      [wSepIn, 'sep'],
+      [wAliIn, 'ali'],
+      [wCohIn, 'coh'],
+    ].forEach(([el, key]) => {
+      (el as HTMLInputElement).addEventListener('input', () => {
+        rState[key as 'sep' | 'ali' | 'coh'] = Number((el as HTMLInputElement).value);
+        updateRulesUI();
+      });
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-rule-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.ruleToggle as 'sep' | 'ali' | 'coh';
+        if (!k) return;
+        rState[k] = rState[k] > 0 ? 0 : Math.max(100, rState.lastNonZero[k]);
+        updateRulesUI();
+      });
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-rule-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = RULE_PRESETS[btn.dataset.rulePreset || ''];
+        if (!preset) return;
+        rState.sep = preset.sep;
+        rState.ali = preset.ali;
+        rState.coh = preset.coh;
+        updateRulesUI();
+      });
+    });
+
+    rFxBtn.addEventListener('click', () => {
+      rState.fxOn = !rState.fxOn;
+      rFxBtn.classList.toggle('is-active', rState.fxOn);
+      rFxBtn.setAttribute('aria-pressed', String(rState.fxOn));
+    });
+
+    rResetBtn.addEventListener('click', () => {
+      rState.boids = createFlock(RULES_COUNT, RULES_W, RULES_H);
+      rState.gust = null;
+      rState.frame = 0;
+    });
+
+    rCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(rCanvas, e, RULES_W, RULES_H);
+      rState.gust = { x: pt.x, y: pt.y, life: 1.0 };
+    });
+
+    const drawRulesTab = () => {
+      const { ctx, W, H } = rSetup;
+      rState.time += 0.016;
+      rState.frame++;
+
+      if (rState.gust) {
+        rState.gust.life = Math.max(0, rState.gust.life - 0.024);
+        if (rState.gust.life <= 0) rState.gust = null;
+      }
+
+      stepFlock(rState.boids, W, H, {
+        wSep: (rState.sep / 100) * 1.55,
+        wAli: (rState.ali / 100) * 1.25,
+        wCoh: (rState.coh / 100) * 1.08,
+        perception: 82,
+        sepDist: 28,
+        maxSpeed: 3.65,
+        breeze: true,
+        time: rState.time,
+        gust: rState.gust,
+      });
+
+      // Métricas emergentes en vivo
+      const boids = rState.boids;
+      const n = boids.length;
+      let cx = 0, cy = 0, svx = 0, svy = 0;
+      for (let i = 0; i < n; i++) {
+        const b = boids[i];
+        cx += b.x;
+        cy += b.y;
+        const spd = Math.hypot(b.vx, b.vy) || 1;
+        svx += b.vx / spd;
+        svy += b.vy / spd;
+      }
+      cx /= n;
+      cy /= n;
+      const orderPct = Math.round(Math.min(1, Math.hypot(svx / n, svy / n)) * 100);
+      const meanAng = Math.atan2(svy, svx);
+
+      let distSum = 0;
+      for (let i = 0; i < n; i++) {
+        distSum += Math.hypot(boids[i].x - cx, boids[i].y - cy);
+      }
+      const meanSpread = distSum / n;
+      const unionPct = Math.round(Math.max(0, Math.min(100, (1 - (meanSpread - 55) / 235) * 100)));
+
+      let collisionCount = 0;
+      const collisionPts: [number, number][] = [];
+      for (let i = 0; i < n; i++) {
+        const a = boids[i];
+        for (let j = i + 1; j < n; j++) {
+          const b = boids[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          if (dx * dx + dy * dy < 169) {
+            collisionCount++;
+            if (collisionPts.length < 24) collisionPts.push([(a.x + b.x) * 0.5, (a.y + b.y) * 0.5]);
+          }
+        }
+      }
+
+      // Fondo atmosférico crepuscular
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#020c10');
+      bg.addColorStop(0.55, '#07221f');
+      bg.addColorStop(1, '#143c29');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Halo dinámico según el estado emergente
+      const pulse = 0.5 + 0.5 * Math.sin(rState.time * 4.2);
+      const halo = ctx.createRadialGradient(cx, cy, 14, cx, cy, 260);
+      if (rState.sep === 0 && collisionCount > 0) {
+        halo.addColorStop(0, `rgba(244, 63, 94, ${(0.18 + pulse * 0.08).toFixed(2)})`);
+        halo.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      } else if (rState.ali === 0) {
+        halo.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+        halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      } else if (rState.coh === 0) {
+        halo.addColorStop(0, 'rgba(245, 158, 11, 0.13)');
+        halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      } else {
+        halo.addColorStop(0, 'rgba(132, 204, 22, 0.16)');
+        halo.addColorStop(1, 'rgba(132, 204, 22, 0)');
+      }
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, W, H);
+
+      // Capa didáctica 1: centro de masas y líneas de cohesión
+      if (rState.fxOn && rState.coh > 0) {
+        const nearest = boids
+          .map((b) => ({ x: b.x, y: b.y, d: Math.hypot(b.x - cx, b.y - cy) }))
+          .sort((a, b) => a.d - b.d)
+          .slice(0, 14);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.18)';
+        ctx.lineWidth = 1;
+        for (const p of nearest) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+        ctx.moveTo(cx - 15, cy);
+        ctx.lineTo(cx + 15, cy);
+        ctx.moveTo(cx, cy - 15);
+        ctx.lineTo(cx, cy + 15);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Onda de ráfaga al hacer clic
+      if (rState.gust) {
+        const radius = (1 - rState.gust.life) * 230;
+        ctx.save();
+        ctx.strokeStyle = `rgba(190, 242, 100, ${(rState.gust.life * 0.65).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(rState.gust.x, rState.gust.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Dibujo 3D ordenado por profundidad (lejos -> cerca)
+      const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => boids[a].z - boids[b].z);
+      for (const idx of order) drawCreature(ctx, boids[idx], 'sky', false, false);
+
+      // Capa didáctica 2: anillos de choque en puntos de colisión
+      if (rState.fxOn && collisionPts.length > 0) {
+        ctx.save();
+        for (const [mx, my] of collisionPts) {
+          ctx.strokeStyle = `rgba(244, 63, 94, ${(0.58 + pulse * 0.35).toFixed(2)})`;
+          ctx.fillStyle = `rgba(244, 63, 94, ${(0.18 + pulse * 0.14).toFixed(2)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(mx, my, 9 + pulse * 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Capa didáctica 3: mini brújula de rumbo colectivo (alineación)
+      if (rState.fxOn && rState.ali > 0) {
+        const bx = W - 44;
+        const by = H - 64;
+        const br = 24;
+        const mag = Math.max(0.18, orderPct / 100);
+        ctx.save();
+        ctx.fillStyle = 'rgba(3, 18, 12, 0.72)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawArrow(
+          ctx,
+          bx - Math.cos(meanAng) * br * 0.35 * mag,
+          by - Math.sin(meanAng) * br * 0.35 * mag,
+          bx + Math.cos(meanAng) * br * 0.78 * mag,
+          by + Math.sin(meanAng) * br * 0.78 * mag,
+          '#38bdf8',
+          2.4,
+          false,
+        );
+        ctx.restore();
+      }
+
+      // Actualizar HUD y badge cada 8 frames (y en el frame 1)
+      if (rState.frame === 1 || rState.frame % 8 === 0) {
+        mCol.textContent = String(collisionCount);
+        mOrd.textContent = `${orderPct} %`;
+        mCoh.textContent = `${unionPct} %`;
+
+        pCol.classList.toggle('is-warn', collisionCount >= 4);
+        pCol.classList.toggle('is-ok', collisionCount === 0);
+        pOrd.classList.toggle('is-warn', orderPct < 35);
+        pOrd.classList.toggle('is-ok', orderPct >= 65);
+        pCoh.classList.toggle('is-warn', unionPct < 35);
+        pCoh.classList.toggle('is-ok', unionPct >= 60);
+
+        if (rState.sep === 0) rBadge.textContent = `💥 Sin separación · ${collisionCount} choques`;
+        else if (rState.coh === 0) rBadge.textContent = `🌬️ Sin cohesión · Dispersándose`;
+        else if (rState.ali === 0) rBadge.textContent = `🐝 Sin alineación · Enjambre caótico`;
+        else rBadge.textContent = `✨ Equilibrio · ${RULES_COUNT} aves`;
+      }
+    };
+
+    // =========================================================================
+    // PASO 03: SUMA VECTORIAL ARRASTRABLE
+    // =========================================================================
+    const vmCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-vecmath]')!;
+    const vmSetup = setupHiDpi(vmCanvas, 860, 400);
+    const vmReadout = lab.querySelector<HTMLElement>('[data-vecmath-readout]')!;
+
+    const VM_CX = 430;
+    const VM_CY = 200;
+    const VM_VIS = 162;
+    const VM_SEP = 72;
+
+    const vmNeighbors = [
+      { id: 'N1', x: 525, y: 138, vx: 38, vy: -18 },
+      { id: 'N2', x: 505, y: 245, vx: 42, vy: 8 },
+      { id: 'N3', x: 382, y: 145, vx: 32, vy: -22 },
+      { id: 'N4', x: 645, y: 210, vx: -15, vy: 36 },
+    ];
+    let vmDrag: number | null = null;
+
+    const drawVecMath = () => {
+      const { ctx, W, H } = vmSetup;
+      const dark = isDark();
+      ctx.fillStyle = dark ? '#051218' : '#f3f7f4';
+      ctx.fillRect(0, 0, W, H);
+
+      // Cuadrícula sutil
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.1)' : 'rgba(15,23,42,0.07)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Radio de visión
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(132, 204, 22, 0.08)' : 'rgba(132, 204, 22, 0.1)';
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.5)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(VM_CX, VM_CY, VM_VIS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Zona de choque (separación)
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(VM_CX, VM_CY, VM_SEP, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Etiquetas de zonas
+      ctx.font = '700 10.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = dark ? '#fda4af' : '#be123c';
+      ctx.textAlign = 'center';
+      ctx.fillText('ZONA DE CHOQUE', VM_CX, VM_CY - VM_SEP - 6);
+      ctx.fillStyle = dark ? '#a3e635' : '#3f6212';
+      ctx.fillText('RADIO DE VISIÓN', VM_CX, VM_CY - VM_VIS - 8);
+
+      // Calcular fuerzas
+      const vis = vmNeighbors.filter((n) => Math.hypot(n.x - VM_CX, n.y - VM_CY) <= VM_VIS);
+      let sepX = 0, sepY = 0, aliX = 0, aliY = 0, cmX = VM_CX, cmY = VM_CY, cohX = 0, cohY = 0;
+
+      if (vis.length > 0) {
+        cmX = vis.reduce((a, n) => a + n.x, 0) / vis.length;
+        cmY = vis.reduce((a, n) => a + n.y, 0) / vis.length;
+        cohX = (cmX - VM_CX) * 0.65;
+        cohY = (cmY - VM_CY) * 0.65;
+        aliX = (vis.reduce((a, n) => a + n.vx, 0) / vis.length) * 1.4;
+        aliY = (vis.reduce((a, n) => a + n.vy, 0) / vis.length) * 1.4;
+        for (const n of vis) {
+          const dx = n.x - VM_CX;
+          const dy = n.y - VM_CY;
+          const d = Math.hypot(dx, dy);
+          if (d < VM_SEP && d > 1) {
+            const push = ((VM_SEP - d) / VM_SEP) * 115;
+            sepX -= (dx / d) * push;
+            sepY -= (dy / d) * push;
+          }
+        }
+      }
+
+      const resX = sepX + aliX + cohX;
+      const resY = sepY + aliY + cohY;
+
+      // Dibujar centro de masas
+      if (vis.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#84cc16';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cmX, cmY, 8, 0, Math.PI * 2);
+        ctx.moveTo(cmX - 11, cmY); ctx.lineTo(cmX + 11, cmY);
+        ctx.moveTo(cmX, cmY - 11); ctx.lineTo(cmX, cmY + 11);
+        ctx.stroke();
+        ctx.fillStyle = dark ? '#bef264' : '#3f6212';
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.fillText('Centro de masas', cmX, cmY - 15);
+        ctx.restore();
+      }
+
+      // Flechas de las 3 reglas + resultante dorada
+      drawArrow(ctx, VM_CX, VM_CY, VM_CX + cohX, VM_CY + cohY, '#84cc16', 3.2, true);
+      drawArrow(ctx, VM_CX, VM_CY, VM_CX + aliX, VM_CY + aliY, '#38bdf8', 3.2, true);
+      drawArrow(ctx, VM_CX, VM_CY, VM_CX + sepX, VM_CY + sepY, '#f43f5e', 3.6, true);
+      drawArrow(ctx, VM_CX, VM_CY, VM_CX + resX, VM_CY + resY, '#fbbf24', 5, true);
+
+      // Vecinos arrastrables
+      vmNeighbors.forEach((n) => {
+        const d = Math.hypot(n.x - VM_CX, n.y - VM_CY);
+        const inside = d <= VM_VIS;
+        const danger = d < VM_SEP;
+        drawArrow(ctx, n.x, n.y, n.x + n.vx * 0.7, n.y + n.vy * 0.7, inside ? '#38bdf8' : '#64748b', 2);
+
+        ctx.save();
+        ctx.fillStyle = danger ? '#f43f5e' : inside ? '#0ea5e9' : '#64748b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.id, n.x, n.y + 0.5);
+        ctx.restore();
+      });
+
+      // Ave central P
+      ctx.save();
+      ctx.fillStyle = '#84cc16';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(VM_CX, VM_CY, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#071406';
+      ctx.font = '900 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('P', VM_CX, VM_CY + 0.5);
+      ctx.restore();
+
+      vmReadout.innerHTML = `
+        <div class="vm-chip is-rose"><span>Separación</span><strong>(${fmt(sepX, 0)}, ${fmt(-sepY, 0)})</strong></div>
+        <div class="vm-chip is-cyan"><span>Alineación</span><strong>(${fmt(aliX, 0)}, ${fmt(-aliY, 0)})</strong></div>
+        <div class="vm-chip is-lime"><span>Cohesión</span><strong>(${fmt(cohX, 0)}, ${fmt(-cohY, 0)})</strong></div>
+        <div class="vm-chip is-amber"><span>Resultante F</span><strong>(${fmt(resX, 0)}, ${fmt(-resY, 0)})</strong></div>
+      `;
+    };
+
+    vmCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(vmCanvas, e, 860, 400);
+      const hit = vmNeighbors.findIndex((n) => Math.hypot(pt.x - n.x, pt.y - n.y) < 24);
+      if (hit !== -1) {
+        vmDrag = hit;
+        vmCanvas.setPointerCapture(e.pointerId);
+      }
+    });
+    vmCanvas.addEventListener('pointermove', (e) => {
+      const pt = getCanvasPoint(vmCanvas, e, 860, 400);
+      if (vmDrag === null) {
+        vmCanvas.style.cursor = vmNeighbors.some((n) => Math.hypot(pt.x - n.x, pt.y - n.y) < 24) ? 'grab' : 'default';
+        return;
+      }
+      vmNeighbors[vmDrag].x = Math.max(30, Math.min(830, pt.x));
+      vmNeighbors[vmDrag].y = Math.max(30, Math.min(370, pt.y));
+      drawVecMath();
+    });
+    const endVm = () => (vmDrag = null);
+    vmCanvas.addEventListener('pointerup', endVm);
+    vmCanvas.addEventListener('pointercancel', endVm);
+
+    lab.querySelector<HTMLButtonElement>('[data-vm-random]')?.addEventListener('click', () => {
+      vmNeighbors.forEach((n) => {
+        const ang = Math.random() * Math.PI * 2;
+        const r = 55 + Math.random() * 160;
+        n.x = Math.max(50, Math.min(810, VM_CX + Math.cos(ang) * r));
+        n.y = Math.max(40, Math.min(360, VM_CY + Math.sin(ang) * r * 0.72));
+      });
+      drawVecMath();
+    });
+
+    lab.querySelector<HTMLButtonElement>('[data-vm-danger]')?.addEventListener('click', () => {
+      vmNeighbors[0].x = VM_CX + 38;
+      vmNeighbors[0].y = VM_CY - 22;
+      drawVecMath();
+    });
+
+    // =========================================================================
+    // PASO 04: LA REGLA DEL 7 (MÉTRICA VS TOPOLÓGICA)
+    // =========================================================================
+    const sCanvas = lab.querySelector<HTMLCanvasElement>('[data-canvas-seven]')!;
+    const sSetup = setupHiDpi(sCanvas, 860, 330);
+    const spreadIn = lab.querySelector<HTMLInputElement>('[data-spread-slider]')!;
+    const spreadLbl = lab.querySelector<HTMLElement>('[data-spread-lbl]')!;
+    const sevenStats = lab.querySelector<HTMLElement>('[data-seven-stats]')!;
+
+    const sState = { mode: 'topo' as 'topo' | 'metric', spread: 1.8 };
+    const S_CX = 430;
+    const S_CY = 165;
+    const BASE_PTS = Array.from({ length: 18 }, (_, i) => {
+      const ang = (i / 18) * Math.PI * 2 + (i % 2) * 0.17;
+      const r = 46 + (i % 3) * 32;
+      return { x: Math.cos(ang) * r * 1.45, y: Math.sin(ang) * r * 0.85 };
+    });
+
+    lab.querySelectorAll<HTMLButtonElement>('[data-seven-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sState.mode = (btn.dataset.sevenMode as 'topo' | 'metric') || 'topo';
+        lab.querySelectorAll<HTMLButtonElement>('[data-seven-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        drawSeven();
+      });
+    });
+
+    spreadIn.addEventListener('input', () => {
+      sState.spread = Number(spreadIn.value);
+      spreadLbl.textContent =
+        sState.spread < 1.35 ? `${fmt(sState.spread)}× · Compacta` : sState.spread < 2.2 ? `${fmt(sState.spread)}× · Abierta` : `${fmt(sState.spread)}× · ¡Ataque de halcón!`;
+      drawSeven();
+    });
+
+    const drawSeven = () => {
+      const { ctx, W, H } = sSetup;
+      const dark = isDark();
+      ctx.fillStyle = dark ? '#04120c' : '#f3f7f4';
+      ctx.fillRect(0, 0, W, H);
+
+      const METRIC_R = 115;
+      const pts = BASE_PTS.map((p) => ({
+        x: S_CX + p.x * sState.spread,
+        y: S_CY + p.y * sState.spread,
+        d: Math.hypot(p.x * sState.spread, p.y * sState.spread),
+      }));
+
+      const sorted = [...pts].map((p, idx) => ({ ...p, idx })).sort((a, b) => a.d - b.d);
+      const linked = new Set<number>(
+        sState.mode === 'topo'
+          ? sorted.slice(0, 7).map((p) => p.idx)
+          : sorted.filter((p) => p.d <= METRIC_R).map((p) => p.idx),
+      );
+
+      if (sState.mode === 'metric') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(S_CX, S_CY, METRIC_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      pts.forEach((p, idx) => {
+        const on = linked.has(idx);
+        if (on) {
+          ctx.save();
+          ctx.strokeStyle = sState.mode === 'topo' ? '#84cc16' : '#38bdf8';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(S_CX, S_CY);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.fillStyle = on ? (sState.mode === 'topo' ? '#84cc16' : '#38bdf8') : dark ? '#334155' : '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, on ? 7.5 : 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.save();
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(S_CX, S_CY, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      const count = linked.size;
+      const healthy = count >= 5;
+      sevenStats.innerHTML = `
+        <div class="ss-card ${healthy ? 'is-ok' : 'is-err'}">
+          <span>Vecinos conectados</span>
+          <strong>${count} aves</strong>
+        </div>
+        <div class="ss-card">
+          <span>Regla activa</span>
+          <strong>${sState.mode === 'topo' ? 'Topológica (7 siempre)' : 'Métrica (radio fijo)'}</strong>
+        </div>
+        <div class="ss-card ${healthy ? 'is-ok' : 'is-err'}">
+          <span>Estado de la bandada</span>
+          <strong>${healthy ? '✅ Cohesionada' : '❌ ¡Se rompe el grupo!'}</strong>
+        </div>
+      `;
+    };
+
+    // -------------------------------------------------------------------------
+    // Inicialización y bucle rAF
+    // -------------------------------------------------------------------------
+    new MutationObserver(() => {
+      drawVecMath();
+      drawSeven();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    updateRulesUI();
+    drawVecMath();
+    drawSeven();
+
+    const loop = () => {
+      if (activeTab === 'flock') drawFlockTab();
+      else if (activeTab === 'rules') drawRulesTab();
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+</script>
+
+<style>
+  .boids-lab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .boids-lab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .boids-lab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .boids-lab :global(.hl-lime) { color: #a3e635; }
+  .boids-lab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .boids-lab :global(.hl-cyan) { color: #38bdf8; }
+  .boids-lab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .boids-lab :global(.hl-amber) { color: #fbbf24; }
+  .boids-lab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .boids-lab :global(.hl-rose) { color: #fb7185; }
+  .boids-lab :global(.hl-violet) { color: #6d28d9; font-weight: 800; }
+  :global([data-theme="dark"]) .boids-lab :global(.hl-violet) { color: #c084fc; }
+
+  .boids-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .boids-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.78rem/1 var(--mono);
+    gap: 0.45rem;
+    padding: 0.62rem 1rem;
+  }
+  .boids-tab.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #091406;
+  }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.68rem; padding: 0.2rem 0.45rem; }
+
+  .boids-panel { display: none; }
+  .boids-panel.is-active { display: block; }
+
+  .boids-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .boids-card-head { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 0.9rem; justify-content: space-between; }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .boids-card-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 68ch; }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .ctrl-btn, .mode-pill, .chip-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.56rem 0.85rem;
+    white-space: nowrap;
+  }
+  .mode-pill, .chip-btn { border-radius: 999px; }
+  .ctrl-btn.is-primary, .mode-pill.is-active, .ctrl-btn.is-toggle.is-active, .chip-btn.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+
+  /* Selector superior de ecosistema (Paso 01) */
+  .habitat-switcher {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .habitat-btn {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 13px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.86rem/1.2 var(--mono);
+    gap: 0.55rem;
+    justify-content: center;
+    padding: 0.85rem 1.25rem;
+    transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 120ms ease;
+  }
+  .habitat-btn:hover {
+    border-color: color-mix(in srgb, var(--world-accent) 60%, var(--line));
+  }
+  .habitat-btn.is-sky.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+  .habitat-btn.is-ocean:hover {
+    border-color: color-mix(in srgb, #38bdf8 65%, var(--line));
+  }
+  .habitat-btn.is-ocean.is-active {
+    background: #38bdf8;
+    border-color: #38bdf8;
+    color: #041523;
+  }
+  .hb-icon { font-size: 1.15rem; line-height: 1; }
+
+  /* Escenario de 2 columnas (Paso 01) */
+  .flock-stage {
+    align-items: stretch;
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: 235px minmax(0, 1fr);
+  }
+  .flock-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 0.9rem;
+  }
+  .fs-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .fs-group + .fs-group {
+    border-top: 1px solid var(--line);
+    padding-top: 0.85rem;
+  }
+  .fs-group-label {
+    color: var(--muted);
+    font: 700 0.64rem/1.1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.1rem;
+    text-transform: uppercase;
+  }
+  .fs-btn, .fs-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1.25 var(--mono);
+    gap: 0.45rem;
+    justify-content: flex-start;
+    padding: 0.62rem 0.78rem;
+    text-align: left;
+    transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 100ms ease;
+    width: 100%;
+  }
+  .fs-btn:hover {
+    border-color: color-mix(in srgb, var(--world-accent) 55%, var(--line));
+  }
+  .fs-btn.is-toggle.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+  .fs-action-btn {
+    background: color-mix(in srgb, var(--world-accent) 10%, var(--bg-raised));
+    border-color: color-mix(in srgb, var(--world-accent) 48%, var(--line));
+    color: var(--world-accent-ink);
+  }
+  .fs-action-btn:hover {
+    background: color-mix(in srgb, var(--world-accent) 20%, var(--bg-raised));
+    border-color: var(--world-accent);
+  }
+  .fs-action-btn:active {
+    transform: scale(0.98);
+  }
+
+  .spy-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-top: 0.25rem;
+  }
+  .spy-details[hidden] { display: none; }
+  .spy-readout {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--world-accent) 36%, var(--line));
+    border-radius: 999px;
+    color: var(--world-accent-ink);
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.42rem 0.75rem;
+    text-align: center;
+  }
+  .vector-legend-side {
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    font-size: 0.76rem;
+    gap: 0.35rem;
+    line-height: 1.35;
+    padding: 0.1rem 0.15rem 0;
+  }
+  .vector-legend-side span {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.42rem;
+  }
+  .flock-canvas-shell {
+    align-items: center;
+    background: #020c10;
+    display: flex;
+  }
+
+  .canvas-shell { border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; overflow: hidden; position: relative; }
+  .boids-canvas { display: block; height: auto; touch-action: none; width: 100%; }
+  .canvas-badge-tl, .canvas-hint-br, .canvas-hint-tr {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 12, 0.78);
+    border: 1px solid rgba(163, 230, 53, 0.32);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.65rem/1 var(--mono);
+    padding: 0.35rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+  }
+  .canvas-badge-tl { left: 0.75rem; top: 0.7rem; }
+  .canvas-hint-br { bottom: 0.7rem; right: 0.75rem; }
+  .canvas-hint-tr { right: 0.75rem; top: 0.7rem; }
+
+  .lg-dot { background: var(--c); border-radius: 50%; flex-shrink: 0; height: 9px; width: 9px; }
+
+  /* 3 REGLAS (PASO 02) */
+  .rules-presets-bar {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .preset-btn {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.78rem/1.15 var(--mono);
+    justify-content: center;
+    padding: 0.72rem 0.9rem;
+    transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    white-space: nowrap;
+  }
+  .preset-btn.is-balanced:hover { border-color: color-mix(in srgb, #84cc16 65%, var(--line)); }
+  .preset-btn.is-balanced.is-active { background: #84cc16; border-color: #84cc16; color: #071406; }
+  .preset-btn.is-nosep:hover { border-color: color-mix(in srgb, #f43f5e 65%, var(--line)); }
+  .preset-btn.is-nosep.is-active { background: #f43f5e; border-color: #f43f5e; color: #fff; }
+  .preset-btn.is-nocoh:hover { border-color: color-mix(in srgb, #f59e0b 65%, var(--line)); }
+  .preset-btn.is-nocoh.is-active { background: #f59e0b; border-color: #f59e0b; color: #1a1002; }
+  .preset-btn.is-noali:hover { border-color: color-mix(in srgb, #38bdf8 65%, var(--line)); }
+  .preset-btn.is-noali.is-active { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+
+  .rules-stage {
+    align-items: stretch;
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: 268px minmax(0, 1fr);
+  }
+  .rules-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.85rem;
+  }
+  .rule-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.72rem 0.82rem;
+    transition: opacity 160ms ease, border-color 160ms ease;
+  }
+  .rule-card.is-sep { border-left: 3px solid #f43f5e; }
+  .rule-card.is-ali { border-left: 3px solid #38bdf8; }
+  .rule-card.is-coh { border-left: 3px solid #84cc16; }
+  .rule-card.is-off { opacity: 0.62; }
+  .rc-top { align-items: center; display: flex; gap: 0.4rem; justify-content: space-between; }
+  .rc-right { align-items: center; display: inline-flex; gap: 0.4rem; }
+  .rc-right span { color: var(--ink-strong); font: 800 0.78rem/1 var(--mono); }
+  .rc-mute-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    font: 800 0.62rem/1 var(--mono);
+    letter-spacing: 0.04em;
+    padding: 0.26rem 0.5rem;
+  }
+  .rule-card.is-sep .rc-mute-btn.is-active { background: #f43f5e; border-color: #f43f5e; color: #fff; }
+  .rule-card.is-ali .rc-mute-btn.is-active { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+  .rule-card.is-coh .rc-mute-btn.is-active { background: #84cc16; border-color: #84cc16; color: #071406; }
+
+  .rc-meta { align-items: center; display: flex; gap: 0.4rem; justify-content: space-between; }
+  .rule-card small { color: var(--muted); font-size: 0.74rem; }
+  .rule-card code { color: var(--muted); font-size: 0.68rem; }
+
+  .rules-actions {
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+
+  .rules-canvas-shell {
+    align-items: center;
+    background: #020c10;
+    display: flex;
+  }
+  .rules-hud {
+    bottom: 0.7rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    left: 0.75rem;
+    pointer-events: none;
+    position: absolute;
+  }
+  .rh-pill {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 12, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.34);
+    border-radius: 999px;
+    color: #cbd5e1;
+    font: 600 0.65rem/1 var(--mono);
+    padding: 0.34rem 0.65rem;
+  }
+  .rh-pill strong { color: #f8fafc; font-weight: 800; margin-left: 0.2rem; }
+  .rh-pill.is-ok { border-color: rgba(132, 204, 22, 0.55); }
+  .rh-pill.is-ok strong { color: #bef264; }
+  .rh-pill.is-warn { border-color: rgba(244, 63, 94, 0.68); background: rgba(45, 9, 18, 0.8); }
+  .rh-pill.is-warn strong { color: #fda4af; }
+
+  .boids-slider { cursor: pointer; width: 100%; }
+  .boids-slider.is-rose { accent-color: #f43f5e; }
+  .boids-slider.is-cyan { accent-color: #38bdf8; }
+  .boids-slider.is-lime { accent-color: #84cc16; }
+
+  .narration-banner {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-left: 4px solid var(--world-accent);
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: 0.94rem;
+    padding: 0.78rem 1rem;
+  }
+
+  /* VECTORES PASO 03 */
+  .boids-lab :global(.vm-readout) { display: grid; gap: 0.65rem; grid-template-columns: repeat(4, 1fr); }
+  .boids-lab :global(.vm-chip) { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 11px; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.65rem 0.85rem; }
+  .boids-lab :global(.vm-chip span) { color: var(--muted); font: 700 0.66rem/1 var(--mono); text-transform: uppercase; }
+  .boids-lab :global(.vm-chip strong) { color: var(--ink-strong); font: 800 1rem/1.1 var(--mono); }
+  .boids-lab :global(.vm-chip.is-rose) { border-left: 3px solid #f43f5e; }
+  .boids-lab :global(.vm-chip.is-cyan) { border-left: 3px solid #38bdf8; }
+  .boids-lab :global(.vm-chip.is-lime) { border-left: 3px solid #84cc16; }
+  .boids-lab :global(.vm-chip.is-amber) { background: color-mix(in srgb, #f59e0b 12%, var(--bg-sunken)); border-left: 3px solid #f59e0b; }
+
+  /* REGLA DEL 7 */
+  .slider-panel { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.55rem; padding: 0.9rem 1.05rem; }
+  .slider-head { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; }
+  .slider-head label { color: var(--ink-strong); font: 700 0.82rem/1.2 var(--mono); }
+  .slider-val { background: color-mix(in srgb, var(--world-accent) 18%, transparent); border: 1px solid var(--world-accent); border-radius: 999px; color: var(--world-accent-ink); font: 800 0.8rem/1 var(--mono); padding: 0.3rem 0.7rem; }
+
+  .boids-lab :global(.seven-stats) { display: grid; gap: 0.65rem; grid-template-columns: repeat(3, 1fr); }
+  .boids-lab :global(.ss-card) { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 0.22rem; padding: 0.75rem 0.95rem; }
+  .boids-lab :global(.ss-card span) { color: var(--muted); font: 700 0.66rem/1 var(--mono); text-transform: uppercase; }
+  .boids-lab :global(.ss-card strong) { color: var(--ink-strong); font: 800 1.05rem/1.2 var(--mono); }
+  .boids-lab :global(.ss-card.is-ok) { border-color: #10b981; }
+  .boids-lab :global(.ss-card.is-err) { border-color: #ef4444; }
+
+  .uses-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(3, 1fr); }
+  .use-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.85rem 1rem; }
+  .use-card span { font-size: 1.35rem; }
+  .use-card strong { color: var(--ink-strong); font-size: 0.9rem; }
+  .use-card p { color: var(--muted); font-size: 0.8rem; line-height: 1.45; margin: 0; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 900px) {
+    .rules-stage { grid-template-columns: 1fr; }
+    .rules-presets-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 860px) {
+    .flock-stage { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 820px) {
+    .boids-lab :global(.vm-readout), .boids-lab :global(.seven-stats), .uses-grid { grid-template-columns: 1fr; }
+    .canvas-hint-br, .canvas-hint-tr { display: none; }
+  }
+
+  @media (max-width: 540px) {
+    .habitat-switcher { grid-template-columns: 1fr; }
+  }
+</style>

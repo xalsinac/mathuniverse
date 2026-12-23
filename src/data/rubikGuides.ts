@@ -32,6 +32,7 @@ export interface GuideAlg {
   name: string;
   alg: string;
   note?: string;
+  fromSolved?: boolean;
 }
 
 export interface GuideStep {
@@ -105,8 +106,8 @@ export const GUIDE_BASICS: GuideStep[] = [
     focus: 'all',
     yellowTop: true,
     algs: [
-      { name: 'Gatillo derecho (Sexy Move)', alg: "R U R' U'", note: 'El movimiento más famoso del speedcubing.' },
-      { name: 'Gatillo izquierdo (espejo)', alg: "L' U' L U", note: 'Exactamente igual, pero con la mano izquierda.' },
+      { name: 'Gatillo derecho (Sexy Move)', alg: "R U R' U'", note: 'El movimiento más famoso del speedcubing.', fromSolved: true },
+      { name: 'Gatillo izquierdo (espejo)', alg: "L' U' L U", note: 'Exactamente igual, pero con la mano izquierda.', fromSolved: true },
     ],
   },
 ];

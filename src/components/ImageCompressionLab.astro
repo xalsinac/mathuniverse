@@ -1,0 +1,2955 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+// Laboratorio interactivo paso a paso: ¿Cómo guarda y comprime una foto tu teléfono?
+// Paso 01: Píxeles y números 0–255 (RGB + lupa 7×7)
+// Paso 02: Truco 1 — RLE (compresión sin pérdida en cuadrícula 8×8 pintable)
+// Paso 03: Truco 2 — JPEG real (bloques 8×8 + DCT 2D + cuantización + cortina)
+// Paso 04: Matrices y capas de importancia (SVD real + capas de rango 1)
+// Paso 05: Cosenos en 3D (fórmula DCT-II exacta + superficie 3D giratoria)
+
+const formulaBasisHtml = katex.renderToString(
+  'z_{u,v}(x,y) = \\alpha(u)\\,\\alpha(v)\\,\\cos\\!\\left(\\frac{(2x+1)u\\pi}{16}\\right)\\cos\\!\\left(\\frac{(2y+1)v\\pi}{16}\\right)',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaSynthesisHtml = katex.renderToString(
+  'B(x,y) = \\sum_{u=0}^{7}\\sum_{v=0}^{7} F(u,v)\\,z_{u,v}(x,y)',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="imglab" data-img-lab>
+  <!-- Navegación por capítulos -->
+  <nav class="imglab-tabs" role="tablist" aria-label="Capítulos de compresión de imágenes">
+    <button type="button" role="tab" aria-selected="true" class="imglab-tab is-active" data-img-tab="pixels">
+      <span class="tab-num">01</span>
+      <span class="tab-label">¿Qué es una foto?</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="imglab-tab" data-img-tab="rle">
+      <span class="tab-num">02</span>
+      <span class="tab-label">Sin pérdida (RLE)</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="imglab-tab" data-img-tab="jpeg">
+      <span class="tab-num">03</span>
+      <span class="tab-label">JPEG (8×8)</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="imglab-tab" data-img-tab="svd">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Matrices (SVD)</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="imglab-tab" data-img-tab="dct3d">
+      <span class="tab-num">05</span>
+      <span class="tab-label">Cosenos 3D (DCT)</span>
+    </button>
+  </nav>
+
+  <!-- Barra compartida de elección de imagen (visible en Pasos 01, 03 y 04) -->
+  <div class="source-bar" data-source-bar>
+    <span class="source-label">Imagen de prueba:</span>
+    <div class="source-pills" role="group" aria-label="Elegir imagen de ejemplo">
+      <button type="button" class="source-btn is-active" data-src-choice="sunset" aria-pressed="true">
+        🌅 Atardecer
+      </button>
+      <button type="button" class="source-btn" data-src-choice="cat" aria-pressed="false">
+        🐱 Gato
+      </button>
+      <button type="button" class="source-btn" data-src-choice="city" aria-pressed="false">
+        🏙️ Ciudad nocturna
+      </button>
+    </div>
+    <label class="source-upload-btn">
+      📷 Subir mi foto
+      <input type="file" accept="image/*" hidden data-src-upload />
+    </label>
+  </div>
+
+  <!-- ==================== PASO 01: ¿QUÉ ES UNA FOTO? ==================== -->
+  <div class="imglab-panel is-active" data-img-panel="pixels" role="tabpanel">
+    <div class="imglab-card">
+      <div class="imglab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 5 · Empezamos por lo más sencillo</span>
+          <h2>Una foto no tiene colores: es una <span class="hl-lime">sopa gigante de números</span></h2>
+          <p class="subdesc">
+            Si haces zoom al máximo en tu móvil, verás que cualquier foto está hecha de millones de cuadraditos diminutos llamados <strong>píxeles</strong>. Cada uno guarda solo <strong>3 números entre 0 y 255</strong>: cuánto <span class="hl-rose">Rojo</span>, <span class="hl-lime">Verde</span> y <span class="hl-cyan">Azul</span> mezclar.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage stage-pixels">
+        <aside class="lab-sidebar" aria-label="Controles de canales y color del píxel">
+          <div class="sb-group">
+            <span class="sb-label">Vista de la foto</span>
+            <button type="button" class="sb-btn is-active" data-ch-mode="rgb" aria-pressed="true">🌈 Color RGB (los 3)</button>
+            <button type="button" class="sb-btn" data-ch-mode="r" aria-pressed="false">🔴 Solo canal Rojo</button>
+            <button type="button" class="sb-btn" data-ch-mode="g" aria-pressed="false">🟢 Solo canal Verde</button>
+            <button type="button" class="sb-btn" data-ch-mode="b" aria-pressed="false">🔵 Solo canal Azul</button>
+            <button type="button" class="sb-btn" data-ch-mode="gray" aria-pressed="false">⚫ Escala de grises</button>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Píxel bajo la lupa</span>
+            <div class="pixel-mixer">
+              <div class="pm-top">
+                <span class="pm-swatch" data-px-swatch></span>
+                <div class="pm-meta">
+                  <strong data-px-hex>#000000</strong>
+                  <small data-px-coords>Fila 96 · Col 128</small>
+                </div>
+              </div>
+              <div class="pm-bar is-r">
+                <span>R</span>
+                <div class="pm-track"><i data-px-bar-r></i></div>
+                <strong data-px-val-r>0</strong>
+              </div>
+              <div class="pm-bar is-g">
+                <span>G</span>
+                <div class="pm-track"><i data-px-bar-g></i></div>
+                <strong data-px-val-g>0</strong>
+              </div>
+              <div class="pm-bar is-b">
+                <span>B</span>
+                <div class="pm-track"><i data-px-bar-b></i></div>
+                <strong data-px-val-b>0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">El problema del espacio</span>
+            <div class="weight-compare">
+              <div class="wc-row">
+                <span>Foto 12 MP sin comprimir</span>
+                <strong class="hl-rose">36 MB</strong>
+              </div>
+              <small class="wc-calc">12.000.000 píxeles × 3 números</small>
+              <div class="wc-bar-wrap"><i class="wc-bar is-raw"></i></div>
+              <div class="wc-row">
+                <span>Foto normal en tu móvil</span>
+                <strong class="hl-lime">~2 MB</strong>
+              </div>
+              <div class="wc-bar-wrap"><i class="wc-bar is-comp"></i></div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="pixels-right">
+          <div class="canvas-shell pixels-main-shell">
+            <canvas
+              class="lab-canvas is-crosshair"
+              data-canvas-pixels
+              aria-label="Imagen interactiva para inspeccionar píxeles y canales RGB"
+            ></canvas>
+            <div class="canvas-badge-tl" data-pixels-badge>🌈 RGB · 256 × 192 píxeles</div>
+            <div class="canvas-hint-br">Mueve el ratón o toca para apuntar la lupa</div>
+          </div>
+
+          <div class="magnifier-panel">
+            <div class="mag-canvas-wrap">
+              <canvas
+                class="mag-canvas"
+                data-canvas-mag
+                aria-label="Lupa ampliada de 7 por 7 píxeles alrededor del cursor"
+              ></canvas>
+            </div>
+            <div class="mag-info">
+              <span class="mag-kicker">🔎 Lupa de 7 × 7 píxeles</span>
+              <h3>Cada cuadradito es un trío de números</h3>
+              <p>
+                El píxel marcado en el centro se guarda como:
+              </p>
+              <div class="mag-tuple" data-mag-tuple>
+                <span class="mt-pill is-r">R: <strong data-mag-r>0</strong></span>
+                <span class="mt-pill is-g">G: <strong data-mag-g>0</strong></span>
+                <span class="mt-pill is-b">B: <strong data-mag-b>0</strong></span>
+              </div>
+              <small class="mag-note">
+                Con 3 valores del <code>0</code> al <code>255</code> se pueden fabricar <strong>16,7 millones</strong> de colores distintos (256 × 256 × 256).
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué hace falta <span class="hl-amber">comprimir</span>?</strong>
+        <p>
+          Una cámara de móvil actual guarda fácilmente 12 millones de píxeles. Si anotara sus 3 números uno por uno sin ningún truco, cada foto ocuparía <strong>36 MB</strong> y solo te cabrían unas pocas fotos antes de llenar el teléfono. En los siguientes pasos verás cómo las matemáticas reducen ese peso hasta <strong>15 veces</strong>.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-img-goto="rle">
+          Siguiente: Truco 1 — No repitas lo obvio (RLE) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: RLE (SIN PÉRDIDA) ==================== -->
+  <div class="imglab-panel" data-img-panel="rle" role="tabpanel">
+    <div class="imglab-card">
+      <div class="imglab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 5 · Truco 1 · Compresión sin pérdida (RLE)</span>
+          <h2>Si hay 8 píxeles iguales seguidos, <span class="hl-cyan">no los escribas 8 veces</span></h2>
+          <p class="subdesc">
+            Pinta directamente sobre la cuadrícula <strong>8 × 8</strong> o elige un dibujo. En vez de guardar <code>negro, negro, negro, negro…</code>, el truco <strong>RLE</strong> (Run-Length Encoding) solo apunta <strong>«cuántos · de qué color»</strong>. ¡Es exacto al 100 %!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage stage-rle">
+        <aside class="lab-sidebar" aria-label="Plantillas y paleta para el dibujo 8 por 8">
+          <div class="sb-group">
+            <span class="sb-label">Plantillas rápidas (8×8)</span>
+            <div class="rle-tpl-grid">
+              <button type="button" class="sb-btn is-active" data-rle-tpl="heart" aria-pressed="true">❤️ Corazón</button>
+              <button type="button" class="sb-btn" data-rle-tpl="alien" aria-pressed="false">👾 Marcianito</button>
+              <button type="button" class="sb-btn" data-rle-tpl="checker" aria-pressed="false">🏁 Ajedrez</button>
+              <button type="button" class="sb-btn" data-rle-tpl="clear" aria-pressed="false">🧹 Limpiar</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Elige un pincel</span>
+            <div class="rle-palette" role="group" aria-label="Colores para pintar">
+              <button type="button" class="pal-btn is-active" data-rle-color="0" aria-pressed="true">
+                <i style="--sw:#0f172a"></i> Oscuro
+              </button>
+              <button type="button" class="pal-btn" data-rle-color="1" aria-pressed="false">
+                <i style="--sw:#f43f5e"></i> Coral
+              </button>
+              <button type="button" class="pal-btn" data-rle-color="2" aria-pressed="false">
+                <i style="--sw:#facc15"></i> Sol
+              </button>
+              <button type="button" class="pal-btn" data-rle-color="3" aria-pressed="false">
+                <i style="--sw:#38bdf8"></i> Cielo
+              </button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Marcador en vivo</span>
+            <div class="rle-meter" data-rle-meter>
+              <div class="rm-row">
+                <span>Sin comprimir</span>
+                <strong>64 números</strong>
+              </div>
+              <div class="rm-row">
+                <span>Con truco RLE</span>
+                <strong data-rle-encoded>0 números</strong>
+              </div>
+              <div class="rm-badge" data-rle-savings>Ahorro: 0 %</div>
+              <small class="rm-tip" data-rle-tip>Cada pareja «cantidad · color» ocupa 2 números.</small>
+            </div>
+          </div>
+        </aside>
+
+        <div class="rle-right">
+          <div class="rle-grid-card">
+            <canvas
+              class="rle-canvas"
+              data-canvas-rle
+              aria-label="Cuadrícula interactiva de 8 por 8 píxeles para pintar y comprimir con RLE"
+            ></canvas>
+            <small class="rle-canvas-hint">Haz clic o arrastra para pintar</small>
+          </div>
+
+          <div class="rle-code-card">
+            <div class="rle-code-head">
+              <strong>Código RLE fila por fila</strong>
+              <span>cantidad × color</span>
+            </div>
+            <div class="rle-rows" data-rle-rows></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>La sorpresa del <span class="hl-rose">tablero de ajedrez</span> (y por qué inventaron JPEG)</strong>
+        <p>
+          Prueba a pulsar <strong>🏁 Ajedrez</strong>: como ningún píxel se repite al lado del anterior, RLE tiene que escribir <code>1×⬛, 1×🟨, 1×⬛…</code> ¡y el archivo pasa de 64 a <strong>128 números (el doble)</strong>! Por eso los dibujos planos (logos, PNG) comprimen genial sin perder nada, pero las fotos reales necesitan un truco más listo: el <strong>Paso 03</strong>.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-img-goto="pixels">← ¿Qué es una foto?</button>
+        <button type="button" class="step-nav-btn is-next" data-img-goto="jpeg">
+          Siguiente: Truco 2 — JPEG real (bloques 8×8) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: JPEG REAL (8×8 + DCT) ==================== -->
+  <div class="imglab-panel" data-img-panel="jpeg" role="tabpanel">
+    <div class="imglab-card">
+      <div class="imglab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 5 · Truco 2 · Engañar a tu ojo (JPEG real)</span>
+          <h2>Divide la foto en <span class="hl-amber">cuadros de 8×8</span> y borra los detalles invisibles</h2>
+          <p class="subdesc">
+            Tu ojo nota mucho los grandes cambios de luz, pero casi no distingue los micro-detalles rápidos. El formato <strong>JPEG</strong> parte la imagen en bloques <code>8×8</code>, aplica la <strong>transformada DCT</strong> para separar «luz general» de «detalle fino» y convierte en <strong>cero</strong> lo que no notarás.
+          </p>
+        </div>
+      </div>
+
+      <div class="presets-bar presets-4" role="group" aria-label="Calidad JPEG rápida">
+        <button type="button" class="preset-btn is-lime" data-jpeg-preset="85" aria-pressed="false">💎 Alta · 85 %</button>
+        <button type="button" class="preset-btn is-cyan is-active" data-jpeg-preset="45" aria-pressed="true">📱 Móvil · 45 %</button>
+        <button type="button" class="preset-btn is-amber" data-jpeg-preset="12" aria-pressed="false">🧱 Bloques · 12 %</button>
+        <button type="button" class="preset-btn is-rose" data-jpeg-preset="4" aria-pressed="false">💀 Patata · 4 %</button>
+      </div>
+
+      <div class="lab-stage stage-jpeg">
+        <aside class="lab-sidebar" aria-label="Controles de compresión JPEG">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Calidad JPEG</span>
+              <strong class="slider-pill" data-jpeg-q-lbl>45 %</strong>
+            </div>
+            <input type="range" min="1" max="100" step="1" value="45" class="lab-slider is-amber" data-jpeg-q aria-label="Calidad JPEG de 1 a 100" />
+            <div class="slider-ends">
+              <small>Más ligera</small>
+              <small>Más nítida</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Herramientas visuales</span>
+            <button type="button" class="sb-btn is-toggle is-active" data-jpeg-curtain aria-pressed="true">↔️ Cortina Antes / Después</button>
+            <button type="button" class="sb-btn is-toggle" data-jpeg-grid aria-pressed="false">🔲 Rejilla de bloques 8×8</button>
+            <button type="button" class="sb-btn is-toggle" data-jpeg-diff aria-pressed="false">🔬 Mapa de diferencias</button>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Resultados reales (DCT 8×8)</span>
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Ceros borrados</span>
+                <strong class="hl-lime" data-jpeg-zeros>0 %</strong>
+              </div>
+              <div class="m-card">
+                <span>Peso est. (de 36 MB)</span>
+                <strong class="hl-amber" data-jpeg-size>0 MB</strong>
+              </div>
+              <div class="m-card">
+                <span>Factor de compresión</span>
+                <strong class="hl-cyan" data-jpeg-ratio>1×</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="jpeg-right">
+          <div class="canvas-shell jpeg-canvas-shell">
+            <canvas
+              class="lab-canvas"
+              data-canvas-jpeg
+              aria-label="Comparativa interactiva Antes y Después con compresión JPEG real de bloques 8 por 8"
+            ></canvas>
+            <div class="canvas-badge-tl" data-jpeg-badge>Original | JPEG 45 %</div>
+            <div class="canvas-hint-tr">Arrastra la línea · Toca un bloque</div>
+          </div>
+
+          <div class="block-inspector">
+            <div class="bi-patches">
+              <div class="bi-mini">
+                <span>Original 8×8</span>
+                <canvas data-canvas-blk-orig></canvas>
+              </div>
+              <div class="bi-mini">
+                <span>JPEG 8×8</span>
+                <canvas data-canvas-blk-comp></canvas>
+              </div>
+            </div>
+            <div class="bi-dct">
+              <div class="bi-dct-head">
+                <strong data-blk-title>Bloque seleccionado (fila 0, col 0)</strong>
+                <span class="bi-zero-pill" data-blk-zeros>0 / 64 son cero</span>
+              </div>
+              <div class="dct-matrix" data-dct-grid aria-label="Matriz de 64 coeficientes DCT cuantizados"></div>
+              <small class="bi-note">
+                Esquina superior izquierda = <strong>luz media</strong> (nunca se borra). Hacia abajo a la derecha = <strong>detalles finos</strong> (se convierten en <code class="zero-chip">0</code>).
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué aparecen «cuadritos» en fotos muy comprimidas?</strong>
+        <p>
+          Baja la calidad a <strong>💀 Patata · 4 %</strong> y activa la <strong>🔲 Rejilla 8×8</strong>. Cuando casi los 64 números de un bloque se vuelven cero, solo sobrevive el primer valor (la media de brillo de todo ese cuadrado) y cada bloque se ve como una baldosa plana independiente.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-img-goto="rle">← Truco 1 (RLE)</button>
+        <button type="button" class="step-nav-btn is-next" data-img-goto="svd">
+          Siguiente: Capas con matrices (SVD) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: SVD (2.º BACH) ==================== -->
+  <div class="imglab-panel" data-img-panel="svd" role="tabpanel">
+    <div class="imglab-card">
+      <div class="imglab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 5 · Bonus visual de álgebra lineal (2.º Bach)</span>
+          <h2>Una imagen como suma de <span class="hl-violet">capas de importancia (SVD)</span></h2>
+          <p class="subdesc">
+            Si tratas la foto como una gran matriz <em>M</em>, la <strong>descomposición en valores singulares (SVD)</strong> la parte en láminas muy simples (una columna por una fila) ordenadas de la más importante a la menos importante. Con unas pocas capas ya reconoces toda la escena.
+          </p>
+        </div>
+      </div>
+
+      <div class="presets-bar presets-4" role="group" aria-label="Número de capas SVD">
+        <button type="button" class="preset-btn is-rose" data-svd-preset="1" aria-pressed="false">k = 1 · 1 capa</button>
+        <button type="button" class="preset-btn is-amber" data-svd-preset="4" aria-pressed="false">k = 4 · Boceto</button>
+        <button type="button" class="preset-btn is-lime is-active" data-svd-preset="12" aria-pressed="true">k = 12 · Nítida</button>
+        <button type="button" class="preset-btn is-cyan" data-svd-preset="32" aria-pressed="false">k = 32 · Casi exacta</button>
+      </div>
+
+      <div class="lab-stage stage-svd">
+        <aside class="lab-sidebar" aria-label="Controles de compresión matricial SVD">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Capas guardadas (k)</span>
+              <strong class="slider-pill is-lime" data-svd-k-lbl>k = 12</strong>
+            </div>
+            <input type="range" min="1" max="48" step="1" value="12" class="lab-slider is-lime" data-svd-k aria-label="Número de valores singulares k" />
+            <div class="slider-ends">
+              <small>k = 1 (mínimo)</small>
+              <small>k = 48 (detalle)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn" data-svd-hold>
+              👁️ Mantener para ver original
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Ahorro algebraico (por canal)</span>
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Matriz original (72×96)</span>
+                <strong data-svd-orig-nums>6.912 núm.</strong>
+              </div>
+              <div class="m-card">
+                <span>k·(m + n + 1)</span>
+                <strong class="hl-cyan" data-svd-comp-nums>0 núm.</strong>
+              </div>
+              <div class="m-card">
+                <span>Ahorro / Energía</span>
+                <strong class="hl-lime" data-svd-energy>0 %</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Importancia de cada capa (σᵢ)</span>
+            <div class="svd-chart-wrap">
+              <canvas data-canvas-sigma aria-label="Gráfica de barras de los 32 primeros valores singulares"></canvas>
+            </div>
+            <small class="chart-note">Las barras verdes son las capas que sí guardamos.</small>
+          </div>
+        </aside>
+
+        <div class="svd-right">
+          <div class="canvas-shell svd-canvas-shell">
+            <canvas
+              class="lab-canvas"
+              data-canvas-svd
+              aria-label="Reconstrucción de la imagen mediante SVD con rango variable k"
+            ></canvas>
+            <div class="canvas-badge-tl" data-svd-badge>SVD · k = 12 capas · Matriz 96 × 72</div>
+          </div>
+
+          <div class="svd-layers-card">
+            <div class="sl-head">
+              <strong>Cómo se construye la foto: suma de capas simples (rango 1)</strong>
+              <code>M ≈ σ₁u₁v₁ᵀ + σ₂u₂v₂ᵀ + σ₃u₃v₃ᵀ + …</code>
+            </div>
+            <div class="sl-strip">
+              <div class="sl-box">
+                <canvas data-canvas-layer-0></canvas>
+                <span>Capa 1 (σ₁)</span>
+              </div>
+              <i class="sl-op">+</i>
+              <div class="sl-box">
+                <canvas data-canvas-layer-1></canvas>
+                <span>Capa 2 (σ₂)</span>
+              </div>
+              <i class="sl-op">+</i>
+              <div class="sl-box">
+                <canvas data-canvas-layer-2></canvas>
+                <span>Capa 3 (σ₃)</span>
+              </div>
+              <i class="sl-op">=</i>
+              <div class="sl-box is-sum">
+                <canvas data-canvas-layer-sum></canvas>
+                <span>Suma (k = 3)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Qué significa que una capa tenga <span class="hl-violet">rango 1</span>?</strong>
+        <p>
+          Cada pequeña lámina de arriba se crea multiplicando una sola columna vertical por una sola fila horizontal (por eso parece un patrón de cortinas o cuadros cruzados). Como las primeras capas concentran casi toda la <strong>energía visual</strong> de la matriz, tirar el resto apenas se nota a simple vista.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-img-goto="jpeg">← Truco 2 (JPEG)</button>
+        <button type="button" class="step-nav-btn is-next" data-img-goto="dct3d">
+          Siguiente: Cosenos en 3D (Fórmula DCT) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 05: COSENOS EN 3D (DCT-II) ==================== -->
+  <div class="imglab-panel" data-img-panel="dct3d" role="tabpanel">
+    <div class="imglab-card">
+      <div class="imglab-head">
+        <div>
+          <span class="step-kicker">Paso 5 de 5 · Nivel científico · Transformada Discreta del Coseno</span>
+          <h2>Las <span class="hl-cyan">64 ondas coseno en 3D</span> que forman tu foto</h2>
+          <p class="subdesc">
+            Sí: <strong>JPEG funciona literalmente con cosenos</strong>. Cualquier bloque de <code>8×8</code> píxeles se descompone en una suma exacta de 64 superficies coseno 2D, cada una con una frecuencia horizontal <strong>u</strong> y vertical <strong>v</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="dct-formulas">
+        <div class="df-card">
+          <span class="df-label">Onda base 2D (función coseno)</span>
+          <div class="df-math" set:html={formulaBasisHtml} />
+          <small><strong>u, v ∈ &#123;0,…,7&#125;</strong> marcan cuántas oscilaciones caben en el bloque (<code>α(0) = 1/√8</code>, resto <code>1/2</code>).</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Reconstrucción exacta del bloque 8×8</span>
+          <div class="df-math" set:html={formulaSynthesisHtml} />
+          <small><strong>F(u, v)</strong> es el peso (amplitud) de cada onda: esos son los 64 números de la matriz JPEG del Paso 03.</small>
+        </div>
+      </div>
+
+      <div class="presets-bar presets-2" role="group" aria-label="Modo del visualizador 3D DCT">
+        <button type="button" class="preset-btn is-cyan is-active" data-dct3d-mode="basis" aria-pressed="true">
+          🌊 Onda coseno z(x, y) en 3D
+        </button>
+        <button type="button" class="preset-btn is-lime" data-dct3d-mode="recon" aria-pressed="false">
+          🧩 Reconstruir bloque real 8×8 en 3D
+        </button>
+      </div>
+
+      <div class="lab-stage stage-dct3d">
+        <aside class="lab-sidebar" aria-label="Controles del gráfico 3D de cosenos">
+          <!-- UI Modo Onda Base -->
+          <div class="dct3d-subui" data-dct3d-basis-ui>
+            <div class="sb-group">
+              <span class="sb-label">Mosaico de las 64 ondas (haz clic)</span>
+              <div class="basis-mosaic-wrap">
+                <canvas
+                  class="basis-mosaic-canvas"
+                  data-canvas-basis
+                  aria-label="Mosaico clicable de las 64 ondas coseno base 8 por 8"
+                ></canvas>
+              </div>
+            </div>
+
+            <div class="sb-group">
+              <div class="slider-top">
+                <span class="sb-label">Frecuencia horizontal (u)</span>
+                <strong class="slider-pill is-cyan" data-dct3d-u-lbl>u = 2</strong>
+              </div>
+              <input type="range" min="0" max="7" step="1" value="2" class="lab-slider is-cyan" data-dct3d-u aria-label="Frecuencia u de 0 a 7" />
+
+              <div class="slider-top">
+                <span class="sb-label">Frecuencia vertical (v)</span>
+                <strong class="slider-pill is-lime" data-dct3d-v-lbl>v = 1</strong>
+              </div>
+              <input type="range" min="0" max="7" step="1" value="1" class="lab-slider is-lime" data-dct3d-v aria-label="Frecuencia v de 0 a 7" />
+            </div>
+
+            <div class="sb-group">
+              <span class="sb-label">¿Qué hace JPEG con esta onda?</span>
+              <div class="freq-diag" data-dct3d-diag></div>
+            </div>
+          </div>
+
+          <!-- UI Modo Reconstrucción de bloque real -->
+          <div class="dct3d-subui" data-dct3d-recon-ui hidden>
+            <div class="sb-group">
+              <div class="slider-top">
+                <span class="sb-label">Ondas sumadas (N)</span>
+                <strong class="slider-pill is-lime" data-dct3d-n-lbl>N = 10 / 64</strong>
+              </div>
+              <input type="range" min="1" max="64" step="1" value="10" class="lab-slider is-lime" data-dct3d-n aria-label="Número de ondas DCT sumadas" />
+              <div class="quick-n-grid">
+                <button type="button" class="qn-btn" data-dct3d-n-preset="1">N = 1</button>
+                <button type="button" class="qn-btn" data-dct3d-n-preset="6">N = 6</button>
+                <button type="button" class="qn-btn" data-dct3d-n-preset="16">N = 16</button>
+                <button type="button" class="qn-btn" data-dct3d-n-preset="64">N = 64</button>
+              </div>
+            </div>
+
+            <div class="sb-group">
+              <span class="sb-label">Elige un bloque 8×8 de la foto</span>
+              <div class="d3-picker-wrap">
+                <canvas
+                  class="d3-picker-canvas"
+                  data-canvas-d3-picker
+                  aria-label="Miniatura clicable para elegir el bloque 8 por 8 que se reconstruye en 3D"
+                ></canvas>
+              </div>
+              <div class="recon-mini-pair">
+                <div class="bi-mini">
+                  <span>Original</span>
+                  <canvas data-canvas-d3-orig></canvas>
+                </div>
+                <div class="bi-mini">
+                  <span>N cosenos</span>
+                  <canvas data-canvas-d3-comp></canvas>
+                </div>
+              </div>
+              <div class="m-card">
+                <span>Ondas usadas (orden zig-zag)</span>
+                <strong class="hl-lime" data-dct3d-pct>16 %</strong>
+              </div>
+              <div class="m-card">
+                <span>Error medio de brillo</span>
+                <strong class="hl-cyan" data-dct3d-err>—</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controles de cámara 3D compartidos -->
+          <div class="sb-group">
+            <span class="sb-label">Cámara 3D</span>
+            <button type="button" class="sb-btn is-active" data-dct3d-spin aria-pressed="true">🔄 Giro suave automático</button>
+            <button type="button" class="sb-action-btn" data-dct3d-reset>📐 Vista isométrica</button>
+          </div>
+        </aside>
+
+        <div class="canvas-shell dct3d-shell">
+          <canvas
+            class="lab-canvas dct3d-canvas"
+            data-canvas-dct3d
+            aria-label="Superficie 3D interactiva de la función coseno 2D DCT o reconstrucción de un bloque 8 por 8"
+          ></canvas>
+          <div class="canvas-badge-tl" data-dct3d-badge>z(x, y) · u = 2, v = 1</div>
+          <div class="canvas-hint-br">Arrastra para girar en 3D</div>
+        </div>
+      </div>
+
+      <div class="science-grid">
+        <div class="didactic-box">
+          <strong>¿Por qué <span class="hl-cyan">cosenos</span> y no senos (Fourier)?</strong>
+          <p>
+            La transformada clásica de Fourier repite el bloque <code>8×8</code> como un mosaico infinito, lo que crea «escalones» bruscos en los bordes y gasta ondas extra para imitarlos. La <strong>DCT</strong> refleja cada borde como un <strong>espejo</strong> (extensión par): no hay saltos artificiales, basta con usar <strong>solo cosenos</strong> y la energía se concentra en muy pocos coeficientes arriba a la izquierda.
+          </p>
+        </div>
+        <div class="didactic-box">
+          <strong>El cierre del círculo: <span class="hl-lime">Zig-zag + RLE</span></strong>
+          <p>
+            Una vez JPEG convierte las frecuencias altas en <code>0</code>, lee la matriz <code>8×8</code> en diagonal (<strong>orden zig-zag</strong>) para agrupar todos los ceros al final en una sola cola larga. Y entonces aplica exactamente el truco <strong>RLE del Paso 02</strong> (y codificación de Huffman) para guardar decenas de ceros en un solo símbolo (<em>End Of Block</em>).
+          </p>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-img-goto="svd">← Capas con matrices (SVD)</button>
+        <button type="button" class="step-nav-btn is-next" data-img-goto="pixels">↺ Volver al inicio</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    computeChannelSVD,
+    dct2D8x8,
+    encodeGridByRows,
+    evalCosineBasis2D,
+    idct2D8x8,
+    JPEG_Q_CHROMA,
+    JPEG_Q_LUMA,
+    quantizeBlock,
+    reconstructSingleLayer,
+    reconstructSVD,
+    reconstructZigZagBlock,
+    rgbToYCbCr,
+    scaleQuantTable,
+    yCbCrToRgb,
+    type ChannelSVD,
+  } from '../lib/imageCompressionMath';
+
+  const IMG_W = 256;
+  const IMG_H = 192;
+  const BLK_COLS = IMG_W / 8; // 32
+  const BLK_ROWS = IMG_H / 8; // 24
+  const TOTAL_BLOCKS = BLK_COLS * BLK_ROWS;
+
+  const SVD_W = 96;
+  const SVD_H = 72;
+  const SVD_MAX_RANK = 48;
+
+  type SourceId = 'sunset' | 'cat' | 'city' | 'custom';
+
+  const RLE_PALETTE = [
+    { name: 'Oscuro', hex: '#0f172a', emoji: '⬛' },
+    { name: 'Coral', hex: '#f43f5e', emoji: '🟥' },
+    { name: 'Sol', hex: '#facc15', emoji: '🟨' },
+    { name: 'Cielo', hex: '#38bdf8', emoji: '🟦' },
+  ];
+
+  const RLE_TEMPLATES: Record<string, number[]> = {
+    heart: [
+      0,0,0,0,0,0,0,0,
+      0,1,1,0,0,1,1,0,
+      1,1,1,1,1,1,1,1,
+      1,1,1,1,1,1,1,1,
+      0,1,1,1,1,1,1,0,
+      0,0,1,1,1,1,0,0,
+      0,0,0,1,1,0,0,0,
+      0,0,0,0,0,0,0,0,
+    ],
+    alien: [
+      0,0,3,0,0,3,0,0,
+      0,0,0,3,3,0,0,0,
+      0,0,3,3,3,3,0,0,
+      0,3,2,3,3,2,3,0,
+      3,3,3,3,3,3,3,3,
+      3,0,3,3,3,3,0,3,
+      3,0,3,0,0,3,0,3,
+      0,0,0,2,2,0,0,0,
+    ],
+    checker: [
+      0,2,0,2,0,2,0,2,
+      2,0,2,0,2,0,2,0,
+      0,2,0,2,0,2,0,2,
+      2,0,2,0,2,0,2,0,
+      0,2,0,2,0,2,0,2,
+      2,0,2,0,2,0,2,0,
+      0,2,0,2,0,2,0,2,
+      2,0,2,0,2,0,2,0,
+    ],
+    clear: Array(64).fill(0),
+  };
+
+  // Generador de las 3 imágenes procedurales nítidas (256 × 192)
+  function drawPresetImage(id: 'sunset' | 'cat' | 'city'): HTMLCanvasElement {
+    const c = document.createElement('canvas');
+    c.width = IMG_W;
+    c.height = IMG_H;
+    const ctx = c.getContext('2d')!;
+
+    if (id === 'sunset') {
+      // Cielo degradado vibrante
+      const sky = ctx.createLinearGradient(0, 0, 0, IMG_H * 0.65);
+      sky.addColorStop(0, '#1e1b4b');
+      sky.addColorStop(0.35, '#9d174d');
+      sky.addColorStop(0.7, '#ea580c');
+      sky.addColorStop(1, '#fde047');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, IMG_W, IMG_H * 0.65);
+
+      // Sol brillante
+      const sunX = 128;
+      const sunY = 98;
+      const glow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 68);
+      glow.addColorStop(0, 'rgba(255, 251, 200, 1)');
+      glow.addColorStop(0.45, 'rgba(253, 224, 71, 0.72)');
+      glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, IMG_W, IMG_H);
+
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Montañas lejanas
+      ctx.fillStyle = '#4c1d45';
+      ctx.beginPath();
+      ctx.moveTo(0, 128);
+      ctx.lineTo(36, 94);
+      ctx.lineTo(74, 118);
+      ctx.lineTo(118, 92);
+      ctx.lineTo(168, 120);
+      ctx.lineTo(212, 82);
+      ctx.lineTo(256, 114);
+      ctx.lineTo(256, 130);
+      ctx.lineTo(0, 130);
+      ctx.closePath();
+      ctx.fill();
+
+      // Montañas cercanas
+      ctx.fillStyle = '#1e1026';
+      ctx.beginPath();
+      ctx.moveTo(0, 132);
+      ctx.lineTo(28, 108);
+      ctx.lineTo(66, 132);
+      ctx.lineTo(188, 132);
+      ctx.lineTo(228, 102);
+      ctx.lineTo(256, 126);
+      ctx.lineTo(256, 132);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lago con reflejo
+      const lake = ctx.createLinearGradient(0, 126, 0, IMG_H);
+      lake.addColorStop(0, '#c2410c');
+      lake.addColorStop(0.5, '#581c4f');
+      lake.addColorStop(1, '#0f172a');
+      ctx.fillStyle = lake;
+      ctx.fillRect(0, 126, IMG_W, IMG_H - 126);
+
+      for (let i = 0; i < 16; i++) {
+        const y = 130 + i * 3.8;
+        const w = 52 - i * 2.1 + Math.sin(i * 1.9) * 14;
+        ctx.fillStyle = `rgba(254, 240, 138, ${(0.72 - i * 0.036).toFixed(2)})`;
+        ctx.fillRect(sunX - w / 2 + Math.sin(i * 1.3) * 4, y, w, 2.1);
+      }
+
+      // Aves en el cielo
+      ctx.strokeStyle = '#1e1026';
+      ctx.lineWidth = 1.6;
+      const birds = [[70, 56], [84, 48], [96, 62], [186, 44], [198, 52]];
+      for (const [bx, by] of birds) {
+        ctx.beginPath();
+        ctx.moveTo(bx - 6, by + 2);
+        ctx.quadraticCurveTo(bx - 3, by - 3, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 3, bx + 6, by + 2);
+        ctx.stroke();
+      }
+    } else if (id === 'cat') {
+      // Fondo suave teal/salvia degradado
+      const bg = ctx.createRadialGradient(128, 92, 18, 128, 96, 165);
+      bg.addColorStop(0, '#5eead4');
+      bg.addColorStop(0.65, '#0f766e');
+      bg.addColorStop(1, '#083344');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, IMG_W, IMG_H);
+
+      // Cuerpo / hombros
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.ellipse(128, 198, 70, 56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath();
+      ctx.ellipse(128, 196, 36, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Collar y cascabel
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(128, 126, 46, Math.PI * 0.25, Math.PI * 0.75);
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(128, 168, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#854d0e';
+      ctx.beginPath();
+      ctx.arc(128, 170, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orejas
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(76, 86);
+      ctx.lineTo(66, 26);
+      ctx.lineTo(116, 56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(180, 86);
+      ctx.lineTo(190, 26);
+      ctx.lineTo(140, 56);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.moveTo(82, 74);
+      ctx.lineTo(75, 38);
+      ctx.lineTo(106, 58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(174, 74);
+      ctx.lineTo(181, 38);
+      ctx.lineTo(150, 58);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cabeza
+      const face = ctx.createRadialGradient(128, 92, 16, 128, 102, 66);
+      face.addColorStop(0, '#fb923c');
+      face.addColorStop(1, '#c2410c');
+      ctx.fillStyle = face;
+      ctx.beginPath();
+      ctx.ellipse(128, 100, 62, 54, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rayas atigradas en la frente
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(114, 52, 6, 18);
+      ctx.fillRect(125, 48, 6, 24);
+      ctx.fillRect(136, 52, 6, 18);
+
+      // Hocico claro
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath();
+      ctx.ellipse(115, 122, 18, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(141, 122, 18, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ojos grandes y expresivos
+      const drawEye = (ex: number, ey: number) => {
+        ctx.fillStyle = '#fefce8';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 16, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 11, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#090d14';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 5, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 4, ey - 4, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawEye(104, 96);
+      drawEye(152, 96);
+
+      // Nariz y sonrisa
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.moveTo(121, 114);
+      ctx.lineTo(135, 114);
+      ctx.lineTo(128, 122);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#431407';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(128, 122);
+      ctx.quadraticCurveTo(122, 132, 114, 128);
+      ctx.moveTo(128, 122);
+      ctx.quadraticCurveTo(134, 132, 142, 128);
+      ctx.stroke();
+
+      // Bigotes nítidos
+      ctx.strokeStyle = '#fff7ed';
+      ctx.lineWidth = 1.9;
+      const wPairs: [number, number, number, number][] = [
+        [102, 118, 46, 108], [100, 123, 44, 124], [102, 128, 50, 140],
+        [154, 118, 210, 108], [156, 123, 212, 124], [154, 128, 206, 140],
+      ];
+      for (const [x1, y1, x2, y2] of wPairs) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+    } else {
+      // Ciudad nocturna: bordes marcados ideales para ver compresión JPEG
+      const sky = ctx.createLinearGradient(0, 0, 0, 150);
+      sky.addColorStop(0, '#020617');
+      sky.addColorStop(0.65, '#0f172a');
+      sky.addColorStop(1, '#1e3a5f');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, IMG_W, IMG_H);
+
+      // Estrellas
+      ctx.fillStyle = '#e2e8f0';
+      const stars = [[22, 18], [58, 32], [92, 14], [138, 26], [176, 16], [230, 28], [244, 52], [40, 62]];
+      for (const [sx, sy] of stars) ctx.fillRect(sx, sy, 2, 2);
+
+      // Luna nítida
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(208, 38, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Edificios
+      const towers = [
+        { x: 6, w: 36, h: 108, col: '#0f172a', win: '#fbbf24' },
+        { x: 46, w: 42, h: 144, col: '#111827', win: '#38bdf8' },
+        { x: 92, w: 48, h: 122, col: '#0b1220', win: '#fde047' },
+        { x: 144, w: 42, h: 158, col: '#111827', win: '#fb923c' },
+        { x: 190, w: 32, h: 98, col: '#0f172a', win: '#38bdf8' },
+        { x: 224, w: 30, h: 128, col: '#0b1220', win: '#fef08a' },
+      ];
+      for (const t of towers) {
+        const ty = 160 - t.h;
+        ctx.fillStyle = t.col;
+        ctx.fillRect(t.x, ty, t.w, t.h);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(t.x + 0.5, ty + 0.5, t.w - 1, t.h - 1);
+
+        // Antena en rascacielos altos
+        if (t.h > 140) {
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(t.x + t.w / 2 - 1, ty - 16, 2, 16);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(t.x + t.w / 2 - 1.5, ty - 18, 3, 3);
+        }
+
+        // Ventanas encendidas deterministas
+        let seed = t.x * 31 + t.h;
+        for (let wy = ty + 8; wy < 152; wy += 9) {
+          for (let wx = t.x + 5; wx < t.x + t.w - 7; wx += 8) {
+            seed = (seed * 1103515245 + 12345) >>> 0;
+            if ((seed & 7) > 2) {
+              ctx.fillStyle = (seed & 15) === 0 ? '#f8fafc' : t.win;
+              ctx.fillRect(wx, wy, 4, 5);
+            }
+          }
+        }
+      }
+
+      // Agua / reflejo inferior
+      ctx.fillStyle = '#061224';
+      ctx.fillRect(0, 160, IMG_W, 32);
+      ctx.fillStyle = '#38bdf8';
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(0, 160, IMG_W, 2);
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < towers.length; i++) {
+        const t = towers[i];
+        ctx.fillStyle = t.win;
+        for (let k = 0; k < 4; k++) {
+          ctx.globalAlpha = 0.28 - k * 0.05;
+          ctx.fillRect(t.x + 4 + (k % 2) * 3, 164 + k * 7, t.w - 10, 2.5);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    return c;
+  }
+
+  function toHex(r: number, g: number, b: number): string {
+    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`.toUpperCase();
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-img-lab]');
+  if (root) {
+    // -------------------------------------------------------------------------
+    // Estado compartido de la imagen fuente (256 × 192)
+    // -------------------------------------------------------------------------
+    const sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = IMG_W;
+    sourceCanvas.height = IMG_H;
+    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true })!;
+
+    let sourceData = sourceCtx.createImageData(IMG_W, IMG_H);
+
+    // Caché DCT por imagen para Paso 03 (se recalcula solo al cambiar imagen)
+    let dctCache: {
+      y: Float32Array[];
+      cb: Float32Array[];
+      cr: Float32Array[];
+    } | null = null;
+
+    // Caché JPEG comprimida para renderizar rápido en cortina / inspector
+    const jpegCompCanvas = document.createElement('canvas');
+    jpegCompCanvas.width = IMG_W;
+    jpegCompCanvas.height = IMG_H;
+    const jpegCompCtx = jpegCompCanvas.getContext('2d')!;
+    let lastQuantLuma: Int16Array[] = [];
+    let lastJpegQuality = 45;
+
+    // Caché SVD por imagen para Paso 04 (se calcula bajo demanda)
+    let svdCache: { r: ChannelSVD; g: ChannelSVD; b: ChannelSVD } | null = null;
+
+    // -------------------------------------------------------------------------
+    // Pestañas
+    // -------------------------------------------------------------------------
+    let activeTab = 'pixels';
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-img-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-img-panel]');
+    const sourceBar = root.querySelector<HTMLElement>('[data-source-bar]')!;
+
+    const activateTab = (id: string, scrollTop = false) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.imgTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.imgPanel === id));
+      sourceBar.hidden = id === 'rle';
+
+      if (id === 'pixels') renderPixels();
+      if (id === 'rle') renderRLE();
+      if (id === 'jpeg') {
+        ensureDctCache();
+        recomputeJpeg();
+        renderJpeg();
+      }
+      if (id === 'svd') {
+        ensureSvdCache();
+        renderSvdAll();
+      }
+      if (id === 'dct3d') {
+        ensureDctCache();
+        drawBasisMosaic();
+        renderDct3DReconMinis();
+        renderDct3D();
+        syncDct3DLoop();
+      }
+      if (scrollTop) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => activateTab(t.dataset.imgTab || 'pixels')));
+    root.querySelectorAll<HTMLButtonElement>('[data-img-goto]').forEach((b) => {
+      b.addEventListener('click', () => activateTab(b.dataset.imgGoto || 'pixels', true));
+    });
+
+    const loadSourceFromCanvas = (canvas: HTMLCanvasElement) => {
+      sourceCtx.clearRect(0, 0, IMG_W, IMG_H);
+      sourceCtx.drawImage(canvas, 0, 0, IMG_W, IMG_H);
+      sourceData = sourceCtx.getImageData(0, 0, IMG_W, IMG_H);
+      dctCache = null;
+      svdCache = null;
+      ensureDctCache();
+      pickMostDetailedBlock();
+
+      renderPixels();
+      if (activeTab === 'jpeg') {
+        recomputeJpeg();
+        renderJpeg();
+      } else if (activeTab === 'svd') {
+        ensureSvdCache();
+        renderSvdAll();
+      } else if (activeTab === 'dct3d') {
+        renderDct3DReconMinis();
+        renderDct3D();
+      }
+    };
+
+    const setSourcePreset = (id: 'sunset' | 'cat' | 'city') => {
+      root.querySelectorAll<HTMLButtonElement>('[data-src-choice]').forEach((b) => {
+        const on = b.dataset.srcChoice === id;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      loadSourceFromCanvas(drawPresetImage(id));
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-src-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.srcChoice as 'sunset' | 'cat' | 'city';
+        if (id) setSourcePreset(id);
+      });
+    });
+
+    const uploadInput = root.querySelector<HTMLInputElement>('[data-src-upload]')!;
+    uploadInput.addEventListener('change', () => {
+      const file = uploadInput.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = IMG_W;
+        c.height = IMG_H;
+        const ctx = c.getContext('2d')!;
+        // Recorte centrado (cover) manteniendo proporción
+        const scale = Math.max(IMG_W / img.width, IMG_H / img.height);
+        const sw = IMG_W / scale;
+        const sh = IMG_H / scale;
+        const sx = (img.width - sw) * 0.5;
+        const sy = (img.height - sh) * 0.5;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, IMG_W, IMG_H);
+        URL.revokeObjectURL(url);
+        root.querySelectorAll<HTMLButtonElement>('[data-src-choice]').forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        loadSourceFromCanvas(c);
+      };
+      img.src = url;
+    });
+
+    // Helper para obtener coordenadas lógicas en un canvas escalado
+    const getPoint = (canvas: HTMLCanvasElement, e: PointerEvent, w: number, h: number) => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(w - 1, ((e.clientX - rect.left) / rect.width) * w)),
+        y: Math.max(0, Math.min(h - 1, ((e.clientY - rect.top) / rect.height) * h)),
+      };
+    };
+
+    // =========================================================================
+    // PASO 01: PÍXELES Y NÚMEROS 0–255
+    // =========================================================================
+    const pxCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-pixels]')!;
+    pxCanvas.width = IMG_W * 2;
+    pxCanvas.height = IMG_H * 2;
+    const pxCtx = pxCanvas.getContext('2d')!;
+
+    const magCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-mag]')!;
+    magCanvas.width = 210;
+    magCanvas.height = 210;
+    const magCtx = magCanvas.getContext('2d')!;
+
+    const pxBadge = root.querySelector<HTMLElement>('[data-pixels-badge]')!;
+    const pxSwatch = root.querySelector<HTMLElement>('[data-px-swatch]')!;
+    const pxHex = root.querySelector<HTMLElement>('[data-px-hex]')!;
+    const pxCoords = root.querySelector<HTMLElement>('[data-px-coords]')!;
+    const pxBarR = root.querySelector<HTMLElement>('[data-px-bar-r]')!;
+    const pxBarG = root.querySelector<HTMLElement>('[data-px-bar-g]')!;
+    const pxBarB = root.querySelector<HTMLElement>('[data-px-bar-b]')!;
+    const pxValR = root.querySelector<HTMLElement>('[data-px-val-r]')!;
+    const pxValG = root.querySelector<HTMLElement>('[data-px-val-g]')!;
+    const pxValB = root.querySelector<HTMLElement>('[data-px-val-b]')!;
+    const magR = root.querySelector<HTMLElement>('[data-mag-r]')!;
+    const magG = root.querySelector<HTMLElement>('[data-mag-g]')!;
+    const magB = root.querySelector<HTMLElement>('[data-mag-b]')!;
+
+    const pxState = {
+      channel: 'rgb' as 'rgb' | 'r' | 'g' | 'b' | 'gray',
+      x: 128,
+      y: 96,
+    };
+
+    const tempChannelCanvas = document.createElement('canvas');
+    tempChannelCanvas.width = IMG_W;
+    tempChannelCanvas.height = IMG_H;
+    const tempChannelCtx = tempChannelCanvas.getContext('2d')!;
+
+    const renderPixels = () => {
+      const src = sourceData.data;
+      const out = tempChannelCtx.createImageData(IMG_W, IMG_H);
+      const dst = out.data;
+
+      for (let i = 0; i < src.length; i += 4) {
+        const r = src[i];
+        const g = src[i + 1];
+        const b = src[i + 2];
+        if (pxState.channel === 'rgb') {
+          dst[i] = r; dst[i + 1] = g; dst[i + 2] = b;
+        } else if (pxState.channel === 'r') {
+          dst[i] = r; dst[i + 1] = 0; dst[i + 2] = 0;
+        } else if (pxState.channel === 'g') {
+          dst[i] = 0; dst[i + 1] = g; dst[i + 2] = 0;
+        } else if (pxState.channel === 'b') {
+          dst[i] = 0; dst[i + 1] = 0; dst[i + 2] = b;
+        } else {
+          const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+          dst[i] = lum; dst[i + 1] = lum; dst[i + 2] = lum;
+        }
+        dst[i + 3] = 255;
+      }
+      tempChannelCtx.putImageData(out, 0, 0);
+
+      pxCtx.imageSmoothingEnabled = false;
+      pxCtx.drawImage(tempChannelCanvas, 0, 0, pxCanvas.width, pxCanvas.height);
+
+      // Marco de lupa 7×7 en la foto
+      const sx = (pxState.x - 3.5) * 2;
+      const sy = (pxState.y - 3.5) * 2;
+      pxCtx.strokeStyle = '#ffffff';
+      pxCtx.lineWidth = 3;
+      pxCtx.strokeRect(sx, sy, 14, 14);
+      pxCtx.strokeStyle = '#0f172a';
+      pxCtx.lineWidth = 1;
+      pxCtx.strokeRect(sx - 1.5, sy - 1.5, 17, 17);
+
+      // Render de la lupa 7×7
+      const cell = 30;
+      magCtx.clearRect(0, 0, 210, 210);
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          const px = Math.max(0, Math.min(IMG_W - 1, pxState.x + dx));
+          const py = Math.max(0, Math.min(IMG_H - 1, pxState.y + dy));
+          const idx = (py * IMG_W + px) * 4;
+          const r = dst[idx];
+          const g = dst[idx + 1];
+          const b = dst[idx + 2];
+          magCtx.fillStyle = `rgb(${r},${g},${b})`;
+          magCtx.fillRect((dx + 3) * cell, (dy + 3) * cell, cell, cell);
+          magCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+          magCtx.lineWidth = 1;
+          magCtx.strokeRect((dx + 3) * cell + 0.5, (dy + 3) * cell + 0.5, cell - 1, cell - 1);
+        }
+      }
+      // Destacar el píxel central
+      magCtx.strokeStyle = '#bef264';
+      magCtx.lineWidth = 3;
+      magCtx.strokeRect(3 * cell + 1.5, 3 * cell + 1.5, cell - 3, cell - 3);
+
+      // Actualizar ficha del píxel central (siempre sus RGB reales)
+      const cIdx = (pxState.y * IMG_W + pxState.x) * 4;
+      const rr = src[cIdx];
+      const gg = src[cIdx + 1];
+      const bb = src[cIdx + 2];
+      const hex = toHex(rr, gg, bb);
+
+      pxSwatch.style.background = hex;
+      pxHex.textContent = hex;
+      pxCoords.textContent = `Fila ${pxState.y} · Col ${pxState.x}`;
+      pxBarR.style.width = `${(rr / 255) * 100}%`;
+      pxBarG.style.width = `${(gg / 255) * 100}%`;
+      pxBarB.style.width = `${(bb / 255) * 100}%`;
+      pxValR.textContent = String(rr);
+      pxValG.textContent = String(gg);
+      pxValB.textContent = String(bb);
+      magR.textContent = String(rr);
+      magG.textContent = String(gg);
+      magB.textContent = String(bb);
+
+      const lblMap = {
+        rgb: '🌈 RGB',
+        r: '🔴 Solo Rojo',
+        g: '🟢 Solo Verde',
+        b: '🔵 Solo Azul',
+        gray: '⚫ Grises',
+      };
+      pxBadge.textContent = `${lblMap[pxState.channel]} · ${IMG_W} × ${IMG_H} píxeles`;
+    };
+
+    const moveMagnifier = (e: PointerEvent) => {
+      const pt = getPoint(pxCanvas, e, IMG_W, IMG_H);
+      pxState.x = Math.floor(pt.x);
+      pxState.y = Math.floor(pt.y);
+      renderPixels();
+    };
+    pxCanvas.addEventListener('pointermove', moveMagnifier);
+    pxCanvas.addEventListener('pointerdown', moveMagnifier);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-ch-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pxState.channel = (btn.dataset.chMode as typeof pxState.channel) || 'rgb';
+        root.querySelectorAll<HTMLButtonElement>('[data-ch-mode]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderPixels();
+      });
+    });
+
+    // =========================================================================
+    // PASO 02: RLE (8×8 PINTABLE)
+    // =========================================================================
+    const rleCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-rle]')!;
+    rleCanvas.width = 320;
+    rleCanvas.height = 320;
+    const rleCtx = rleCanvas.getContext('2d')!;
+    const rleRowsEl = root.querySelector<HTMLElement>('[data-rle-rows]')!;
+    const rleEncodedEl = root.querySelector<HTMLElement>('[data-rle-encoded]')!;
+    const rleSavingsEl = root.querySelector<HTMLElement>('[data-rle-savings]')!;
+    const rleTipEl = root.querySelector<HTMLElement>('[data-rle-tip]')!;
+
+    let rleGrid = [...RLE_TEMPLATES.heart];
+    let rleColor = 1; // coral por defecto para pintar fácilmente
+    let rlePainting = false;
+    let rleHoverRow = -1;
+
+    const renderRLE = () => {
+      const cell = 40;
+      rleCtx.clearRect(0, 0, 320, 320);
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const colIdx = rleGrid[r * 8 + c];
+          rleCtx.fillStyle = RLE_PALETTE[colIdx].hex;
+          rleCtx.fillRect(c * cell, r * cell, cell, cell);
+          rleCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+          rleCtx.lineWidth = 1;
+          rleCtx.strokeRect(c * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1);
+        }
+        if (r === rleHoverRow) {
+          rleCtx.strokeStyle = '#bef264';
+          rleCtx.lineWidth = 3;
+          rleCtx.strokeRect(1.5, r * cell + 1.5, 320 - 3, cell - 3);
+        }
+      }
+
+      const summary = encodeGridByRows(rleGrid, 8, 8);
+      rleEncodedEl.textContent = `${summary.encodedTotal} números`;
+
+      if (summary.savingsPct > 0) {
+        rleSavingsEl.textContent = `✅ Ahorro: ${summary.savingsPct} %`;
+        rleSavingsEl.className = 'rm-badge is-good';
+        rleTipEl.textContent = `¡Genial! Se reconstruye idéntico con menos datos.`;
+      } else if (summary.savingsPct === 0) {
+        rleSavingsEl.textContent = `➖ Igual: 0 %`;
+        rleSavingsEl.className = 'rm-badge';
+        rleTipEl.textContent = `Mismo tamaño que guardar los 64 píxeles sueltos.`;
+      } else {
+        rleSavingsEl.textContent = `⚠️ ¡Crece ${Math.abs(summary.savingsPct)} %!`;
+        rleSavingsEl.className = 'rm-badge is-bad';
+        rleTipEl.textContent = `Demasiados cambios seguidos: RLE gasta más espacio que el original.`;
+      }
+
+      rleRowsEl.innerHTML = summary.rows
+        .map((row, idx) => {
+          const pills = row.runs
+            .map((run) => {
+              const p = RLE_PALETTE[run.value];
+              return `<span class="rle-pill" style="--sw:${p.hex}"><i></i><b>${run.count}</b>×${p.name}</span>`;
+            })
+            .join('');
+          return `<div class="rle-row ${idx === rleHoverRow ? 'is-hover' : ''}" data-rle-row="${idx}">
+            <span class="rle-row-idx">F${idx + 1}</span>
+            <div class="rle-row-pills">${pills}</div>
+          </div>`;
+        })
+        .join('');
+
+      rleRowsEl.querySelectorAll<HTMLElement>('[data-rle-row]').forEach((el) => {
+        el.addEventListener('mouseenter', () => {
+          rleHoverRow = Number(el.dataset.rleRow);
+          renderRLE();
+        });
+        el.addEventListener('mouseleave', () => {
+          rleHoverRow = -1;
+          renderRLE();
+        });
+      });
+    };
+
+    const paintRle = (e: PointerEvent) => {
+      const pt = getPoint(rleCanvas, e, 8, 8);
+      const c = Math.floor(pt.x);
+      const r = Math.floor(pt.y);
+      const idx = r * 8 + c;
+      if (rleGrid[idx] !== rleColor) {
+        rleGrid[idx] = rleColor;
+        root.querySelectorAll<HTMLButtonElement>('[data-rle-tpl]').forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        renderRLE();
+      }
+    };
+
+    rleCanvas.addEventListener('pointerdown', (e) => {
+      rlePainting = true;
+      paintRle(e);
+    });
+    rleCanvas.addEventListener('pointermove', (e) => {
+      const pt = getPoint(rleCanvas, e, 8, 8);
+      const row = Math.floor(pt.y);
+      if (rlePainting) paintRle(e);
+      else if (row !== rleHoverRow) {
+        rleHoverRow = row;
+        renderRLE();
+      }
+    });
+    const stopPaint = () => { rlePainting = false; };
+    window.addEventListener('pointerup', stopPaint);
+    rleCanvas.addEventListener('pointerleave', () => {
+      rleHoverRow = -1;
+      renderRLE();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-rle-tpl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.rleTpl || 'heart';
+        rleGrid = [...(RLE_TEMPLATES[key] || RLE_TEMPLATES.heart)];
+        root.querySelectorAll<HTMLButtonElement>('[data-rle-tpl]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderRLE();
+      });
+    });
+
+    const syncPaletteUI = () => {
+      root.querySelectorAll<HTMLButtonElement>('[data-rle-color]').forEach((b) => {
+        const on = Number(b.dataset.rleColor) === rleColor;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-rle-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rleColor = Number(btn.dataset.rleColor) || 0;
+        syncPaletteUI();
+      });
+    });
+    syncPaletteUI();
+
+    // =========================================================================
+    // PASO 03: JPEG REAL (BLOQUES 8×8 + DCT 2D)
+    // =========================================================================
+    const jpegCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-jpeg]')!;
+    jpegCanvas.width = IMG_W * 2;
+    jpegCanvas.height = IMG_H * 2;
+    const jpegCtx = jpegCanvas.getContext('2d')!;
+
+    const blkOrigCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-blk-orig]')!;
+    blkOrigCanvas.width = 88;
+    blkOrigCanvas.height = 88;
+    const blkOrigCtx = blkOrigCanvas.getContext('2d')!;
+
+    const blkCompCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-blk-comp]')!;
+    blkCompCanvas.width = 88;
+    blkCompCanvas.height = 88;
+    const blkCompCtx = blkCompCanvas.getContext('2d')!;
+
+    const jpegQInput = root.querySelector<HTMLInputElement>('[data-jpeg-q]')!;
+    const jpegQLbl = root.querySelector<HTMLElement>('[data-jpeg-q-lbl]')!;
+    const jpegZerosEl = root.querySelector<HTMLElement>('[data-jpeg-zeros]')!;
+    const jpegSizeEl = root.querySelector<HTMLElement>('[data-jpeg-size]')!;
+    const jpegRatioEl = root.querySelector<HTMLElement>('[data-jpeg-ratio]')!;
+    const jpegBadge = root.querySelector<HTMLElement>('[data-jpeg-badge]')!;
+    const curtainBtn = root.querySelector<HTMLButtonElement>('[data-jpeg-curtain]')!;
+    const gridBtn = root.querySelector<HTMLButtonElement>('[data-jpeg-grid]')!;
+    const diffBtn = root.querySelector<HTMLButtonElement>('[data-jpeg-diff]')!;
+    const blkTitle = root.querySelector<HTMLElement>('[data-blk-title]')!;
+    const blkZeros = root.querySelector<HTMLElement>('[data-blk-zeros]')!;
+    const dctGridEl = root.querySelector<HTMLElement>('[data-dct-grid]')!;
+
+    const jState = {
+      quality: 45,
+      curtainOn: true,
+      gridOn: false,
+      diffOn: false,
+      splitX: 0.5,
+      draggingSplit: false,
+      selCol: 14,
+      selRow: 10,
+      zeroPct: 0,
+    };
+
+    const ensureDctCache = () => {
+      if (dctCache) return;
+      const src = sourceData.data;
+      const yBlocks: Float32Array[] = [];
+      const cbBlocks: Float32Array[] = [];
+      const crBlocks: Float32Array[] = [];
+
+      for (let br = 0; br < BLK_ROWS; br++) {
+        for (let bc = 0; bc < BLK_COLS; bc++) {
+          const yB = new Float32Array(64);
+          const cbB = new Float32Array(64);
+          const crB = new Float32Array(64);
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const idx = ((br * 8 + r) * IMG_W + (bc * 8 + c)) * 4;
+              const [y, cb, cr] = rgbToYCbCr(src[idx], src[idx + 1], src[idx + 2]);
+              yB[r * 8 + c] = y;
+              cbB[r * 8 + c] = cb;
+              crB[r * 8 + c] = cr;
+            }
+          }
+          yBlocks.push(dct2D8x8(yB));
+          cbBlocks.push(dct2D8x8(cbB));
+          crBlocks.push(dct2D8x8(crB));
+        }
+      }
+      dctCache = { y: yBlocks, cb: cbBlocks, cr: crBlocks };
+    };
+
+    // Selecciona automáticamente el bloque 8×8 con mayor energía AC (bordes/detalle)
+    const pickMostDetailedBlock = () => {
+      ensureDctCache();
+      if (!dctCache) return;
+      let bestIdx = 0;
+      let bestEnergy = -1;
+      for (let i = 0; i < TOTAL_BLOCKS; i++) {
+        const coeffs = dctCache.y[i];
+        let energy = 0;
+        for (let k = 1; k < 64; k++) energy += coeffs[k] * coeffs[k];
+        if (energy > bestEnergy) {
+          bestEnergy = energy;
+          bestIdx = i;
+        }
+      }
+      jState.selRow = Math.floor(bestIdx / BLK_COLS);
+      jState.selCol = bestIdx % BLK_COLS;
+    };
+
+    const recomputeJpeg = () => {
+      ensureDctCache();
+      if (!dctCache) return;
+
+      const qLuma = scaleQuantTable(JPEG_Q_LUMA, jState.quality);
+      const qChroma = scaleQuantTable(JPEG_Q_CHROMA, jState.quality);
+      const out = jpegCompCtx.createImageData(IMG_W, IMG_H);
+      const dst = out.data;
+
+      lastQuantLuma = [];
+      let totalNonZero = 0;
+      const totalCoeffs = TOTAL_BLOCKS * 64 * 3;
+
+      for (let bIdx = 0; bIdx < TOTAL_BLOCKS; bIdx++) {
+        const br = Math.floor(bIdx / BLK_COLS);
+        const bc = bIdx % BLK_COLS;
+
+        const qy = quantizeBlock(dctCache.y[bIdx], qLuma);
+        const qcb = quantizeBlock(dctCache.cb[bIdx], qChroma);
+        const qcr = quantizeBlock(dctCache.cr[bIdx], qChroma);
+
+        lastQuantLuma.push(qy.quantized);
+        totalNonZero += qy.nonZeroCount + qcb.nonZeroCount + qcr.nonZeroCount;
+
+        const ry = idct2D8x8(qy.dequantized);
+        const rcb = idct2D8x8(qcb.dequantized);
+        const rcr = idct2D8x8(qcr.dequantized);
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const pIdx = ((br * 8 + r) * IMG_W + (bc * 8 + c)) * 4;
+            const k = r * 8 + c;
+            const [rr, gg, bb] = yCbCrToRgb(ry[k], rcb[k], rcr[k]);
+            dst[pIdx] = rr;
+            dst[pIdx + 1] = gg;
+            dst[pIdx + 2] = bb;
+            dst[pIdx + 3] = 255;
+          }
+        }
+      }
+
+      jpegCompCtx.putImageData(out, 0, 0);
+      lastJpegQuality = jState.quality;
+
+      const zeroPct = Math.round((1 - totalNonZero / totalCoeffs) * 100);
+      jState.zeroPct = zeroPct;
+
+      // Estimación realista basada en densidad de coeficientes no-cero (sobre base 36 MB)
+      const density = totalNonZero / totalCoeffs;
+      const estMB = Math.max(0.25, Math.min(36, 36 * Math.pow(density, 1.18) * 1.15 + 0.15));
+      const ratio = Math.max(1, 36 / estMB);
+
+      jpegZerosEl.textContent = `${zeroPct} %`;
+      jpegSizeEl.textContent = `${estMB.toFixed(1).replace('.', ',')} MB`;
+      jpegRatioEl.textContent = `${ratio.toFixed(1).replace('.', ',')}×`;
+      jpegQLbl.textContent = `${jState.quality} %`;
+      jpegQInput.value = String(jState.quality);
+
+      root.querySelectorAll<HTMLButtonElement>('[data-jpeg-preset]').forEach((b) => {
+        const on = Number(b.dataset.jpegPreset) === jState.quality;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    };
+
+    const diffCanvas = document.createElement('canvas');
+    diffCanvas.width = IMG_W;
+    diffCanvas.height = IMG_H;
+    const diffCtx = diffCanvas.getContext('2d')!;
+
+    const renderBlockInspector = () => {
+      const bIdx = jState.selRow * BLK_COLS + jState.selCol;
+      const qMat = lastQuantLuma[bIdx];
+      if (!qMat) return;
+
+      blkOrigCtx.imageSmoothingEnabled = false;
+      blkOrigCtx.drawImage(sourceCanvas, jState.selCol * 8, jState.selRow * 8, 8, 8, 0, 0, 88, 88);
+      blkCompCtx.imageSmoothingEnabled = false;
+      blkCompCtx.drawImage(jpegCompCanvas, jState.selCol * 8, jState.selRow * 8, 8, 8, 0, 0, 88, 88);
+
+      let zeros = 0;
+      const cells: string[] = [];
+      for (let i = 0; i < 64; i++) {
+        const v = qMat[i];
+        if (v === 0) zeros++;
+        const cls = i === 0 ? 'dct-cell is-dc' : v === 0 ? 'dct-cell is-zero' : 'dct-cell is-nz';
+        cells.push(`<span class="${cls}">${v}</span>`);
+      }
+
+      blkTitle.textContent = `Bloque 8×8 (fila ${jState.selRow + 1}, col ${jState.selCol + 1})`;
+      blkZeros.textContent = `${zeros} / 64 son cero`;
+      dctGridEl.innerHTML = cells.join('');
+    };
+
+    const renderJpeg = () => {
+      if (lastJpegQuality !== jState.quality) recomputeJpeg();
+
+      const W = jpegCanvas.width;
+      const H = jpegCanvas.height;
+      jpegCtx.imageSmoothingEnabled = false;
+
+      if (jState.diffOn) {
+        const src = sourceData.data;
+        const cmp = jpegCompCtx.getImageData(0, 0, IMG_W, IMG_H).data;
+        const out = diffCtx.createImageData(IMG_W, IMG_H);
+        const dst = out.data;
+        for (let i = 0; i < src.length; i += 4) {
+          const e = (Math.abs(src[i] - cmp[i]) + Math.abs(src[i + 1] - cmp[i + 1]) + Math.abs(src[i + 2] - cmp[i + 2])) * 2.2;
+          dst[i] = Math.min(255, e * 1.6);
+          dst[i + 1] = Math.min(255, e * 0.45);
+          dst[i + 2] = Math.min(255, e > 25 ? 255 - e * 0.5 : 40);
+          dst[i + 3] = 255;
+        }
+        diffCtx.putImageData(out, 0, 0);
+        jpegCtx.drawImage(diffCanvas, 0, 0, W, H);
+        jpegBadge.textContent = `🔬 Error amplificado (JPEG ${jState.quality} %)`;
+      } else if (jState.curtainOn) {
+        const splitPx = Math.round(W * jState.splitX);
+        // Derecha: comprimida
+        jpegCtx.drawImage(jpegCompCanvas, 0, 0, W, H);
+        // Izquierda: original
+        jpegCtx.save();
+        jpegCtx.beginPath();
+        jpegCtx.rect(0, 0, splitPx, H);
+        jpegCtx.clip();
+        jpegCtx.drawImage(sourceCanvas, 0, 0, W, H);
+        jpegCtx.restore();
+
+        // Línea de cortina y tirador
+        jpegCtx.fillStyle = '#bef264';
+        jpegCtx.fillRect(splitPx - 1.5, 0, 3, H);
+        jpegCtx.fillStyle = '#071406';
+        jpegCtx.strokeStyle = '#bef264';
+        jpegCtx.lineWidth = 2.5;
+        jpegCtx.beginPath();
+        jpegCtx.arc(splitPx, H / 2, 16, 0, Math.PI * 2);
+        jpegCtx.fill();
+        jpegCtx.stroke();
+        jpegCtx.fillStyle = '#bef264';
+        jpegCtx.font = 'bold 12px sans-serif';
+        jpegCtx.textAlign = 'center';
+        jpegCtx.textBaseline = 'middle';
+        jpegCtx.fillText('↔', splitPx, H / 2 + 0.5);
+
+        jpegBadge.textContent = `Original | JPEG ${jState.quality} %`;
+      } else {
+        jpegCtx.drawImage(jpegCompCanvas, 0, 0, W, H);
+        jpegBadge.textContent = `JPEG ${jState.quality} %`;
+      }
+
+      // Rejilla opcional 8×8 (16px en canvas escalado 2x)
+      if (jState.gridOn) {
+        jpegCtx.strokeStyle = 'rgba(190, 242, 100, 0.35)';
+        jpegCtx.lineWidth = 1;
+        for (let x = 16; x < W; x += 16) {
+          jpegCtx.beginPath(); jpegCtx.moveTo(x + 0.5, 0); jpegCtx.lineTo(x + 0.5, H); jpegCtx.stroke();
+        }
+        for (let y = 16; y < H; y += 16) {
+          jpegCtx.beginPath(); jpegCtx.moveTo(0, y + 0.5); jpegCtx.lineTo(W, y + 0.5); jpegCtx.stroke();
+        }
+      }
+
+      // Marco del bloque 8×8 seleccionado
+      jpegCtx.strokeStyle = '#facc15';
+      jpegCtx.lineWidth = 2.5;
+      jpegCtx.strokeRect(jState.selCol * 16 + 1, jState.selRow * 16 + 1, 14, 14);
+
+      renderBlockInspector();
+    };
+
+    jpegQInput.addEventListener('input', () => {
+      jState.quality = Number(jpegQInput.value);
+      recomputeJpeg();
+      renderJpeg();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-jpeg-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        jState.quality = Number(btn.dataset.jpegPreset) || 45;
+        recomputeJpeg();
+        renderJpeg();
+      });
+    });
+
+    curtainBtn.addEventListener('click', () => {
+      jState.curtainOn = !jState.curtainOn;
+      curtainBtn.classList.toggle('is-active', jState.curtainOn);
+      curtainBtn.setAttribute('aria-pressed', String(jState.curtainOn));
+      renderJpeg();
+    });
+    gridBtn.addEventListener('click', () => {
+      jState.gridOn = !jState.gridOn;
+      gridBtn.classList.toggle('is-active', jState.gridOn);
+      gridBtn.setAttribute('aria-pressed', String(jState.gridOn));
+      renderJpeg();
+    });
+    diffBtn.addEventListener('click', () => {
+      jState.diffOn = !jState.diffOn;
+      diffBtn.classList.toggle('is-active', jState.diffOn);
+      diffBtn.setAttribute('aria-pressed', String(jState.diffOn));
+      renderJpeg();
+    });
+
+    jpegCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getPoint(jpegCanvas, e, IMG_W, IMG_H);
+      const frac = pt.x / IMG_W;
+      if (jState.curtainOn && !jState.diffOn && Math.abs(frac - jState.splitX) < 0.065) {
+        jState.draggingSplit = true;
+      } else {
+        jState.selCol = Math.max(0, Math.min(BLK_COLS - 1, Math.floor(pt.x / 8)));
+        jState.selRow = Math.max(0, Math.min(BLK_ROWS - 1, Math.floor(pt.y / 8)));
+        renderJpeg();
+      }
+    });
+    jpegCanvas.addEventListener('pointermove', (e) => {
+      const pt = getPoint(jpegCanvas, e, IMG_W, IMG_H);
+      const frac = pt.x / IMG_W;
+      if (jState.draggingSplit) {
+        jState.splitX = Math.max(0.05, Math.min(0.95, frac));
+        renderJpeg();
+      } else if (jState.curtainOn && !jState.diffOn && Math.abs(frac - jState.splitX) < 0.065) {
+        jpegCanvas.style.cursor = 'ew-resize';
+      } else {
+        jpegCanvas.style.cursor = 'crosshair';
+      }
+    });
+    window.addEventListener('pointerup', () => { jState.draggingSplit = false; });
+
+    // =========================================================================
+    // PASO 04: SVD REAL (96 × 72)
+    // =========================================================================
+    const svdCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-svd]')!;
+    svdCanvas.width = 480;
+    svdCanvas.height = 360;
+    const svdCtx = svdCanvas.getContext('2d')!;
+
+    const sigmaCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-sigma]')!;
+    sigmaCanvas.width = 240;
+    sigmaCanvas.height = 84;
+    const sigmaCtx = sigmaCanvas.getContext('2d')!;
+
+    const layerCanvases = [0, 1, 2].map((i) => {
+      const el = root.querySelector<HTMLCanvasElement>(`[data-canvas-layer-${i}]`)!;
+      el.width = SVD_W;
+      el.height = SVD_H;
+      return el;
+    });
+    const layerSumCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-layer-sum]')!;
+    layerSumCanvas.width = SVD_W;
+    layerSumCanvas.height = SVD_H;
+
+    const svdKIn = root.querySelector<HTMLInputElement>('[data-svd-k]')!;
+    const svdKLbl = root.querySelector<HTMLElement>('[data-svd-k-lbl]')!;
+    const svdCompNums = root.querySelector<HTMLElement>('[data-svd-comp-nums]')!;
+    const svdEnergyEl = root.querySelector<HTMLElement>('[data-svd-energy]')!;
+    const svdBadge = root.querySelector<HTMLElement>('[data-svd-badge]')!;
+    const svdHoldBtn = root.querySelector<HTMLButtonElement>('[data-svd-hold]')!;
+
+    const svdState = {
+      k: 12,
+      showOriginal: false,
+    };
+
+    const svdSmallCanvas = document.createElement('canvas');
+    svdSmallCanvas.width = SVD_W;
+    svdSmallCanvas.height = SVD_H;
+    const svdSmallCtx = svdSmallCanvas.getContext('2d', { willReadFrequently: true })!;
+
+    const ensureSvdCache = () => {
+      if (svdCache) return;
+      svdSmallCtx.drawImage(sourceCanvas, 0, 0, SVD_W, SVD_H);
+      const px = svdSmallCtx.getImageData(0, 0, SVD_W, SVD_H).data;
+      const len = SVD_W * SVD_H;
+      const rMat = new Float32Array(len);
+      const gMat = new Float32Array(len);
+      const bMat = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        rMat[i] = px[i * 4];
+        gMat[i] = px[i * 4 + 1];
+        bMat[i] = px[i * 4 + 2];
+      }
+      svdCache = {
+        r: computeChannelSVD(rMat, SVD_H, SVD_W, SVD_MAX_RANK),
+        g: computeChannelSVD(gMat, SVD_H, SVD_W, SVD_MAX_RANK),
+        b: computeChannelSVD(bMat, SVD_H, SVD_W, SVD_MAX_RANK),
+      };
+    };
+
+    const renderSingleLayerThumb = (canvas: HTMLCanvasElement, idx: number) => {
+      if (!svdCache) return;
+      const ctx = canvas.getContext('2d')!;
+      const lr = reconstructSingleLayer(svdCache.r, idx);
+      const lg = reconstructSingleLayer(svdCache.g, idx);
+      const lb = reconstructSingleLayer(svdCache.b, idx);
+      const img = ctx.createImageData(SVD_W, SVD_H);
+      const d = img.data;
+
+      if (idx === 0) {
+        // Capa 1 contiene valores positivos directos
+        for (let i = 0; i < SVD_W * SVD_H; i++) {
+          d[i * 4] = Math.max(0, Math.min(255, Math.round(lr[i])));
+          d[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(lg[i])));
+          d[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(lb[i])));
+          d[i * 4 + 3] = 255;
+        }
+      } else {
+        // Capas 2+ tienen valores + y - (centrar en gris 128 para ver la estructura)
+        let maxAbs = 1;
+        for (let i = 0; i < SVD_W * SVD_H; i++) {
+          maxAbs = Math.max(maxAbs, Math.abs(lr[i]), Math.abs(lg[i]), Math.abs(lb[i]));
+        }
+        const gain = 120 / maxAbs;
+        for (let i = 0; i < SVD_W * SVD_H; i++) {
+          d[i * 4] = Math.max(0, Math.min(255, Math.round(128 + lr[i] * gain)));
+          d[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(128 + lg[i] * gain)));
+          d[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(128 + lb[i] * gain)));
+          d[i * 4 + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+
+    const renderSvdStrip = () => {
+      if (!svdCache) return;
+      for (let i = 0; i < 3; i++) renderSingleLayerThumb(layerCanvases[i], i);
+
+      const sumCtx = layerSumCanvas.getContext('2d')!;
+      const sr = reconstructSVD(svdCache.r, 3);
+      const sg = reconstructSVD(svdCache.g, 3);
+      const sb = reconstructSVD(svdCache.b, 3);
+      const img = sumCtx.createImageData(SVD_W, SVD_H);
+      const d = img.data;
+      for (let i = 0; i < SVD_W * SVD_H; i++) {
+        d[i * 4] = Math.max(0, Math.min(255, Math.round(sr[i])));
+        d[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(sg[i])));
+        d[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(sb[i])));
+        d[i * 4 + 3] = 255;
+      }
+      sumCtx.putImageData(img, 0, 0);
+    };
+
+    const renderSigmaChart = () => {
+      if (!svdCache) return;
+      const W = sigmaCanvas.width;
+      const H = sigmaCanvas.height;
+      sigmaCtx.clearRect(0, 0, W, H);
+
+      const count = 32;
+      const sigmas = svdCache.r.sigmas;
+      const maxS = Math.max(1, sigmas[0] || 1);
+      const barW = W / count;
+
+      for (let i = 0; i < count; i++) {
+        const s = sigmas[i] || 0;
+        // Escala log-suave para que se distingan tanto σ₁ como las colas
+        const norm = Math.pow(s / maxS, 0.42);
+        const bh = Math.max(2, norm * (H - 8));
+        sigmaCtx.fillStyle = i < svdState.k ? '#84cc16' : 'rgba(148, 163, 184, 0.35)';
+        sigmaCtx.fillRect(i * barW + 1, H - bh, Math.max(2, barW - 2), bh);
+      }
+    };
+
+    const renderSvdMain = () => {
+      if (!svdCache) return;
+      if (svdState.showOriginal) {
+        svdCtx.imageSmoothingEnabled = false;
+        svdCtx.drawImage(sourceCanvas, 0, 0, svdCanvas.width, svdCanvas.height);
+        svdBadge.textContent = 'ORIGINAL · Matriz completa';
+        return;
+      }
+
+      const k = svdState.k;
+      const rr = reconstructSVD(svdCache.r, k);
+      const gg = reconstructSVD(svdCache.g, k);
+      const bb = reconstructSVD(svdCache.b, k);
+      const img = svdSmallCtx.createImageData(SVD_W, SVD_H);
+      const d = img.data;
+      for (let i = 0; i < SVD_W * SVD_H; i++) {
+        d[i * 4] = Math.max(0, Math.min(255, Math.round(rr[i])));
+        d[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(gg[i])));
+        d[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(bb[i])));
+        d[i * 4 + 3] = 255;
+      }
+      svdSmallCtx.putImageData(img, 0, 0);
+      svdCtx.imageSmoothingEnabled = false;
+      svdCtx.drawImage(svdSmallCanvas, 0, 0, svdCanvas.width, svdCanvas.height);
+
+      // Métricas algebraicas
+      const origNums = SVD_W * SVD_H;
+      const compNums = k * (SVD_W + SVD_H + 1);
+      const saving = Math.round((1 - compNums / origNums) * 100);
+
+      let keptEnergy = 0;
+      for (let i = 0; i < k; i++) {
+        keptEnergy += (svdCache.r.sigmas[i] || 0) ** 2 + (svdCache.g.sigmas[i] || 0) ** 2 + (svdCache.b.sigmas[i] || 0) ** 2;
+      }
+      const totEnergy = Math.max(1, svdCache.r.totalEnergy + svdCache.g.totalEnergy + svdCache.b.totalEnergy);
+      const energyPct = Math.min(100, (keptEnergy / totEnergy) * 100);
+
+      svdKLbl.textContent = `k = ${k}`;
+      svdKIn.value = String(k);
+      svdCompNums.textContent = `${compNums.toLocaleString('es-ES')} núm.`;
+      svdEnergyEl.textContent = `${saving >= 0 ? `-${saving}` : `+${Math.abs(saving)}`} % · ${energyPct.toFixed(1).replace('.', ',')} %`;
+      svdBadge.textContent = `SVD · k = ${k} capas · Energía ${energyPct.toFixed(1).replace('.', ',')} %`;
+
+      root.querySelectorAll<HTMLButtonElement>('[data-svd-preset]').forEach((b) => {
+        const on = Number(b.dataset.svdPreset) === k;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      renderSigmaChart();
+    };
+
+    const renderSvdAll = () => {
+      renderSvdMain();
+      renderSvdStrip();
+    };
+
+    svdKIn.addEventListener('input', () => {
+      svdState.k = Number(svdKIn.value);
+      renderSvdMain();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-svd-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        svdState.k = Number(btn.dataset.svdPreset) || 12;
+        renderSvdMain();
+      });
+    });
+
+    const holdOn = () => { svdState.showOriginal = true; svdHoldBtn.classList.add('is-active'); renderSvdMain(); };
+    const holdOff = () => { if (!svdState.showOriginal) return; svdState.showOriginal = false; svdHoldBtn.classList.remove('is-active'); renderSvdMain(); };
+    svdHoldBtn.addEventListener('pointerdown', holdOn);
+    svdHoldBtn.addEventListener('pointerup', holdOff);
+    svdHoldBtn.addEventListener('pointerleave', holdOff);
+    svdHoldBtn.addEventListener('pointercancel', holdOff);
+
+    // =========================================================================
+    // PASO 05: COSENOS EN 3D (DCT-II)
+    // =========================================================================
+    const d3Canvas = root.querySelector<HTMLCanvasElement>('[data-canvas-dct3d]')!;
+    const d3W = 560;
+    const d3H = 410;
+    const d3Dpr = Math.min(window.devicePixelRatio || 1, 2);
+    d3Canvas.width = Math.round(d3W * d3Dpr);
+    d3Canvas.height = Math.round(d3H * d3Dpr);
+    const d3Ctx = d3Canvas.getContext('2d')!;
+    d3Ctx.scale(d3Dpr, d3Dpr);
+
+    const basisCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-basis]')!;
+    basisCanvas.width = 224;
+    basisCanvas.height = 224;
+    const basisCtx = basisCanvas.getContext('2d')!;
+
+    const d3OrigCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-d3-orig]')!;
+    d3OrigCanvas.width = 88;
+    d3OrigCanvas.height = 88;
+    const d3OrigCtx = d3OrigCanvas.getContext('2d')!;
+
+    const d3CompCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-d3-comp]')!;
+    d3CompCanvas.width = 88;
+    d3CompCanvas.height = 88;
+    const d3CompCtx = d3CompCanvas.getContext('2d')!;
+
+    const d3PickerCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-d3-picker]')!;
+    d3PickerCanvas.width = 224;
+    d3PickerCanvas.height = 168;
+    const d3PickerCtx = d3PickerCanvas.getContext('2d')!;
+
+    const d3BasisUI = root.querySelector<HTMLElement>('[data-dct3d-basis-ui]')!;
+    const d3ReconUI = root.querySelector<HTMLElement>('[data-dct3d-recon-ui]')!;
+    const d3UIn = root.querySelector<HTMLInputElement>('[data-dct3d-u]')!;
+    const d3VIn = root.querySelector<HTMLInputElement>('[data-dct3d-v]')!;
+    const d3ULbl = root.querySelector<HTMLElement>('[data-dct3d-u-lbl]')!;
+    const d3VLbl = root.querySelector<HTMLElement>('[data-dct3d-v-lbl]')!;
+    const d3Diag = root.querySelector<HTMLElement>('[data-dct3d-diag]')!;
+    const d3NIn = root.querySelector<HTMLInputElement>('[data-dct3d-n]')!;
+    const d3NLbl = root.querySelector<HTMLElement>('[data-dct3d-n-lbl]')!;
+    const d3PctEl = root.querySelector<HTMLElement>('[data-dct3d-pct]')!;
+    const d3ErrEl = root.querySelector<HTMLElement>('[data-dct3d-err]')!;
+    const d3Badge = root.querySelector<HTMLElement>('[data-dct3d-badge]')!;
+    const d3SpinBtn = root.querySelector<HTMLButtonElement>('[data-dct3d-spin]')!;
+    const d3ResetBtn = root.querySelector<HTMLButtonElement>('[data-dct3d-reset]')!;
+
+    const dState = {
+      mode: 'basis' as 'basis' | 'recon',
+      u: 2,
+      v: 1,
+      n: 10,
+      yaw: 0.68,
+      pitch: 0.54,
+      autoSpin: true,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      rafId: 0,
+    };
+
+    const drawBasisMosaic = () => {
+      const cell = 28;
+      basisCtx.clearRect(0, 0, 224, 224);
+      for (let v = 0; v < 8; v++) {
+        for (let u = 0; u < 8; u++) {
+          const ox = u * cell;
+          const oy = v * cell;
+          const maxAmp = u === 0 && v === 0 ? 1 / 8 : u === 0 || v === 0 ? Math.SQRT2 / 8 : 2 / 8;
+          for (let y = 0; y < 8; y++) {
+            for (let x = 0; x < 8; x++) {
+              const val = evalCosineBasis2D(u, v, x, y) / maxAmp; // [-1, 1]
+              const lum = Math.max(0, Math.min(255, Math.round(128 + val * 122)));
+              basisCtx.fillStyle = `rgb(${lum},${lum},${lum})`;
+              basisCtx.fillRect(ox + 2 + x * 3, oy + 2 + y * 3, 3, 3);
+            }
+          }
+          basisCtx.strokeStyle =
+            u === dState.u && v === dState.v ? '#a3e635' : 'rgba(15, 23, 42, 0.55)';
+          basisCtx.lineWidth = u === dState.u && v === dState.v ? 2.5 : 1;
+          basisCtx.strokeRect(ox + 1, oy + 1, cell - 2, cell - 2);
+        }
+      }
+    };
+
+    const updateDct3DLabels = () => {
+      d3ULbl.textContent = `u = ${dState.u}`;
+      d3VLbl.textContent = `v = ${dState.v}`;
+      d3UIn.value = String(dState.u);
+      d3VIn.value = String(dState.v);
+      const sumUV = dState.u + dState.v;
+      if (sumUV === 0) {
+        d3Diag.className = 'freq-diag is-dc';
+        d3Diag.innerHTML = '<strong>Luz media (DC)</strong><p>Es una baldosa plana: representa el brillo promedio del bloque. <strong>JPEG nunca la borra.</strong></p>';
+      } else if (sumUV <= 4) {
+        d3Diag.className = 'freq-diag is-low';
+        d3Diag.innerHTML = '<strong>Baja frecuencia</strong><p>Cambio suave de luz o color. Nuestro ojo la nota muchísimo: <strong>JPEG la conserva casi intacta.</strong></p>';
+      } else if (sumUV <= 8) {
+        d3Diag.className = 'freq-diag is-mid';
+        d3Diag.innerHTML = '<strong>Media frecuencia</strong><p>Bordes y texturas medianas. Al bajar la calidad, <strong>JPEG redondea y recorta este coeficiente.</strong></p>';
+      } else {
+        d3Diag.className = 'freq-diag is-high';
+        d3Diag.innerHTML = '<strong>Alta frecuencia</strong><p>Oscilación rapidísima y detalle fino. <strong>Es la primera que JPEG convierte en 0.</strong></p>';
+      }
+
+      d3NLbl.textContent = `N = ${dState.n} / 64`;
+      d3NIn.value = String(dState.n);
+      d3PctEl.textContent = `${Math.round((dState.n / 64) * 100)} %`;
+      root.querySelectorAll<HTMLButtonElement>('[data-dct3d-n-preset]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.dct3dNPreset) === dState.n);
+      });
+    };
+
+    const renderD3Picker = () => {
+      d3PickerCtx.imageSmoothingEnabled = true;
+      d3PickerCtx.drawImage(sourceCanvas, 0, 0, 224, 168);
+      const cw = 224 / BLK_COLS;
+      const ch = 168 / BLK_ROWS;
+      d3PickerCtx.strokeStyle = '#facc15';
+      d3PickerCtx.lineWidth = 2;
+      d3PickerCtx.strokeRect(jState.selCol * cw, jState.selRow * ch, cw, ch);
+      d3PickerCtx.strokeStyle = '#090d14';
+      d3PickerCtx.lineWidth = 1;
+      d3PickerCtx.strokeRect(jState.selCol * cw - 1, jState.selRow * ch - 1, cw + 2, ch + 2);
+    };
+
+    const renderDct3DReconMinis = () => {
+      ensureDctCache();
+      renderD3Picker();
+      if (!dctCache) return;
+      const bIdx = jState.selRow * BLK_COLS + jState.selCol;
+      const coeffs = dctCache.y[bIdx];
+      if (!coeffs) return;
+
+      const orig = idct2D8x8(coeffs);
+      const recon = reconstructZigZagBlock(coeffs, dState.n);
+      const cell = 11;
+      let errSum = 0;
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const i = y * 8 + x;
+          errSum += Math.abs(orig[i] - recon[i]);
+          const lo = Math.max(0, Math.min(255, Math.round(orig[i] + 128)));
+          const lr = Math.max(0, Math.min(255, Math.round(recon[i] + 128)));
+          d3OrigCtx.fillStyle = `rgb(${lo},${lo},${lo})`;
+          d3OrigCtx.fillRect(x * cell, y * cell, cell, cell);
+          d3CompCtx.fillStyle = `rgb(${lr},${lr},${lr})`;
+          d3CompCtx.fillRect(x * cell, y * cell, cell, cell);
+        }
+      }
+      const mae = errSum / 64;
+      d3ErrEl.textContent =
+        mae < 0.05 ? '0,0 · ¡Exacto!' : `${mae.toFixed(1).replace('.', ',')} / 255`;
+    };
+
+    const heightColor = (t: number, shade: number): string => {
+      // t ∈ [-1, 1] -> índigo/cian -> verde oscuro neutro -> lima/dorado
+      const c = Math.max(-1, Math.min(1, t));
+      let r: number, g: number, b: number;
+      if (c < 0) {
+        const k = -c;
+        r = 32 * (1 - k) + 14 * k;
+        g = 62 * (1 - k) + 165 * k;
+        b = 64 * (1 - k) + 233 * k;
+      } else {
+        const k = c;
+        r = 32 * (1 - k) + 190 * k;
+        g = 62 * (1 - k) + 242 * k;
+        b = 64 * (1 - k) + 92 * k;
+      }
+      const lit = 0.72 + shade * 0.38;
+      return `rgb(${Math.min(255, Math.round(r * lit))},${Math.min(255, Math.round(g * lit))},${Math.min(255, Math.round(b * lit))})`;
+    };
+
+    const project3D = (x: number, y: number, z: number) => {
+      // x, y, z en [-1, 1]
+      const cy = Math.cos(dState.yaw);
+      const sy = Math.sin(dState.yaw);
+      const cp = Math.cos(dState.pitch);
+      const sp = Math.sin(dState.pitch);
+
+      const x1 = x * cy - y * sy;
+      const y1 = x * sy + y * cy;
+      const z1 = z;
+
+      const y2 = y1 * cp - z1 * sp;
+      const z2 = y1 * sp + z1 * cp;
+
+      const dist = 4.35;
+      const persp = dist / (dist + y2);
+      const scale = 178;
+      return {
+        sx: d3W * 0.5 + x1 * scale * persp,
+        sy: d3H * 0.54 - z2 * scale * persp,
+        depth: y2,
+      };
+    };
+
+    const bilinearSample = (grid: Float32Array, gx: number, gy: number): number => {
+      const x0 = Math.floor(gx);
+      const y0 = Math.floor(gy);
+      const x1 = Math.min(7, x0 + 1);
+      const y1 = Math.min(7, y0 + 1);
+      const tx = gx - x0;
+      const ty = gy - y0;
+      const v00 = grid[y0 * 8 + x0];
+      const v10 = grid[y0 * 8 + x1];
+      const v01 = grid[y1 * 8 + x0];
+      const v11 = grid[y1 * 8 + x1];
+      return (v00 * (1 - tx) + v10 * tx) * (1 - ty) + (v01 * (1 - tx) + v11 * tx) * ty;
+    };
+
+    const renderDct3D = () => {
+      // Fondo atmosférico
+      const bg = d3Ctx.createLinearGradient(0, 0, 0, d3H);
+      bg.addColorStop(0, '#041218');
+      bg.addColorStop(1, '#061f1a');
+      d3Ctx.fillStyle = bg;
+      d3Ctx.fillRect(0, 0, d3W, d3H);
+
+      // Plano base z = 0
+      d3Ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      d3Ctx.lineWidth = 1;
+      for (let i = -4; i <= 4; i += 2) {
+        const t = i / 4;
+        const a = project3D(-1, t, 0);
+        const b = project3D(1, t, 0);
+        d3Ctx.beginPath(); d3Ctx.moveTo(a.sx, a.sy); d3Ctx.lineTo(b.sx, b.sy); d3Ctx.stroke();
+        const c = project3D(t, -1, 0);
+        const d = project3D(t, 1, 0);
+        d3Ctx.beginPath(); d3Ctx.moveTo(c.sx, c.sy); d3Ctx.lineTo(d.sx, d.sy); d3Ctx.stroke();
+      }
+
+      // Ejes X, Y, Z
+      const drawAxis = (x1: number, y1: number, z1: number, label: string, color: string) => {
+        const o = project3D(0, 0, 0);
+        const p = project3D(x1, y1, z1);
+        d3Ctx.strokeStyle = color;
+        d3Ctx.lineWidth = 1.6;
+        d3Ctx.beginPath();
+        d3Ctx.moveTo(o.sx, o.sy);
+        d3Ctx.lineTo(p.sx, p.sy);
+        d3Ctx.stroke();
+        d3Ctx.fillStyle = color;
+        d3Ctx.font = '700 11px monospace';
+        d3Ctx.fillText(label, p.sx + 4, p.sy - 3);
+      };
+      drawAxis(1.18, 0, 0, 'X', '#fb7185');
+      drawAxis(0, 1.18, 0, 'Y', '#38bdf8');
+      drawAxis(0, 0, 0.96, 'Z', '#bef264');
+
+      // Muestreo de alturas
+      const segs = dState.mode === 'basis' ? 22 : 16;
+      const heights: number[][] = [];
+      if (dState.mode === 'basis') {
+        const u = dState.u;
+        const v = dState.v;
+        const maxAmp = u === 0 && v === 0 ? 1 / 8 : u === 0 || v === 0 ? Math.SQRT2 / 8 : 2 / 8;
+        for (let j = 0; j <= segs; j++) {
+          const row: number[] = [];
+          const y = (j / segs) * 7;
+          for (let i = 0; i <= segs; i++) {
+            const x = (i / segs) * 7;
+            const raw = evalCosineBasis2D(u, v, x, y) / maxAmp;
+            row.push(u === 0 && v === 0 ? 0.55 : raw * 0.68);
+          }
+          heights.push(row);
+        }
+        d3Badge.textContent = `z(x, y) · u = ${u}, v = ${v}`;
+      } else {
+        ensureDctCache();
+        const bIdx = jState.selRow * BLK_COLS + jState.selCol;
+        const coeffs = dctCache?.y[bIdx];
+        const orig = coeffs ? idct2D8x8(coeffs) : new Float32Array(64);
+        const block = coeffs ? reconstructZigZagBlock(coeffs, dState.n) : new Float32Array(64);
+
+        // Centrar respecto a la media del bloque original y normalizar por su rango
+        // (mínimo 24 para que un bloque realmente plano siga viéndose plano)
+        let mean = 0;
+        for (let k = 0; k < 64; k++) mean += orig[k];
+        mean /= 64;
+        let maxDev = 24;
+        for (let k = 0; k < 64; k++) maxDev = Math.max(maxDev, Math.abs(orig[k] - mean));
+
+        for (let j = 0; j <= segs; j++) {
+          const row: number[] = [];
+          const gy = (j / segs) * 7;
+          for (let i = 0; i <= segs; i++) {
+            const gx = (i / segs) * 7;
+            const norm = ((bilinearSample(block, gx, gy) - mean) / maxDev) * 0.82;
+            row.push(Math.max(-0.85, Math.min(0.85, norm)));
+          }
+          heights.push(row);
+        }
+        d3Badge.textContent = `Bloque (${jState.selRow + 1}, ${jState.selCol + 1}) · ${dState.n} / 64 cosenos`;
+      }
+
+      // Quads ordenados de atrás hacia delante (algoritmo del pintor)
+      type Quad = {
+        pts: { sx: number; sy: number }[];
+        depth: number;
+        avgZ: number;
+        shade: number;
+      };
+      const quads: Quad[] = [];
+      for (let j = 0; j < segs; j++) {
+        const y0 = (j / segs) * 2 - 1;
+        const y1 = ((j + 1) / segs) * 2 - 1;
+        for (let i = 0; i < segs; i++) {
+          const x0 = (i / segs) * 2 - 1;
+          const x1 = ((i + 1) / segs) * 2 - 1;
+          const z00 = heights[j][i];
+          const z10 = heights[j][i + 1];
+          const z11 = heights[j + 1][i + 1];
+          const z01 = heights[j + 1][i];
+
+          const p00 = project3D(x0, y0, z00);
+          const p10 = project3D(x1, y0, z10);
+          const p11 = project3D(x1, y1, z11);
+          const p01 = project3D(x0, y1, z01);
+
+          // Sombreado direccional simple desde la pendiente
+          const dzdx = (z10 - z00 + z11 - z01) * 0.5;
+          const dzdy = (z01 - z00 + z11 - z10) * 0.5;
+          const shade = Math.max(0, Math.min(1, 0.55 + (-dzdx * 2.2 - dzdy * 1.5)));
+
+          quads.push({
+            pts: [p00, p10, p11, p01],
+            depth: (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25,
+            avgZ: (z00 + z10 + z11 + z01) * 0.25,
+            shade,
+          });
+        }
+      }
+      quads.sort((a, b) => b.depth - a.depth);
+
+      d3Ctx.lineWidth = 0.7;
+      for (const q of quads) {
+        const color = heightColor(q.avgZ / 0.72, q.shade);
+        d3Ctx.fillStyle = color;
+        d3Ctx.strokeStyle = 'rgba(4, 15, 20, 0.34)';
+        d3Ctx.beginPath();
+        d3Ctx.moveTo(q.pts[0].sx, q.pts[0].sy);
+        d3Ctx.lineTo(q.pts[1].sx, q.pts[1].sy);
+        d3Ctx.lineTo(q.pts[2].sx, q.pts[2].sy);
+        d3Ctx.lineTo(q.pts[3].sx, q.pts[3].sy);
+        d3Ctx.closePath();
+        d3Ctx.fill();
+        d3Ctx.stroke();
+      }
+    };
+
+    const tickDct3D = () => {
+      if (activeTab !== 'dct3d' || !dState.autoSpin || dState.dragging) {
+        dState.rafId = 0;
+        return;
+      }
+      dState.yaw += 0.0055;
+      renderDct3D();
+      dState.rafId = requestAnimationFrame(tickDct3D);
+    };
+
+    const syncDct3DLoop = () => {
+      if (activeTab === 'dct3d' && dState.autoSpin && !dState.dragging) {
+        if (!dState.rafId) dState.rafId = requestAnimationFrame(tickDct3D);
+      } else if (dState.rafId) {
+        cancelAnimationFrame(dState.rafId);
+        dState.rafId = 0;
+      }
+    };
+
+    // Controles modo basis / recon
+    root.querySelectorAll<HTMLButtonElement>('[data-dct3d-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dState.mode = (btn.dataset.dct3dMode as 'basis' | 'recon') || 'basis';
+        root.querySelectorAll<HTMLButtonElement>('[data-dct3d-mode]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        d3BasisUI.hidden = dState.mode !== 'basis';
+        d3ReconUI.hidden = dState.mode !== 'recon';
+        if (dState.mode === 'recon') renderDct3DReconMinis();
+        renderDct3D();
+      });
+    });
+
+    basisCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getPoint(basisCanvas, e, 8, 8);
+      dState.u = Math.max(0, Math.min(7, Math.floor(pt.x)));
+      dState.v = Math.max(0, Math.min(7, Math.floor(pt.y)));
+      drawBasisMosaic();
+      updateDct3DLabels();
+      renderDct3D();
+    });
+
+    d3UIn.addEventListener('input', () => {
+      dState.u = Number(d3UIn.value);
+      drawBasisMosaic();
+      updateDct3DLabels();
+      renderDct3D();
+    });
+    d3VIn.addEventListener('input', () => {
+      dState.v = Number(d3VIn.value);
+      drawBasisMosaic();
+      updateDct3DLabels();
+      renderDct3D();
+    });
+
+    d3PickerCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getPoint(d3PickerCanvas, e, BLK_COLS, BLK_ROWS);
+      jState.selCol = Math.max(0, Math.min(BLK_COLS - 1, Math.floor(pt.x)));
+      jState.selRow = Math.max(0, Math.min(BLK_ROWS - 1, Math.floor(pt.y)));
+      renderDct3DReconMinis();
+      renderDct3D();
+    });
+
+    d3NIn.addEventListener('input', () => {
+      dState.n = Number(d3NIn.value);
+      updateDct3DLabels();
+      renderDct3DReconMinis();
+      renderDct3D();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-dct3d-n-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dState.n = Number(btn.dataset.dct3dNPreset) || 10;
+        updateDct3DLabels();
+        renderDct3DReconMinis();
+        renderDct3D();
+      });
+    });
+
+    d3SpinBtn.addEventListener('click', () => {
+      dState.autoSpin = !dState.autoSpin;
+      d3SpinBtn.classList.toggle('is-active', dState.autoSpin);
+      d3SpinBtn.setAttribute('aria-pressed', String(dState.autoSpin));
+      syncDct3DLoop();
+    });
+    d3ResetBtn.addEventListener('click', () => {
+      dState.yaw = 0.68;
+      dState.pitch = 0.54;
+      renderDct3D();
+    });
+
+    d3Canvas.addEventListener('pointerdown', (e) => {
+      dState.dragging = true;
+      dState.lastX = e.clientX;
+      dState.lastY = e.clientY;
+      if (dState.autoSpin) {
+        dState.autoSpin = false;
+        d3SpinBtn.classList.remove('is-active');
+        d3SpinBtn.setAttribute('aria-pressed', 'false');
+        syncDct3DLoop();
+      }
+      d3Canvas.setPointerCapture(e.pointerId);
+    });
+    d3Canvas.addEventListener('pointermove', (e) => {
+      if (!dState.dragging) return;
+      const dx = e.clientX - dState.lastX;
+      const dy = e.clientY - dState.lastY;
+      dState.lastX = e.clientX;
+      dState.lastY = e.clientY;
+      dState.yaw += dx * 0.01;
+      dState.pitch = Math.max(0.18, Math.min(1.38, dState.pitch + dy * 0.01));
+      renderDct3D();
+    });
+    const endD3Drag = () => { dState.dragging = false; };
+    d3Canvas.addEventListener('pointerup', endD3Drag);
+    d3Canvas.addEventListener('pointercancel', endD3Drag);
+
+    // -------------------------------------------------------------------------
+    // Arranque inicial (solo Paso 01 se calcula al cargar)
+    // -------------------------------------------------------------------------
+    updateDct3DLabels();
+    setSourcePreset('sunset');
+    renderRLE();
+  }
+</script>
+
+<style>
+  .imglab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .imglab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .imglab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .imglab :global(.hl-lime) { color: #a3e635; }
+  .imglab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .imglab :global(.hl-cyan) { color: #38bdf8; }
+  .imglab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .imglab :global(.hl-amber) { color: #fbbf24; }
+  .imglab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .imglab :global(.hl-rose) { color: #fb7185; }
+  .imglab :global(.hl-violet) { color: #6d28d9; font-weight: 800; }
+  :global([data-theme="dark"]) .imglab :global(.hl-violet) { color: #c084fc; }
+
+  /* Pestañas */
+  .imglab-tabs { display: flex; flex-wrap: wrap; gap: 0.42rem; }
+  .imglab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.73rem/1 var(--mono);
+    gap: 0.4rem;
+    padding: 0.54rem 0.78rem;
+    white-space: nowrap;
+  }
+  .imglab-tab.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #091406;
+  }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.68rem; padding: 0.2rem 0.45rem; }
+
+  /* Barra compartida de imagen */
+  .source-bar {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.65rem 0.9rem;
+  }
+  .source-bar[hidden] { display: none; }
+  .source-label { color: var(--muted); font: 700 0.7rem/1 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; }
+  .source-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .source-btn, .source-upload-btn {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.48rem 0.85rem;
+    white-space: nowrap;
+  }
+  .source-btn.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+  .source-upload-btn {
+    border-style: dashed;
+    color: var(--world-accent-ink);
+    margin-left: auto;
+  }
+  .source-upload-btn:hover { border-color: var(--world-accent); }
+
+  .imglab-panel { display: none; }
+  .imglab-panel.is-active { display: block; }
+
+  .imglab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .imglab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.62rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  /* Presets superiores anchos */
+  .presets-bar { display: grid; gap: 0.6rem; }
+  .presets-4 { grid-template-columns: repeat(4, 1fr); }
+  .preset-btn {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.78rem/1.15 var(--mono);
+    justify-content: center;
+    padding: 0.72rem 0.9rem;
+    white-space: nowrap;
+  }
+  .preset-btn.is-lime.is-active { background: #84cc16; border-color: #84cc16; color: #071406; }
+  .preset-btn.is-cyan.is-active { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+  .preset-btn.is-amber.is-active { background: #f59e0b; border-color: #f59e0b; color: #1a1002; }
+  .preset-btn.is-rose.is-active { background: #f43f5e; border-color: #f43f5e; color: #fff; }
+
+  /* Escenario común 2 columnas (opciones izquierda) */
+  .lab-stage {
+    align-items: stretch;
+    display: grid;
+    gap: 0.95rem;
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .sb-btn, .sb-action-btn, .pal-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.73rem/1.2 var(--mono);
+    gap: 0.45rem;
+    justify-content: flex-start;
+    padding: 0.56rem 0.74rem;
+    text-align: left;
+    width: 100%;
+  }
+  .sb-btn.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+  .sb-action-btn {
+    background: color-mix(in srgb, var(--world-accent) 12%, var(--bg-raised));
+    border-color: color-mix(in srgb, var(--world-accent) 48%, var(--line));
+    color: var(--world-accent-ink);
+    justify-content: center;
+    user-select: none;
+  }
+  .sb-action-btn.is-active { background: var(--world-accent); color: #071406; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { background: color-mix(in srgb, #f59e0b 16%, transparent); border: 1px solid #f59e0b; border-radius: 999px; color: #b45309; font: 800 0.74rem/1 var(--mono); padding: 0.25rem 0.6rem; }
+  :global([data-theme="dark"]) .slider-pill { color: #fbbf24; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 16%, transparent); border-color: #84cc16; color: var(--world-accent-ink); }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.7rem; justify-content: space-between; }
+
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+
+  .canvas-shell { background: #020c10; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; touch-action: none; width: 100%; }
+  .lab-canvas.is-crosshair { cursor: crosshair; }
+
+  .canvas-badge-tl, .canvas-hint-br, .canvas-hint-tr {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 12, 0.8);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+  }
+  .canvas-badge-tl { left: 0.75rem; top: 0.7rem; }
+  .canvas-hint-br { bottom: 0.7rem; right: 0.75rem; }
+  .canvas-hint-tr { right: 0.75rem; top: 0.7rem; }
+
+  /* PASO 01 */
+  .pixels-right { display: flex; flex-direction: column; gap: 0.85rem; }
+  .pixel-mixer { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 11px; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem; }
+  .pm-top { align-items: center; display: flex; gap: 0.6rem; }
+  .pm-swatch { border: 2px solid var(--line-strong); border-radius: 9px; flex-shrink: 0; height: 34px; width: 34px; }
+  .pm-meta { display: flex; flex-direction: column; gap: 0.1rem; }
+  .pm-meta strong { color: var(--ink-strong); font: 800 0.84rem/1 var(--mono); }
+  .pm-meta small { color: var(--muted); font-size: 0.7rem; }
+  .pm-bar { align-items: center; display: grid; gap: 0.4rem; grid-template-columns: 16px 1fr 28px; }
+  .pm-bar span { color: var(--muted); font: 800 0.72rem/1 var(--mono); }
+  .pm-bar strong { color: var(--ink-strong); font: 800 0.72rem/1 var(--mono); text-align: right; }
+  .pm-track { background: var(--bg-sunken); border-radius: 999px; height: 7px; overflow: hidden; }
+  .pm-track i { display: block; height: 100%; width: 0%; }
+  .pm-bar.is-r .pm-track i { background: #f43f5e; }
+  .pm-bar.is-g .pm-track i { background: #84cc16; }
+  .pm-bar.is-b .pm-track i { background: #38bdf8; }
+
+  .weight-compare { display: flex; flex-direction: column; gap: 0.25rem; }
+  .wc-row { align-items: center; color: var(--ink); display: flex; font-size: 0.74rem; justify-content: space-between; }
+  .wc-calc { color: var(--muted); font-size: 0.66rem; }
+  .wc-bar-wrap { background: var(--bg-raised); border-radius: 999px; height: 8px; margin-bottom: 0.35rem; overflow: hidden; }
+  .wc-bar { display: block; height: 100%; }
+  .wc-bar.is-raw { background: #f43f5e; width: 100%; }
+  .wc-bar.is-comp { background: #84cc16; width: 7%; }
+
+  .magnifier-panel {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 168px minmax(0, 1fr);
+    padding: 0.85rem 1rem;
+  }
+  .mag-canvas-wrap { border: 2px solid color-mix(in srgb, var(--world-accent) 45%, var(--line)); border-radius: 10px; overflow: hidden; }
+  .mag-canvas { display: block; height: auto; image-rendering: pixelated; width: 100%; }
+  .mag-kicker { color: var(--world-accent-ink); font: 700 0.66rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .mag-info h3 { color: var(--ink-strong); font-family: var(--display); font-size: 1.05rem; margin: 0.3rem 0 0.25rem; }
+  .mag-info p { color: var(--muted); font-size: 0.84rem; margin: 0 0 0.55rem; }
+  .mag-tuple { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.5rem; }
+  .mt-pill { border-radius: 999px; font: 700 0.78rem/1 var(--mono); padding: 0.35rem 0.7rem; }
+  .mt-pill.is-r { background: rgba(244, 63, 94, 0.16); color: #f43f5e; }
+  .mt-pill.is-g { background: rgba(132, 204, 22, 0.16); color: var(--world-accent-ink); }
+  .mt-pill.is-b { background: rgba(56, 189, 248, 0.16); color: #0284c7; }
+  :global([data-theme="dark"]) .mt-pill.is-b { color: #38bdf8; }
+  .mag-note { color: var(--muted); display: block; font-size: 0.76rem; line-height: 1.45; }
+
+  /* PASO 02: RLE */
+  .rle-tpl-grid, .rle-palette { display: grid; gap: 0.4rem; grid-template-columns: repeat(2, 1fr); }
+  .pal-btn i { border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; flex-shrink: 0; height: 14px; width: 14px; background: var(--sw); }
+  .pal-btn.is-active { border-color: var(--world-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--world-accent) 40%, transparent); color: var(--ink-strong); }
+
+  .rle-meter { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 11px; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.75rem; }
+  .rm-row { align-items: center; color: var(--ink); display: flex; font-size: 0.76rem; justify-content: space-between; }
+  .rm-badge { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); font: 800 0.76rem/1 var(--mono); padding: 0.42rem 0.65rem; text-align: center; }
+  .rm-badge.is-good { background: rgba(132, 204, 22, 0.18); border-color: #84cc16; color: var(--world-accent-ink); }
+  .rm-badge.is-bad { background: rgba(244, 63, 94, 0.18); border-color: #f43f5e; color: #f43f5e; }
+  .rm-tip { color: var(--muted); font-size: 0.7rem; line-height: 1.38; }
+
+  .rle-right { align-items: start; display: grid; gap: 0.9rem; grid-template-columns: 310px minmax(0, 1fr); }
+  .rle-grid-card { align-items: center; background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.85rem; }
+  .rle-canvas { border: 2px solid color-mix(in srgb, var(--world-accent) 42%, var(--line)); border-radius: 10px; cursor: crosshair; display: block; height: auto; touch-action: none; width: 100%; }
+  .rle-canvas-hint { color: var(--muted); font: 600 0.68rem/1 var(--mono); }
+
+  .rle-code-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 0.55rem; padding: 0.85rem; }
+  .rle-code-head { align-items: center; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; padding-bottom: 0.45rem; }
+  .rle-code-head strong { color: var(--ink-strong); font-size: 0.82rem; }
+  .rle-code-head span { color: var(--muted); font: 600 0.66rem/1 var(--mono); }
+  .rle-rows { display: flex; flex-direction: column; gap: 0.35rem; }
+  .imglab :global(.rle-row) {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.34rem 0.5rem;
+  }
+  .imglab :global(.rle-row.is-hover) { border-color: var(--world-accent); }
+  .imglab :global(.rle-row-idx) { color: var(--world-accent-ink); flex-shrink: 0; font: 800 0.68rem/1 var(--mono); width: 22px; }
+  .imglab :global(.rle-row-pills) { display: flex; flex-wrap: wrap; gap: 0.28rem; }
+  .imglab :global(.rle-pill) {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    display: inline-flex;
+    font: 600 0.64rem/1 var(--mono);
+    gap: 0.22rem;
+    padding: 0.2rem 0.45rem;
+  }
+  .imglab :global(.rle-pill i) { background: var(--sw); border: 1px solid rgba(255,255,255,0.28); border-radius: 50%; height: 8px; width: 8px; }
+
+  /* PASO 03: JPEG */
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .m-card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .m-card span { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .m-card strong { color: var(--ink-strong); font: 800 0.94rem/1.1 var(--mono); }
+
+  .jpeg-right { display: flex; flex-direction: column; gap: 0.85rem; }
+  .block-inspector {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: 184px minmax(0, 1fr);
+    padding: 0.85rem;
+  }
+  .bi-patches { display: grid; gap: 0.45rem; grid-template-columns: repeat(2, 1fr); }
+  .bi-mini { align-items: center; display: flex; flex-direction: column; gap: 0.3rem; }
+  .bi-mini span { color: var(--muted); font: 700 0.64rem/1 var(--mono); }
+  .bi-mini canvas { border: 1px solid var(--line-strong); border-radius: 8px; image-rendering: pixelated; width: 100%; }
+
+  .bi-dct { display: flex; flex-direction: column; gap: 0.45rem; }
+  .bi-dct-head { align-items: center; display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: space-between; }
+  .bi-dct-head strong { color: var(--ink-strong); font-size: 0.8rem; }
+  .bi-zero-pill { background: color-mix(in srgb, var(--world-accent) 16%, transparent); border: 1px solid var(--world-accent); border-radius: 999px; color: var(--world-accent-ink); font: 700 0.66rem/1 var(--mono); padding: 0.24rem 0.55rem; }
+
+  .dct-matrix { display: grid; gap: 2px; grid-template-columns: repeat(8, 1fr); }
+  .imglab :global(.dct-cell) {
+    border-radius: 4px;
+    font: 700 0.62rem/1 var(--mono);
+    padding: 0.28rem 0.1rem;
+    text-align: center;
+  }
+  .imglab :global(.dct-cell.is-dc) { background: #f59e0b; color: #1a1002; font-weight: 800; }
+  .imglab :global(.dct-cell.is-nz) { background: color-mix(in srgb, #84cc16 26%, var(--bg-raised)); color: var(--world-accent-ink); }
+  .imglab :global(.dct-cell.is-zero) { background: var(--bg-raised); color: color-mix(in srgb, var(--muted) 55%, transparent); }
+  .bi-note { color: var(--muted); font-size: 0.72rem; line-height: 1.4; }
+  .zero-chip { background: var(--bg-raised); border-radius: 4px; padding: 0 0.28rem; }
+
+  /* PASO 04: SVD */
+  .svd-chart-wrap { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem; }
+  .svd-chart-wrap canvas { display: block; height: auto; width: 100%; }
+  .chart-note { color: var(--muted); font-size: 0.68rem; line-height: 1.3; }
+
+  .svd-right { display: flex; flex-direction: column; gap: 0.85rem; }
+  .svd-layers-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 0.65rem; padding: 0.85rem 0.95rem; }
+  .sl-head { align-items: center; display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: space-between; }
+  .sl-head strong { color: var(--ink-strong); font-size: 0.82rem; }
+  .sl-head code { color: var(--world-accent-ink); font-size: 0.72rem; }
+  .sl-strip { align-items: center; display: grid; gap: 0.45rem; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; }
+  .sl-box { align-items: center; display: flex; flex-direction: column; gap: 0.28rem; }
+  .sl-box canvas { border: 1px solid var(--line-strong); border-radius: 8px; image-rendering: pixelated; width: 100%; }
+  .sl-box.is-sum canvas { border: 2px solid var(--world-accent); }
+  .sl-box span { color: var(--muted); font: 700 0.66rem/1 var(--mono); }
+  .sl-op { color: var(--world-accent-ink); font: 800 1.05rem/1 var(--mono); font-style: normal; }
+
+  /* PASO 05: COSENOS EN 3D (DCT) */
+  .presets-2 { grid-template-columns: repeat(2, 1fr); }
+  .dct-formulas {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .df-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.85rem 1rem;
+  }
+  .df-label { color: var(--world-accent-ink); font: 700 0.66rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; padding: 0.25rem 0; }
+  .df-math :global(.katex-display) { margin: 0.2rem 0; }
+  .df-math :global(.katex) { font-size: 0.96rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.45; }
+
+  .dct3d-subui { display: flex; flex-direction: column; gap: 0.85rem; }
+  .dct3d-subui[hidden] { display: none; }
+  .slider-pill.is-cyan { background: color-mix(in srgb, #38bdf8 16%, transparent); border-color: #38bdf8; color: #0284c7; }
+  :global([data-theme="dark"]) .slider-pill.is-cyan { color: #38bdf8; }
+  .lab-slider.is-cyan { accent-color: #38bdf8; }
+
+  .basis-mosaic-wrap { background: #041218; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; padding: 0.25rem; }
+  .basis-mosaic-canvas { cursor: pointer; display: block; height: auto; image-rendering: pixelated; width: 100%; }
+
+  .freq-diag {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+  }
+  .freq-diag :global(strong) { color: var(--ink-strong); display: block; font-size: 0.78rem; }
+  .freq-diag :global(p) { color: var(--muted); font-size: 0.72rem; line-height: 1.4; margin: 0.25rem 0 0; }
+  .freq-diag.is-dc { border-left-color: #f59e0b; }
+  .freq-diag.is-low { border-left-color: #84cc16; }
+  .freq-diag.is-mid { border-left-color: #38bdf8; }
+  .freq-diag.is-high { border-left-color: #f43f5e; }
+
+  .quick-n-grid { display: grid; gap: 0.35rem; grid-template-columns: repeat(4, 1fr); margin-top: 0.25rem; }
+  .qn-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.68rem/1 var(--mono);
+    padding: 0.42rem 0.2rem;
+  }
+  .qn-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .recon-mini-pair { display: grid; gap: 0.5rem; grid-template-columns: repeat(2, 1fr); }
+  .d3-picker-wrap { background: #041218; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+  .d3-picker-canvas { cursor: crosshair; display: block; height: auto; width: 100%; }
+
+  .dct3d-shell { align-items: center; background: #041218; display: flex; }
+  .dct3d-canvas { cursor: grab; }
+  .dct3d-canvas:active { cursor: grabbing; }
+
+  .science-grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(2, 1fr); }
+
+  /* Bloques didácticos y navegación */
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .rle-right, .block-inspector, .dct-formulas, .science-grid { grid-template-columns: 1fr; }
+    .presets-4 { grid-template-columns: repeat(2, 1fr); }
+    .source-upload-btn { margin-left: 0; }
+  }
+  @media (max-width: 640px) {
+    .magnifier-panel, .presets-2 { grid-template-columns: 1fr; }
+    .sl-strip { grid-template-columns: repeat(2, 1fr); }
+    .sl-op { display: none; }
+    .canvas-hint-br, .canvas-hint-tr { display: none; }
+  }
+</style>

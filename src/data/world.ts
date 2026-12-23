@@ -149,6 +149,20 @@ export const worldExperiences: WorldExperience[] = [
     tags: ['spotify', 'netflix', 'ia', 'vectores', 'producto escalar', 'coseno'],
   },
   {
+    id: 'bandadas-pajaros',
+    realm: 'vida',
+    icon: '🐦',
+    hookQuestion: '¿Cómo vuelan miles de pájaros a la vez sin chocar y sin tener un jefe?',
+    title: 'Bandadas de pájaros y peces (Boids)',
+    everydayContext:
+      'Basta con 3 reglas vectoriales muy simples (separación, alineación y cohesión) para que nazcan coreografías hipnóticas en el cielo y en el océano.',
+    hiddenMath: 'Vectores, promedios y 3 reglas locales',
+    level: '4.º ESO – BACH',
+    href: '/world/bandadas-pajaros',
+    status: 'live',
+    tags: ['pájaros', 'peces', 'bandada', 'boids', 'vectores', 'estorninos', 'naturaleza', 'emergencia'],
+  },
+  {
     id: 'fotos-matrices',
     realm: 'digital',
     icon: '📸',
@@ -157,9 +171,9 @@ export const worldExperiences: WorldExperience[] = [
     everydayContext:
       'Cada foto de tu móvil es una cuadrícula gigante de números entre 0 y 255 que se puede girar, filtrar y comprimir con álgebra.',
     hiddenMath: 'Matrices de píxeles y compresión',
-    level: '2.º BACH',
-    href: null,
-    status: 'soon',
+    level: 'ESO – BACH',
+    href: '/world/fotos-matrices',
+    status: 'live',
     tags: ['fotos', 'píxeles', 'rgb', 'matrices', 'compresión', 'jpeg'],
   },
   {
@@ -189,20 +203,6 @@ export const worldExperiences: WorldExperience[] = [
     href: null,
     status: 'soon',
     tags: ['música', 'acordes', 'guitarra', 'piano', 'ondas', 'logaritmos', 'pitágoras'],
-  },
-  {
-    id: 'bandadas-pajaros',
-    realm: 'vida',
-    icon: '🐦',
-    hookQuestion: '¿Cómo vuelan miles de pájaros a la vez sin chocar y sin tener un jefe?',
-    title: 'Bandadas de pájaros (Boids)',
-    everydayContext:
-      'Basta con 3 reglas vectoriales muy simples (separación, alineación y cohesión) para que nazcan coreografías hipnóticas en el cielo.',
-    hiddenMath: 'Vectores, promedios y 3 reglas locales',
-    level: '4.º ESO – BACH',
-    href: null,
-    status: 'soon',
-    tags: ['pájaros', 'bandada', 'boids', 'vectores', 'estorninos', 'naturaleza', 'emergencia'],
   },
   {
     id: 'latas-cocacola',
