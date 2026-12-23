@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import TrafficWavesLab from '../../components/TrafficWavesLab.astro';
+import WorldCrystalBridge from '../../components/WorldCrystalBridge.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Atascos fantasma y ondas de tráfico — Math World | ${site.name}`}
+  description="Experimenta con el circuito circular de Sugiyama: haz frenar un solo coche y observa cómo nace una ola roja que retrocede, y cómo 1 coche pacificador la disuelve."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Atascos fantasma"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="traf-page">
+    <div class="traf-container">
+      <a href="/world" class="traf-back-link">← Volver a Math World</a>
+
+      <header class="traf-head">
+        <span class="traf-kicker">🚗 CIUDAD, TRÁFICO Y SISTEMAS DINÁMICOS · 4.º ESO – BACH</span>
+        <h1>¿Por qué aparecen atascos «fantasma» en la autopista sin ningún accidente?</h1>
+        <p class="traf-math">
+          <strong>Radiografía matemática:</strong> Modelo de reacción en cadena (Bando–Sugiyama), ondas de choque (<code>ΔQ / Δρ &lt; 0</code>) y el Diagrama Fundamental <code>Q = ρ · v</code>.
+        </p>
+      </header>
+
+      <TrafficWavesLab />
+      <WorldCrystalBridge experienceId="atascos-fantasma" />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .traf-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .traf-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .traf-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .traf-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .traf-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .traf-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .traf-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .traf-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .traf-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>

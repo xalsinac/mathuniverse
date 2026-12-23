@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import PaperA4Lab from '../../components/PaperA4Lab.astro';
+import WorldCrystalBridge from '../../components/WorldCrystalBridge.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`El secreto de la hoja A4 (√2) — Math World | ${site.name}`}
+  description="Dobla el papel en directo, descubre por qué la proporción √2 nunca se deforma, prueba la fotocopiadora 71 % / 141 % y compara el A4 con los papeles de EE. UU. y Japón."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / El secreto del A4"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="pap-page">
+    <div class="pap-container">
+      <a href="/world" class="pap-back-link">← Volver a Math World</a>
+
+      <header class="pap-head">
+        <span class="pap-kicker">📄 GEOMETRÍA Y PROPORCIONALIDAD · 1.º – 3.º ESO</span>
+        <h1>¿Por qué un folio A4 doblado por la mitad mantiene exactamente la misma forma?</h1>
+        <p class="pap-math">
+          <strong>Radiografía matemática:</strong> Semejanza de rectángulos, raíz cuadrada de 2 (<code>√2 ≈ 1,414</code>), potencias de 2 (<code>1/2ⁿ m²</code>) y escalado de fotocopias (<code>71 % / 141 %</code>).
+        </p>
+      </header>
+
+      <PaperA4Lab />
+      <WorldCrystalBridge experienceId="papel-a4-raiz2" />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .pap-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .pap-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .pap-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .pap-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .pap-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .pap-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .pap-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .pap-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .pap-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>
