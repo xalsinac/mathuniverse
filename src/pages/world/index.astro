@@ -73,6 +73,17 @@ for (const c of rubikCoverCube.cubies) {
 
           <button
             type="button"
+            class="active-realm-chip"
+            data-active-realm-chip
+            hidden
+            title="Quitar filtro de categoría"
+          >
+            <span data-active-realm-label></span>
+            <span aria-hidden="true">✕</span>
+          </button>
+
+          <button
+            type="button"
             class="xray-toggle-btn"
             data-xray-toggle
             aria-pressed="false"
@@ -90,7 +101,10 @@ for (const c of rubikCoverCube.cubies) {
             worldExperiences.map((exp) => {
               const realm = WORLD_REALMS.find((r) => r.id === exp.realm);
               const isLive = exp.status === 'live' && Boolean(exp.href);
-              const searchBlob = `${exp.hookQuestion} ${exp.title} ${exp.hiddenMath} ${exp.tags.join(' ')}`.toLowerCase();
+              const searchBlob = `${exp.hookQuestion} ${exp.title} ${exp.hiddenMath} ${exp.tags.join(' ')}`
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase();
 
               const cardInner = (
                 <>
@@ -128,251 +142,1332 @@ for (const c of rubikCoverCube.cubies) {
                         {exp.id === 'codigos-dni-ean' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-dni" cx="55%" cy="45%" r="70%">
-                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.46" />
-                                <stop offset="60%" stop-color="#0b4620" stop-opacity="0.72" />
-                                <stop offset="100%" stop-color="#03150a" stop-opacity="1" />
+                              <radialGradient id="g-dni" cx="52%" cy="46%" r="72%">
+                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.42" />
+                                <stop offset="58%" stop-color="#0b4620" stop-opacity="0.78" />
+                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
                               </radialGradient>
+                              <linearGradient id="g-dni-card" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#0f3d23" />
+                                <stop offset="55%" stop-color="#092917" />
+                                <stop offset="100%" stop-color="#051a0f" />
+                              </linearGradient>
+                              <linearGradient id="g-dni-chip" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#fde68a" />
+                                <stop offset="55%" stop-color="#d97706" />
+                                <stop offset="100%" stop-color="#fef08a" />
+                              </linearGradient>
+                              <linearGradient id="g-dni-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ecfccb" stop-opacity="0.16" />
+                                <stop offset="45%" stop-color="#ecfccb" stop-opacity="0.02" />
+                                <stop offset="100%" stop-color="#ecfccb" stop-opacity="0" />
+                              </linearGradient>
+                              <clipPath id="clip-dni-card">
+                                <rect x="44" y="27" width="232" height="146" rx="13" />
+                              </clipPath>
                             </defs>
                             <rect width="320" height="200" fill="url(#g-dni)" />
-                            <rect x="40" y="42" width="152" height="102" rx="12" fill="#072b14" stroke="#a3e635" stroke-opacity="0.7" stroke-width="2" />
-                            <circle cx="76" cy="86" r="16" fill="#84cc16" fill-opacity="0.32" stroke="#bef264" stroke-width="1.8" />
-                            <rect x="104" y="70" width="70" height="8" rx="4" fill="#d9f99d" fill-opacity="0.7" />
-                            <rect x="104" y="86" width="52" height="7" rx="3.5" fill="#84cc16" fill-opacity="0.5" />
-                            <text x="58" y="129" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#ecfccb">12345678·Z</text>
-                            <g fill="#d9f99d" fill-opacity="0.88">
-                              <rect x="210" y="54" width="4" height="92" />
-                              <rect x="218" y="54" width="2" height="92" />
-                              <rect x="224" y="54" width="6" height="92" />
-                              <rect x="234" y="54" width="3" height="92" />
-                              <rect x="241" y="54" width="2" height="92" />
-                              <rect x="247" y="54" width="7" height="92" />
-                              <rect x="258" y="54" width="3" height="92" />
-                              <rect x="265" y="54" width="5" height="92" />
-                              <rect x="274" y="54" width="2" height="92" />
-                              <rect x="280" y="54" width="5" height="92" />
+
+                            <!-- Sombra suave de la tarjeta -->
+                            <rect x="47" y="32" width="232" height="146" rx="13" fill="#000000" fill-opacity="0.42" />
+
+                            <!-- Cuerpo principal del DNIe -->
+                            <g clip-path="url(#clip-dni-card)">
+                              <rect x="44" y="27" width="232" height="146" rx="13" fill="url(#g-dni-card)" />
+
+                              <!-- Ondas guilloché de seguridad -->
+                              <g fill="none" stroke="#86efac" stroke-opacity="0.14" stroke-width="1">
+                                <path d="M40 90 Q100 62 160 92 T280 86" />
+                                <path d="M40 102 Q100 74 160 104 T280 98" />
+                                <path d="M40 114 Q100 86 160 116 T280 110" />
+                                <path d="M40 126 Q100 98 160 128 T280 122" />
+                              </g>
+
+                              <!-- Banda superior del documento -->
+                              <rect x="44" y="27" width="232" height="28" fill="#062213" fill-opacity="0.88" />
+                              <line x1="44" y1="55" x2="276" y2="55" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1" />
+
+                              <!-- Distintivo europeo azul con E y estrellas -->
+                              <rect x="54" y="33" width="24" height="16" rx="2.5" fill="#1d4ed8" />
+                              <circle cx="66" cy="41" r="6" fill="none" stroke="#fde047" stroke-width="1" stroke-dasharray="1.1 2.05" />
+                              <text x="66" y="43.8" text-anchor="middle" font-family="system-ui, sans-serif" font-size="8.5" font-weight="800" fill="#ffffff">E</text>
+
+                              <!-- Cabecera España · DNI -->
+                              <text x="86" y="44.5" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" letter-spacing="1.1" fill="#ecfccb">ESPAÑA</text>
+                              <text x="140" y="44.5" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700" letter-spacing="0.8" fill="#a3e635">· DNI</text>
+                              <!-- Pequeño distintivo bandera sutil -->
+                              <rect x="242" y="36" width="22" height="3.2" rx="1" fill="#ef4444" fill-opacity="0.85" />
+                              <rect x="242" y="39.2" width="22" height="4.4" fill="#facc15" fill-opacity="0.9" />
+                              <rect x="242" y="43.6" width="22" height="3.2" rx="1" fill="#ef4444" fill-opacity="0.85" />
+
+                              <!-- Foto rectangular de carnet con silueta -->
+                              <rect x="56" y="65" width="54" height="68" rx="6" fill="#0d3b22" stroke="#bef264" stroke-opacity="0.58" stroke-width="1.3" />
+                              <circle cx="83" cy="89" r="11" fill="#a3e635" fill-opacity="0.72" />
+                              <path d="M64 132 C64 113 102 113 102 132 Z" fill="#a3e635" fill-opacity="0.58" />
+
+                              <!-- Chip metálico dorado del DNIe -->
+                              <rect x="122" y="68" width="28" height="22" rx="4" fill="url(#g-dni-chip)" stroke="#78350f" stroke-width="0.9" />
+                              <g stroke="#78350f" stroke-width="0.85" fill="none" stroke-opacity="0.75">
+                                <line x1="122" y1="75" x2="150" y2="75" />
+                                <line x1="122" y1="83" x2="150" y2="83" />
+                                <line x1="131" y1="68" x2="131" y2="90" />
+                                <line x1="141" y1="68" x2="141" y2="90" />
+                                <rect x="132" y="75" width="8" height="8" rx="1" />
+                              </g>
+
+                              <!-- Sello / holograma circular derecho -->
+                              <circle cx="246" cy="96" r="18" fill="#84cc16" fill-opacity="0.1" stroke="#a3e635" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="2.5 2" />
+                              <circle cx="246" cy="96" r="11" fill="none" stroke="#bef264" stroke-opacity="0.45" stroke-width="1" />
+                              <path d="M241 96l3.5 3.5 6.5-7" fill="none" stroke="#bef264" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85" />
+
+                              <!-- Bloques simulados de datos -->
+                              <text x="160" y="71" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700" letter-spacing="0.6" fill="#86efac" fill-opacity="0.7">APELLIDOS</text>
+                              <rect x="160" y="74" width="60" height="5.5" rx="2.75" fill="#ecfccb" fill-opacity="0.58" />
+                              <rect x="160" y="82.5" width="46" height="5" rx="2.5" fill="#d9f99d" fill-opacity="0.42" />
+
+                              <text x="122" y="102" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700" letter-spacing="0.6" fill="#86efac" fill-opacity="0.7">NOMBRE</text>
+                              <rect x="122" y="105" width="58" height="5.5" rx="2.75" fill="#ecfccb" fill-opacity="0.58" />
+
+                              <text x="122" y="121" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700" letter-spacing="0.6" fill="#86efac" fill-opacity="0.7">VALIDEZ</text>
+                              <rect x="122" y="124" width="42" height="4.8" rx="2.4" fill="#d9f99d" fill-opacity="0.4" />
+
+                              <!-- Franja inferior con número y letra Z destacada -->
+                              <rect x="44" y="139" width="232" height="34" fill="#04190e" fill-opacity="0.92" />
+                              <line x1="44" y1="139" x2="276" y2="139" stroke="#84cc16" stroke-opacity="0.35" stroke-width="1" />
+                              <text x="58" y="162" font-family="ui-monospace, monospace" font-size="16" font-weight="800" letter-spacing="2.2" fill="#ecfccb">12345678</text>
+
+                              <!-- Pastilla luminosa de la letra de control -->
+                              <rect x="206" y="144" width="28" height="24" rx="6" fill="#a3e635" />
+                              <text x="220" y="161.8" text-anchor="middle" font-family="ui-monospace, monospace" font-size="16" font-weight="900" fill="#05210f">Z</text>
+                              <text x="242" y="159.5" font-family="ui-monospace, monospace" font-size="7" font-weight="700" fill="#a3e635" fill-opacity="0.85">mod 23</text>
+
+                              <!-- Reflejo de cristal diagonal -->
+                              <polygon points="44,27 172,27 108,173 44,173" fill="url(#g-dni-sheen)" />
                             </g>
-                            <line x1="196" y1="100" x2="298" y2="100" stroke="#a3e635" stroke-width="3" stroke-linecap="round" />
+
+                            <!-- Borde de cristal exterior -->
+                            <rect x="44" y="27" width="232" height="146" rx="13" fill="none" stroke="#bef264" stroke-opacity="0.72" stroke-width="1.8" />
                           </svg>
                         )}
                         {exp.id === 'gps-trilateracion' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-gps" cx="50%" cy="50%" r="65%">
-                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.4" />
-                                <stop offset="65%" stop-color="#083619" stop-opacity="0.82" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <radialGradient id="g-gps" cx="50%" cy="62%" r="72%">
+                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.38" />
+                                <stop offset="56%" stop-color="#073219" stop-opacity="0.85" />
+                                <stop offset="100%" stop-color="#020f08" stop-opacity="1" />
                               </radialGradient>
+                              <radialGradient id="g-earth" cx="50%" cy="20%" r="80%">
+                                <stop offset="0%" stop-color="#14532d" />
+                                <stop offset="65%" stop-color="#052414" />
+                                <stop offset="100%" stop-color="#020e07" />
+                              </radialGradient>
+                              <radialGradient id="g-pin-glow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#bef264" stop-opacity="0.65" />
+                                <stop offset="100%" stop-color="#84cc16" stop-opacity="0" />
+                              </radialGradient>
+                              <clipPath id="clip-gps">
+                                <rect width="320" height="200" />
+                              </clipPath>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-gps)" />
-                            <circle cx="110" cy="88" r="68" fill="none" stroke="#a3e635" stroke-opacity="0.5" stroke-width="1.8" stroke-dasharray="5 5" />
-                            <circle cx="212" cy="84" r="66" fill="none" stroke="#4ade80" stroke-opacity="0.5" stroke-width="1.8" stroke-dasharray="5 5" />
-                            <circle cx="160" cy="148" r="64" fill="none" stroke="#d9f99d" stroke-opacity="0.48" stroke-width="1.8" stroke-dasharray="5 5" />
-                            <circle cx="110" cy="88" r="6" fill="#bef264" />
-                            <circle cx="212" cy="84" r="6" fill="#bef264" />
-                            <circle cx="160" cy="148" r="6" fill="#bef264" />
-                            <circle cx="161" cy="100" r="14" fill="#84cc16" fill-opacity="0.28" />
-                            <circle cx="161" cy="100" r="6" fill="#ecfccb" />
+                            <g clip-path="url(#clip-gps)">
+                              <rect width="320" height="200" fill="url(#g-gps)" />
+
+                              <!-- Estrellas tenues en el espacio orbital -->
+                              <circle cx="28" cy="24" r="1" fill="#ecfccb" opacity="0.65" />
+                              <circle cx="114" cy="18" r="0.9" fill="#bbf7d0" opacity="0.5" />
+                              <circle cx="206" cy="20" r="1.1" fill="#ecfccb" opacity="0.6" />
+                              <circle cx="294" cy="30" r="1" fill="#bbf7d0" opacity="0.55" />
+                              <circle cx="38" cy="96" r="0.8" fill="#d9f99d" opacity="0.4" />
+                              <circle cx="286" cy="94" r="0.9" fill="#d9f99d" opacity="0.45" />
+
+                              <!-- Horizonte curvo de la Tierra con cuadrícula de meridianos/paralelos -->
+                              <ellipse cx="160" cy="236" rx="215" ry="128" fill="url(#g-earth)" stroke="#84cc16" stroke-opacity="0.5" stroke-width="1.6" />
+                              <g fill="none" stroke="#86efac" stroke-opacity="0.14" stroke-width="1">
+                                <ellipse cx="160" cy="236" rx="145" ry="128" />
+                                <ellipse cx="160" cy="236" rx="72" ry="128" />
+                                <path d="M12 146 Q160 116 308 146" />
+                                <path d="M4 172 Q160 146 316 172" />
+                              </g>
+
+                              <!-- 3 circunferencias de trilateración cruzándose EXACTAMENTE en (160, 128) -->
+                              <!-- Sat 1 (76,56) -> r=111 | Sat 2 (244,58) -> r=109 | Sat 3 (160,34) -> r=94 -->
+                              <circle cx="76" cy="56" r="111" fill="none" stroke="#bef264" stroke-opacity="0.48" stroke-width="1.6" stroke-dasharray="5 4" />
+                              <circle cx="244" cy="58" r="109" fill="none" stroke="#38bdf8" stroke-opacity="0.48" stroke-width="1.6" stroke-dasharray="5 4" />
+                              <circle cx="160" cy="34" r="94" fill="none" stroke="#fde047" stroke-opacity="0.44" stroke-width="1.5" stroke-dasharray="4 4" />
+
+                              <!-- Haces de señal desde cada satélite hacia el punto exacto (160, 128) -->
+                              <line x1="76" y1="56" x2="160" y2="128" stroke="#bef264" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="3 3" />
+                              <line x1="244" y1="58" x2="160" y2="128" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="3 3" />
+                              <line x1="160" y1="34" x2="160" y2="128" stroke="#fde047" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="3 3" />
+
+                              <!-- Etiquetas discretas de distancia d1, d2, d3 -->
+                              <text x="108" y="96" font-family="ui-monospace, monospace" font-size="9" font-weight="800" fill="#bef264">d₁</text>
+                              <text x="202" y="97" font-family="ui-monospace, monospace" font-size="9" font-weight="800" fill="#7dd3fc">d₂</text>
+                              <text x="165" y="84" font-family="ui-monospace, monospace" font-size="9" font-weight="800" fill="#fef08a">d₃</text>
+
+                              <!-- Satélite 1 (izquierda) -->
+                              <g transform="translate(76, 56) rotate(36)">
+                                <rect x="-22" y="-4.5" width="14" height="9" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.9" />
+                                <line x1="-15" y1="-4.5" x2="-15" y2="4.5" stroke="#bae6fd" stroke-width="0.6" stroke-opacity="0.7" />
+                                <rect x="8" y="-4.5" width="14" height="9" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.9" />
+                                <line x1="15" y1="-4.5" x2="15" y2="4.5" stroke="#bae6fd" stroke-width="0.6" stroke-opacity="0.7" />
+                                <rect x="-7" y="-5.5" width="14" height="11" rx="2" fill="#bef264" stroke="#05210f" stroke-width="1" />
+                                <path d="M-4 6 Q0 11 4 6" fill="none" stroke="#fef08a" stroke-width="1.4" stroke-linecap="round" />
+                                <circle cx="0" cy="10.5" r="1.4" fill="#fef08a" />
+                              </g>
+
+                              <!-- Satélite 2 (derecha) -->
+                              <g transform="translate(244, 58) rotate(-36)">
+                                <rect x="-22" y="-4.5" width="14" height="9" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.9" />
+                                <line x1="-15" y1="-4.5" x2="-15" y2="4.5" stroke="#bae6fd" stroke-width="0.6" stroke-opacity="0.7" />
+                                <rect x="8" y="-4.5" width="14" height="9" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.9" />
+                                <line x1="15" y1="-4.5" x2="15" y2="4.5" stroke="#bae6fd" stroke-width="0.6" stroke-opacity="0.7" />
+                                <rect x="-7" y="-5.5" width="14" height="11" rx="2" fill="#38bdf8" stroke="#041523" stroke-width="1" />
+                                <path d="M-4 6 Q0 11 4 6" fill="none" stroke="#bae6fd" stroke-width="1.4" stroke-linecap="round" />
+                                <circle cx="0" cy="10.5" r="1.4" fill="#e0f2fe" />
+                              </g>
+
+                              <!-- Satélite 3 (arriba centro) -->
+                              <g transform="translate(160, 34)">
+                                <rect x="-22" y="-4.5" width="14" height="9" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.9" />
+                                <line x1="-15" y1="-4.5" x2="-15" y2="4.5" stroke="#bae6fd" stroke-width="0.6" stroke-opacity="0.7" />
+                                <rect x="8" y="-4.5" width="14" height="9" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.9" />
+                                <line x1="15" y1="-4.5" x2="15" y2="4.5" stroke="#bae6fd" stroke-width="0.6" stroke-opacity="0.7" />
+                                <rect x="-7" y="-5.5" width="14" height="11" rx="2" fill="#facc15" stroke="#422006" stroke-width="1" />
+                                <path d="M-4 6 Q0 11 4 6" fill="none" stroke="#fef08a" stroke-width="1.4" stroke-linecap="round" />
+                                <circle cx="0" cy="10.5" r="1.4" fill="#fffbeb" />
+                              </g>
+
+                              <!-- Radar pulsante y pin GPS en la intersección exacta (160, 128) -->
+                              <circle cx="160" cy="128" r="24" fill="url(#g-pin-glow)" />
+                              <ellipse cx="160" cy="129" rx="13" ry="5.5" fill="none" stroke="#bef264" stroke-opacity="0.85" stroke-width="1.5" />
+                              <ellipse cx="160" cy="129" rx="21" ry="9" fill="none" stroke="#a3e635" stroke-opacity="0.4" stroke-width="1" />
+
+                              <!-- Pin de ubicación -->
+                              <path
+                                d="M160 128 C153 120 148 113 148 106.5 A12 12 0 1 1 172 106.5 C172 113 167 120 160 128 Z"
+                                fill="#a3e635"
+                                stroke="#05210f"
+                                stroke-width="1.6"
+                              />
+                              <circle cx="160" cy="106.5" r="4.8" fill="#05210f" />
+                              <circle cx="160" cy="106.5" r="2.2" fill="#ecfccb" />
+                            </g>
                           </svg>
                         )}
                         {exp.id === 'mapas-camino-corto' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-map" cx="48%" cy="48%" r="68%">
-                                <stop offset="0%" stop-color="#65a30d" stop-opacity="0.45" />
-                                <stop offset="65%" stop-color="#083619" stop-opacity="0.82" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <radialGradient id="g-map-bg" cx="50%" cy="50%" r="72%">
+                                <stop offset="0%" stop-color="#0b3b24" />
+                                <stop offset="100%" stop-color="#03120b" />
                               </radialGradient>
+                              <linearGradient id="g-map-river" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#0c4a6e" stop-opacity="0.72" />
+                                <stop offset="100%" stop-color="#082f49" stop-opacity="0.9" />
+                              </linearGradient>
+                              <clipPath id="clip-map-card">
+                                <rect width="320" height="200" />
+                              </clipPath>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-map)" />
-                            <g stroke="#86efac" stroke-opacity="0.25" stroke-width="2">
-                              <path d="M40 148L108 60L178 138L244 52L284 120" fill="none" />
-                              <path d="M40 148L116 154L178 138L284 120" fill="none" />
-                              <path d="M108 60L188 48L244 52" fill="none" />
-                            </g>
-                            <path d="M40 148L108 60L188 48L244 52L284 120" fill="none" stroke="#bef264" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-                            <g fill="#062811" stroke="#d9f99d" stroke-width="2.5">
-                              <circle cx="40" cy="148" r="7" />
-                              <circle cx="108" cy="60" r="6" />
-                              <circle cx="188" cy="48" r="6" />
-                              <circle cx="244" cy="52" r="6" />
-                              <circle cx="178" cy="138" r="5" stroke-opacity="0.5" />
-                              <circle cx="116" cy="154" r="5" stroke-opacity="0.5" />
-                              <circle cx="284" cy="120" r="8" fill="#a3e635" />
+                            <g clip-path="url(#clip-map-card)">
+                              <rect width="320" height="200" fill="url(#g-map-bg)" />
+
+                              <!-- Manzanas urbanas sutiles -->
+                              <g fill="#0f472c" fill-opacity="0.52">
+                                <rect x="14" y="18" width="46" height="34" rx="5" />
+                                <rect x="74" y="14" width="56" height="28" rx="5" />
+                                <rect x="144" y="14" width="48" height="32" rx="5" />
+                                <rect x="242" y="18" width="60" height="38" rx="5" />
+                                <rect x="12" y="66" width="38" height="44" rx="5" />
+                                <rect x="64" y="122" width="58" height="44" rx="5" />
+                                <rect x="136" y="132" width="52" height="42" rx="5" />
+                                <rect x="244" y="126" width="56" height="46" rx="5" />
+                              </g>
+
+                              <!-- Parque urbano verde suave -->
+                              <rect x="72" y="58" width="54" height="36" rx="9" fill="#14532d" fill-opacity="0.88" stroke="#4ade80" stroke-opacity="0.28" stroke-width="1" />
+                              <circle cx="88" cy="74" r="5" fill="#22c55e" fill-opacity="0.45" />
+                              <circle cx="101" cy="78" r="6" fill="#4ade80" fill-opacity="0.35" />
+                              <circle cx="112" cy="71" r="4" fill="#22c55e" fill-opacity="0.4" />
+
+                              <!-- Río curvo cruzando la ciudad -->
+                              <path
+                                d="M212 -6 C198 48 238 96 196 144 C180 162 192 184 198 206"
+                                fill="none"
+                                stroke="url(#g-map-river)"
+                                stroke-width="24"
+                                stroke-linecap="round"
+                              />
+                              <path
+                                d="M212 -6 C198 48 238 96 196 144 C180 162 192 184 198 206"
+                                fill="none"
+                                stroke="#38bdf8"
+                                stroke-opacity="0.25"
+                                stroke-width="26"
+                              />
+
+                              <!-- Calles secundarias de la red -->
+                              <g fill="none" stroke="#86efac" stroke-opacity="0.22" stroke-width="2.5" stroke-linecap="round">
+                                <path d="M0 54 L320 54" />
+                                <path d="M0 112 L320 112" />
+                                <path d="M0 170 L320 170" />
+                                <path d="M58 0 L58 200" />
+                                <path d="M132 0 L132 200" />
+                                <path d="M232 0 L232 200" />
+                              </g>
+
+                              <!-- Tramo directo ATASCADO (rojo neón) -->
+                              <path
+                                d="M58 144 L132 112 L202 112 L274 86"
+                                fill="none"
+                                stroke="#ef4444"
+                                stroke-opacity="0.32"
+                                stroke-width="9"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                              <path
+                                d="M58 144 L132 112 L202 112 L274 86"
+                                fill="none"
+                                stroke="#f87171"
+                                stroke-width="3.2"
+                                stroke-dasharray="6 5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+
+                              <!-- Ruta ÓPTIMA Dijkstra rodeando el atasco (verde lima brillante) -->
+                              <path
+                                d="M58 144 L58 54 L132 54 L208 54 L232 54 L274 86"
+                                fill="none"
+                                stroke="#84cc16"
+                                stroke-opacity="0.28"
+                                stroke-width="10"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                              <path
+                                d="M58 144 L58 54 L132 54 L232 54 L274 86"
+                                fill="none"
+                                stroke="#bef264"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+
+                              <!-- Nodos de cruce -->
+                              <g fill="#062811" stroke="#bef264" stroke-width="2">
+                                <circle cx="58" cy="54" r="4.8" />
+                                <circle cx="132" cy="54" r="4.8" />
+                                <circle cx="232" cy="54" r="4.8" />
+                              </g>
+                              <circle cx="132" cy="112" r="4" fill="#450a0a" stroke="#f87171" stroke-width="1.6" />
+
+                              <!-- Pastilla roja del atasco -->
+                              <rect x="136" y="121" width="52" height="17" rx="8.5" fill="#450a0a" stroke="#f87171" stroke-width="1.2" />
+                              <text x="162" y="132.8" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.2" font-weight="800" fill="#fecaca">18 min</text>
+
+                              <!-- Pastilla lima de la ruta óptima -->
+                              <rect x="108" y="29" width="88" height="19" rx="9.5" fill="#a3e635" />
+                              <text x="152" y="41.6" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.4" font-weight="900" fill="#05210f">7 min · Óptima</text>
+
+                              <!-- Origen A -->
+                              <circle cx="58" cy="144" r="10" fill="#38bdf8" fill-opacity="0.22" />
+                              <circle cx="58" cy="144" r="6.5" fill="#38bdf8" stroke="#041523" stroke-width="1.8" />
+                              <text x="58" y="147" text-anchor="middle" font-family="system-ui, sans-serif" font-size="7.5" font-weight="900" fill="#041523">A</text>
+
+                              <!-- Destino B (pin) -->
+                              <path
+                                d="M274 87 C267 79 262 72 262 66 A12 12 0 1 1 286 66 C286 72 281 79 274 87 Z"
+                                fill="#a3e635"
+                                stroke="#05210f"
+                                stroke-width="1.6"
+                              />
+                              <circle cx="274" cy="66" r="4.5" fill="#05210f" />
+                              <text x="274" y="68.8" text-anchor="middle" font-family="system-ui, sans-serif" font-size="6.8" font-weight="900" fill="#bef264">B</text>
                             </g>
                           </svg>
                         )}
                         {exp.id === 'recomendadores-ia' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-ia" cx="56%" cy="50%" r="65%">
-                                <stop offset="0%" stop-color="#34d399" stop-opacity="0.46" />
-                                <stop offset="65%" stop-color="#083619" stop-opacity="0.82" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <radialGradient id="g-ia-bg" cx="46%" cy="56%" r="72%">
+                                <stop offset="0%" stop-color="#10b981" stop-opacity="0.34" />
+                                <stop offset="58%" stop-color="#062c1c" stop-opacity="0.88" />
+                                <stop offset="100%" stop-color="#02110b" stop-opacity="1" />
                               </radialGradient>
+                              <linearGradient id="g-ia-card" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#0f3d28" stop-opacity="0.95" />
+                                <stop offset="100%" stop-color="#051c12" stop-opacity="0.95" />
+                              </linearGradient>
+                              <marker id="arr-lime" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                                <path d="M0 1 L9 5 L0 9 z" fill="#bef264" />
+                              </marker>
+                              <marker id="arr-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                                <path d="M0 1 L9 5 L0 9 z" fill="#38bdf8" />
+                              </marker>
+                              <marker id="arr-muted" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                                <path d="M0 1 L9 5 L0 9 z" fill="#94a3b8" />
+                              </marker>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-ia)" />
-                            <g stroke="#bef264" stroke-width="3" stroke-linecap="round">
-                              <line x1="88" y1="152" x2="226" y2="54" />
-                              <line x1="88" y1="152" x2="256" y2="112" stroke="#4ade80" />
-                              <line x1="88" y1="152" x2="176" y2="42" stroke="#d9f99d" stroke-opacity="0.65" />
+                            <rect width="320" height="200" fill="url(#g-ia-bg)" />
+
+                            <!-- Cuadrícula polar y ejes suaves -->
+                            <g fill="none" stroke="#86efac" stroke-opacity="0.14" stroke-width="1">
+                              <circle cx="52" cy="154" r="56" stroke-dasharray="3 4" />
+                              <circle cx="52" cy="154" r="112" stroke-dasharray="3 4" />
+                              <circle cx="52" cy="154" r="168" stroke-dasharray="3 4" />
+                              <line x1="20" y1="154" x2="304" y2="154" stroke-opacity="0.24" />
+                              <line x1="52" y1="184" x2="52" y2="16" stroke-opacity="0.24" />
                             </g>
-                            <path d="M148 110 A 72 72 0 0 1 160 135" fill="none" stroke="#ecfccb" stroke-width="2" stroke-dasharray="4 3" />
-                            <circle cx="88" cy="152" r="7" fill="#ecfccb" />
-                            <circle cx="226" cy="54" r="8" fill="#a3e635" />
-                            <circle cx="256" cy="112" r="7" fill="#4ade80" />
-                            <circle cx="176" cy="42" r="6" fill="#d9f99d" />
+
+                            <!-- Sector del ángulo pequeño θ = 12° -->
+                            <path
+                              d="M52 154 L138 92 A106 106 0 0 1 149 112 Z"
+                              fill="#bef264"
+                              fill-opacity="0.14"
+                            />
+                            <path
+                              d="M122 103 A86 86 0 0 1 131 120"
+                              fill="none"
+                              stroke="#fde047"
+                              stroke-width="2"
+                            />
+                            <text x="136" y="109" font-family="ui-monospace, monospace" font-size="9" font-weight="800" fill="#fde047">θ = 12°</text>
+
+                            <!-- Vector lejano descartado (18 %) -->
+                            <line x1="52" y1="154" x2="218" y2="168" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-muted)" />
+                            <rect x="226" y="157" width="66" height="20" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#475569" stroke-width="1" />
+                            <text x="259" y="170" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700" fill="#94a3b8">18% · otra</text>
+
+                            <!-- Vector usuario (TÚ) -->
+                            <line x1="52" y1="154" x2="188" y2="54" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" marker-end="url(#arr-cyan)" />
+                            <text x="108" y="88" transform="rotate(-36 108 88)" font-family="ui-monospace, monospace" font-size="7.8" font-weight="800" fill="#7dd3fc">Tus gustos</text>
+
+                            <!-- Vector canción recomendada (muy cercano) -->
+                            <line x1="52" y1="154" x2="206" y2="88" stroke="#bef264" stroke-width="3.4" stroke-linecap="round" marker-end="url(#arr-lime)" />
+
+                            <!-- Mini tarjeta de reproducción de cristal -->
+                            <g transform="translate(192, 42)">
+                              <rect x="2" y="4" width="110" height="58" rx="11" fill="#000" fill-opacity="0.38" />
+                              <rect width="110" height="58" rx="11" fill="url(#g-ia-card)" stroke="#a3e635" stroke-opacity="0.72" stroke-width="1.3" />
+                              <!-- Botón play -->
+                              <circle cx="22" cy="24" r="12" fill="#a3e635" />
+                              <polygon points="19,18.5 19,29.5 28.5,24" fill="#05210f" />
+                              <!-- Ecualizador / ondas -->
+                              <g fill="#bef264">
+                                <rect x="42" y="21" width="3.5" height="10" rx="1.75" />
+                                <rect x="48.5" y="15" width="3.5" height="18" rx="1.75" />
+                                <rect x="55" y="19" width="3.5" height="12" rx="1.75" />
+                                <rect x="61.5" y="13" width="3.5" height="22" rx="1.75" fill="#4ade80" />
+                                <rect x="68" y="20" width="3.5" height="11" rx="1.75" />
+                                <rect x="74.5" y="16" width="3.5" height="16" rx="1.75" fill="#38bdf8" />
+                                <rect x="81" y="22" width="3.5" height="8" rx="1.75" />
+                                <rect x="87.5" y="18" width="3.5" height="13" rx="1.75" />
+                              </g>
+                              <!-- Pastilla MATCH -->
+                              <rect x="10" y="41" width="90" height="12" rx="6" fill="#05210f" stroke="#a3e635" stroke-opacity="0.5" stroke-width="0.9" />
+                              <text x="55" y="49.7" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.2" font-weight="800" fill="#bef264">98% MATCH · cos θ</text>
+                            </g>
+
+                            <!-- Nodo origen TÚ -->
+                            <circle cx="52" cy="154" r="14" fill="#38bdf8" fill-opacity="0.18" />
+                            <circle cx="52" cy="154" r="9.5" fill="#062811" stroke="#38bdf8" stroke-width="2" />
+                            <text x="52" y="156.8" text-anchor="middle" font-family="system-ui, sans-serif" font-size="7" font-weight="900" fill="#e0f2fe">TÚ</text>
                           </svg>
                         )}
                         {exp.id === 'fotos-matrices' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-foto" cx="50%" cy="50%" r="70%">
-                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.38" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <radialGradient id="g-foto-bg" cx="50%" cy="50%" r="72%">
+                                <stop offset="0%" stop-color="#14532d" stop-opacity="0.52" />
+                                <stop offset="100%" stop-color="#021109" stop-opacity="1" />
                               </radialGradient>
+                              <linearGradient id="g-foto-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#1e1b4b" />
+                                <stop offset="45%" stop-color="#9d174d" />
+                                <stop offset="78%" stop-color="#ea580c" />
+                                <stop offset="100%" stop-color="#fde047" />
+                              </linearGradient>
+                              <linearGradient id="g-foto-lake" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#c2410c" />
+                                <stop offset="55%" stop-color="#4c1d45" />
+                                <stop offset="100%" stop-color="#0f172a" />
+                              </linearGradient>
+                              <clipPath id="clip-foto-left">
+                                <rect x="34" y="24" width="126" height="142" />
+                              </clipPath>
+                              <clipPath id="clip-foto-right">
+                                <rect x="160" y="24" width="126" height="142" />
+                              </clipPath>
+                              <clipPath id="clip-foto-frame">
+                                <rect x="34" y="24" width="252" height="142" rx="12" />
+                              </clipPath>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-foto)" />
-                            <g transform="translate(86 30)">
-                              {Array.from({ length: 24 }).map((_, i) => {
-                                const c = i % 6;
-                                const r = Math.floor(i / 6);
-                                const op = (0.18 + ((c * 3 + r * 5) % 8) * 0.1).toFixed(2);
-                                return (
-                                  <rect
-                                    x={c * 25}
-                                    y={r * 35}
-                                    width="21"
-                                    height="31"
-                                    rx="4"
-                                    fill={r === 1 && c === 3 ? '#bef264' : '#84cc16'}
-                                    fill-opacity={op}
-                                  />
-                                );
-                              })}
+                            <rect width="320" height="200" fill="url(#g-foto-bg)" />
+
+                            <!-- Sombra del marco -->
+                            <rect x="37" y="29" width="252" height="142" rx="12" fill="#000" fill-opacity="0.45" />
+
+                            <g clip-path="url(#clip-foto-frame)">
+                              <!-- MITAD IZQUIERDA: foto nítida -->
+                              <g clip-path="url(#clip-foto-left)">
+                                <rect x="34" y="24" width="126" height="96" fill="url(#g-foto-sky)" />
+                                <circle cx="160" cy="96" r="34" fill="#fde047" fill-opacity="0.32" />
+                                <circle cx="160" cy="96" r="21" fill="#fef9c3" />
+                                <path d="M34 118 L66 86 L104 110 L138 82 L160 106 L160 122 L34 122 Z" fill="#3b1640" />
+                                <path d="M34 120 L58 100 L92 120 L160 120 L160 124 L34 124 Z" fill="#1b0d24" />
+                                <rect x="34" y="120" width="126" height="46" fill="url(#g-foto-lake)" />
+                                <rect x="132" y="125" width="28" height="2.4" rx="1" fill="#fef08a" fill-opacity="0.8" />
+                                <rect x="138" y="132" width="22" height="2.1" rx="1" fill="#fde047" fill-opacity="0.6" />
+                                <rect x="142" y="139" width="18" height="1.8" rx="1" fill="#fdba74" fill-opacity="0.45" />
+                              </g>
+
+                              <!-- MITAD DERECHA: matriz de píxeles/bloques JPEG 8x8 -->
+                              <g clip-path="url(#clip-foto-right)">
+                                {/* Fila 0: cielo índigo */}
+                                <rect x="160" y="24" width="32" height="24" fill="#1e1b4b" />
+                                <rect x="192" y="24" width="32" height="24" fill="#271950" />
+                                <rect x="224" y="24" width="32" height="24" fill="#1b1846" />
+                                <rect x="256" y="24" width="32" height="24" fill="#22194c" />
+                                {/* Fila 1: cielo magenta */}
+                                <rect x="160" y="48" width="32" height="24" fill="#701a52" />
+                                <rect x="192" y="48" width="32" height="24" fill="#8b184f" />
+                                <rect x="224" y="48" width="32" height="24" fill="#6b1a4d" />
+                                <rect x="256" y="48" width="32" height="24" fill="#7c1d4c" />
+                                {/* Fila 2: horizonte sol naranja/amarillo */}
+                                <rect x="160" y="72" width="32" height="24" fill="#fde047" />
+                                <rect x="192" y="72" width="32" height="24" fill="#ea580c" />
+                                <rect x="224" y="72" width="32" height="24" fill="#c2410c" />
+                                <rect x="256" y="72" width="32" height="24" fill="#9a3412" />
+                                {/* Fila 3: montaña oscura */}
+                                <rect x="160" y="96" width="32" height="24" fill="#4c1d45" />
+                                <rect x="192" y="96" width="32" height="24" fill="#2c1031" />
+                                <rect x="224" y="96" width="32" height="24" fill="#3b163e" />
+                                <rect x="256" y="96" width="32" height="24" fill="#1f0d24" />
+                                {/* Fila 4: lago reflejo */}
+                                <rect x="160" y="120" width="32" height="24" fill="#f59e0b" />
+                                <rect x="192" y="120" width="32" height="24" fill="#9a3412" />
+                                <rect x="224" y="120" width="32" height="24" fill="#581c4f" />
+                                <rect x="256" y="120" width="32" height="24" fill="#3b1a3d" />
+                                {/* Fila 5: lago profundo */}
+                                <rect x="160" y="144" width="32" height="24" fill="#31173b" />
+                                <rect x="192" y="144" width="32" height="24" fill="#1e1530" />
+                                <rect x="224" y="144" width="32" height="24" fill="#0f172a" />
+                                <rect x="256" y="144" width="32" height="24" fill="#091120" />
+
+                                <!-- Rejilla fina de bloques -->
+                                <g stroke="#bef264" stroke-opacity="0.34" stroke-width="0.9">
+                                  <line x1="192" y1="24" x2="192" y2="166" />
+                                  <line x1="224" y1="24" x2="224" y2="166" />
+                                  <line x1="256" y1="24" x2="256" y2="166" />
+                                  <line x1="160" y1="48" x2="286" y2="48" />
+                                  <line x1="160" y1="72" x2="286" y2="72" />
+                                  <line x1="160" y1="96" x2="286" y2="96" />
+                                  <line x1="160" y1="120" x2="286" y2="120" />
+                                  <line x1="160" y1="144" x2="286" y2="144" />
+                                </g>
+
+                                <!-- Valores de matriz sutiles dentro de algunos bloques -->
+                                <g font-family="ui-monospace, monospace" font-size="8.5" font-weight="800" text-anchor="middle">
+                                  <text x="176" y="87" fill="#422006">248</text>
+                                  <text x="208" y="63" fill="#fbcfe8" fill-opacity="0.82">142</text>
+                                  <text x="240" y="39" fill="#c7d2fe" fill-opacity="0.58">0</text>
+                                  <text x="272" y="39" fill="#c7d2fe" fill-opacity="0.58">0</text>
+                                  <text x="176" y="135" fill="#451a03">195</text>
+                                  <text x="240" y="111" fill="#e9d5ff" fill-opacity="0.55">0</text>
+                                  <text x="272" y="159" fill="#94a3b8" fill-opacity="0.55">0</text>
+                                </g>
+                              </g>
+
+                              <!-- Divisor vertical Antes / Después -->
+                              <line x1="160" y1="24" x2="160" y2="166" stroke="#bef264" stroke-width="2.5" />
+                              <circle cx="160" cy="95" r="11" fill="#05210f" stroke="#bef264" stroke-width="2" />
+                              <text x="160" y="98.3" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="900" fill="#bef264">↔</text>
                             </g>
+
+                            <!-- Borde exterior de cristal -->
+                            <rect x="34" y="24" width="252" height="142" rx="12" fill="none" stroke="#a3e635" stroke-opacity="0.65" stroke-width="1.6" />
+
+                            <!-- Pastilla flotante inferior 36 MB -> 2 MB -->
+                            <rect x="96" y="172" width="128" height="20" rx="10" fill="#05210f" stroke="#a3e635" stroke-width="1.2" />
+                            <text x="160" y="185" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.6" font-weight="800" fill="#ecfccb">
+                              <tspan fill="#fca5a5">36 MB</tspan> → <tspan fill="#bef264">2 MB</tspan>
+                            </text>
                           </svg>
                         )}
                         {exp.id === 'hipotecas-interes' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-hip" cx="72%" cy="35%" r="72%">
-                                <stop offset="0%" stop-color="#a3e635" stop-opacity="0.45" />
-                                <stop offset="60%" stop-color="#073218" stop-opacity="0.85" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <radialGradient id="g-hip-bg" cx="72%" cy="34%" r="74%">
+                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.38" />
+                                <stop offset="58%" stop-color="#073218" stop-opacity="0.88" />
+                                <stop offset="100%" stop-color="#021108" stop-opacity="1" />
                               </radialGradient>
+                              <linearGradient id="g-hip-gap" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#bef264" stop-opacity="0.34" />
+                                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.06" />
+                              </linearGradient>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-hip)" />
-                            <path d="M40 162H280" stroke="#86efac" stroke-opacity="0.35" stroke-width="1.5" />
-                            <path d="M40 160 C 120 156, 175 130, 272 34 L 272 162 L 40 162 Z" fill="#84cc16" fill-opacity="0.18" />
-                            <path d="M40 160 C 120 156, 175 130, 272 34" fill="none" stroke="#bef264" stroke-width="4" stroke-linecap="round" />
-                            <path d="M40 160 L 272 96" fill="none" stroke="#d9f99d" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 5" />
-                            <circle cx="272" cy="34" r="6" fill="#ecfccb" />
+                            <rect width="320" height="200" fill="url(#g-hip-bg)" />
+
+                            <!-- Cuadrícula temporal y ejes -->
+                            <g stroke="#86efac" stroke-opacity="0.14" stroke-width="1">
+                              <line x1="36" y1="158" x2="294" y2="158" stroke-opacity="0.38" stroke-width="1.4" />
+                              <line x1="36" y1="26" x2="36" y2="158" stroke-opacity="0.3" stroke-width="1.2" />
+                              <line x1="120" y1="28" x2="120" y2="158" stroke-dasharray="3 4" />
+                              <line x1="204" y1="28" x2="204" y2="158" stroke-dasharray="3 4" />
+                              <line x1="284" y1="28" x2="284" y2="158" stroke-dasharray="3 4" />
+                              <line x1="36" y1="116" x2="294" y2="116" stroke-dasharray="2 4" />
+                              <line x1="36" y1="74" x2="294" y2="74" stroke-dasharray="2 4" />
+                            </g>
+
+                            <!-- Etiquetas eje temporal -->
+                            <g font-family="ui-monospace, monospace" font-size="8" font-weight="700" fill="#86efac" fill-opacity="0.72" text-anchor="middle">
+                              <text x="36" y="172">0</text>
+                              <text x="120" y="172">10a</text>
+                              <text x="204" y="172">20a</text>
+                              <text x="284" y="172">30a</text>
+                            </g>
+
+                            <!-- Barras translúcidas crecientes de capital -->
+                            <g fill="#4ade80" fill-opacity="0.14">
+                              <rect x="64" y="148" width="14" height="10" rx="2" />
+                              <rect x="92" y="142" width="14" height="16" rx="2" />
+                              <rect x="120" y="132" width="14" height="26" rx="2" />
+                              <rect x="148" y="120" width="14" height="38" rx="2" />
+                              <rect x="176" y="106" width="14" height="52" rx="2" />
+                              <rect x="204" y="88" width="14" height="70" rx="2" />
+                              <rect x="232" y="68" width="14" height="90" rx="2" />
+                              <rect x="260" y="44" width="14" height="114" rx="2" fill="#bef264" fill-opacity="0.22" />
+                            </g>
+
+                            <!-- Área de brecha entre 3% y 4% -->
+                            <path
+                              d="M36 154 C112 146 196 112 284 34 L284 94 C198 128 114 148 36 154 Z"
+                              fill="url(#g-hip-gap)"
+                            />
+
+                            <!-- Curva 3 % (cian suave) -->
+                            <path
+                              d="M36 154 C114 148 198 128 284 94"
+                              fill="none"
+                              stroke="#38bdf8"
+                              stroke-width="2.6"
+                              stroke-linecap="round"
+                            />
+                            <circle cx="284" cy="94" r="4.5" fill="#38bdf8" stroke="#041523" stroke-width="1.2" />
+                            <text x="260" y="110" font-family="ui-monospace, monospace" font-size="8.2" font-weight="800" fill="#7dd3fc">3 %</text>
+
+                            <!-- Curva 4 % (lima/dorado brillante) -->
+                            <path
+                              d="M36 154 C112 146 196 112 284 34"
+                              fill="none"
+                              stroke="#bef264"
+                              stroke-width="3.4"
+                              stroke-linecap="round"
+                            />
+                            <circle cx="284" cy="34" r="6" fill="#fde047" stroke="#05210f" stroke-width="1.6" />
+                            <text x="255" y="34" font-family="ui-monospace, monospace" font-size="8.4" font-weight="900" fill="#fde047">4 %</text>
+
+                            <!-- Flecha vertical de brecha en 30a -->
+                            <line x1="292" y1="38" x2="292" y2="90" stroke="#fde047" stroke-width="1.5" stroke-dasharray="2.5 2.5" />
+                            <path d="M289 43 L292 36 L295 43" fill="none" stroke="#fde047" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+
+                            <!-- Mini icono casa/€ a la izquierda -->
+                            <g transform="translate(50, 34)">
+                              <rect width="38" height="38" rx="10" fill="#062811" stroke="#a3e635" stroke-opacity="0.55" stroke-width="1.2" />
+                              <path d="M10 19 L19 11 L28 19" fill="none" stroke="#bef264" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                              <path d="M13 18 V27 H25 V18" fill="none" stroke="#ecfccb" stroke-width="1.6" stroke-linejoin="round" />
+                              <text x="19" y="25.2" text-anchor="middle" font-family="system-ui, sans-serif" font-size="8.5" font-weight="900" fill="#fde047">€</text>
+                            </g>
+
+                            <!-- Pastilla flotante +1 % -->
+                            <rect x="102" y="38" width="118" height="22" rx="11" fill="#05210f" stroke="#a3e635" stroke-width="1.3" />
+                            <text x="161" y="52.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.6" font-weight="800" fill="#bef264">+1 % → gran salto</text>
                           </svg>
                         )}
                         {exp.id === 'musica-logaritmos' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-mus" cx="50%" cy="50%" r="68%">
-                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.46" />
-                                <stop offset="65%" stop-color="#073218" stop-opacity="0.85" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <radialGradient id="g-mus-bg" cx="50%" cy="38%" r="72%">
+                                <stop offset="0%" stop-color="#34d399" stop-opacity="0.34" />
+                                <stop offset="60%" stop-color="#07321c" stop-opacity="0.88" />
+                                <stop offset="100%" stop-color="#021109" stop-opacity="1" />
                               </radialGradient>
+                              <linearGradient id="g-mus-keys" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#f8fafc" />
+                                <stop offset="100%" stop-color="#cbd5e1" />
+                              </linearGradient>
+                              <clipPath id="clip-mus-piano">
+                                <rect x="44" y="132" width="232" height="52" rx="8" />
+                              </clipPath>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-mus)" />
-                            <path d="M20 100 Q 95 20, 160 100 T 300 100" fill="none" stroke="#bef264" stroke-width="3.5" />
-                            <path d="M20 100 Q 60 55, 90 100 T 160 100 T 230 100 T 300 100" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-opacity="0.85" />
-                            <path d="M20 100 Q 45 78, 65 100 T 110 100 T 160 100 T 210 100 T 255 100 T 300 100" fill="none" stroke="#d9f99d" stroke-width="1.6" stroke-opacity="0.5" />
+                            <rect width="320" height="200" fill="url(#g-mus-bg)" />
+
+                            <!-- Eje central y nodos extremos de la cuerda -->
+                            <line x1="28" y1="74" x2="292" y2="74" stroke="#86efac" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="3 3" />
+
+                            <!-- Onda 2:1 (octava, dorada) -->
+                            <path
+                              d="M28 74 Q61 38 94 74 T160 74 T226 74 T292 74"
+                              fill="none"
+                              stroke="#fde047"
+                              stroke-width="2"
+                              stroke-opacity="0.72"
+                            />
+                            <!-- Onda 3:2 (quinta justa, cian) -->
+                            <path
+                              d="M28 74 Q72 28 116 74 T204 74 T292 74"
+                              fill="none"
+                              stroke="#38bdf8"
+                              stroke-width="2.4"
+                              stroke-opacity="0.85"
+                            />
+                            <!-- Onda 1:1 (fundamental, verde lima) -->
+                            <path
+                              d="M28 74 Q94 14 160 74 T292 74"
+                              fill="none"
+                              stroke="#bef264"
+                              stroke-width="3.6"
+                              stroke-linecap="round"
+                            />
+
+                            <!-- Nodos brillantes -->
+                            <g fill="#ecfccb" stroke="#05210f" stroke-width="1.4">
+                              <circle cx="28" cy="74" r="4.5" />
+                              <circle cx="160" cy="74" r="4" fill="#bef264" />
+                              <circle cx="292" cy="74" r="4.5" />
+                            </g>
+
+                            <!-- Etiquetas de razones armónicas -->
+                            <g font-family="ui-monospace, monospace" font-size="8.2" font-weight="800">
+                              <rect x="46" y="20" width="42" height="16" rx="8" fill="#05210f" fill-opacity="0.9" stroke="#bef264" stroke-width="1" />
+                              <text x="67" y="31" text-anchor="middle" fill="#bef264">1 : 1</text>
+
+                              <rect x="139" y="16" width="42" height="16" rx="8" fill="#05210f" fill-opacity="0.9" stroke="#38bdf8" stroke-width="1" />
+                              <text x="160" y="27" text-anchor="middle" fill="#7dd3fc">3 : 2</text>
+
+                              <rect x="232" y="20" width="42" height="16" rx="8" fill="#05210f" fill-opacity="0.9" stroke="#fde047" stroke-width="1" />
+                              <text x="253" y="31" text-anchor="middle" fill="#fef08a">2 : 1</text>
+                            </g>
+
+                            <!-- Sombra y teclado de piano inferior (acorde C-E-G iluminado) -->
+                            <rect x="47" y="136" width="232" height="52" rx="8" fill="#000" fill-opacity="0.45" />
+                            <g clip-path="url(#clip-mus-piano)">
+                              <rect x="44" y="132" width="232" height="52" fill="url(#g-mus-keys)" />
+                              {/* 8 teclas blancas */}
+                              <g stroke="#0f172a" stroke-opacity="0.35" stroke-width="1.2">
+                                <rect x="44" y="132" width="29" height="52" fill="#a3e635" />
+                                <rect x="73" y="132" width="29" height="52" fill="url(#g-mus-keys)" />
+                                <rect x="102" y="132" width="29" height="52" fill="#38bdf8" />
+                                <rect x="131" y="132" width="29" height="52" fill="url(#g-mus-keys)" />
+                                <rect x="160" y="132" width="29" height="52" fill="#fde047" />
+                                <rect x="189" y="132" width="29" height="52" fill="url(#g-mus-keys)" />
+                                <rect x="218" y="132" width="29" height="52" fill="url(#g-mus-keys)" />
+                                <rect x="247" y="132" width="29" height="52" fill="url(#g-mus-keys)" />
+                              </g>
+                              {/* Teclas negras */}
+                              <g fill="#0b1220">
+                                <rect x="64" y="132" width="18" height="31" rx="2.5" />
+                                <rect x="93" y="132" width="18" height="31" rx="2.5" />
+                                <rect x="151" y="132" width="18" height="31" rx="2.5" />
+                                <rect x="180" y="132" width="18" height="31" rx="2.5" />
+                                <rect x="209" y="132" width="18" height="31" rx="2.5" />
+                              </g>
+                            </g>
+                            <rect x="44" y="132" width="232" height="52" rx="8" fill="none" stroke="#bef264" stroke-opacity="0.6" stroke-width="1.5" />
+                            <g font-family="ui-monospace, monospace" font-size="8" font-weight="900" text-anchor="middle">
+                              <text x="58.5" y="176" fill="#05210f">DO</text>
+                              <text x="116.5" y="176" fill="#041523">MI</text>
+                              <text x="174.5" y="176" fill="#422006">SOL</text>
+                            </g>
                           </svg>
                         )}
                         {exp.id === 'bandadas-pajaros' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-boids" cx="58%" cy="42%" r="70%">
-                                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.42" />
-                                <stop offset="62%" stop-color="#073218" stop-opacity="0.85" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <linearGradient id="g-boids-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#020f10" />
+                                <stop offset="52%" stop-color="#083225" />
+                                <stop offset="86%" stop-color="#19522d" />
+                                <stop offset="100%" stop-color="#366b28" />
+                              </linearGradient>
+                              <radialGradient id="g-boids-glow" cx="56%" cy="58%" r="48%">
+                                <stop offset="0%" stop-color="#bef264" stop-opacity="0.42" />
+                                <stop offset="100%" stop-color="#84cc16" stop-opacity="0" />
                               </radialGradient>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-boids)" />
-                            <path d="M22 146 C 85 130, 128 52, 206 72 C 254 84, 276 58, 302 42" fill="none" stroke="#4ade80" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="5 6" />
-                            <path d="M36 164 C 102 148, 146 74, 224 94 C 266 104, 286 84, 308 72" fill="none" stroke="#a3e635" stroke-opacity="0.2" stroke-width="1.6" />
-                            <g fill="#bef264">
-                              <polygon points="108,110 92,105 97,112 93,118" />
-                              <polygon points="134,88 118,86 124,92 121,98" fill-opacity="0.85" />
-                              <polygon points="154,104 139,100 144,106 140,112" fill="#4ade80" />
-                              <polygon points="172,72 155,72 162,77 160,84" />
-                              <polygon points="196,66 179,63 185,69 182,76" fill="#ecfccb" />
-                              <polygon points="204,88 188,83 193,90 189,96" fill-opacity="0.82" />
-                              <polygon points="228,74 211,72 218,77 215,84" />
-                              <polygon points="248,58 232,58 238,63 236,70" fill="#d9f99d" />
-                              <polygon points="258,82 242,79 248,85 245,91" fill="#4ade80" fill-opacity="0.85" />
-                              <polygon points="278,52 262,53 268,58 266,64" fill="#ecfccb" />
-                              <polygon points="82,126 67,122 72,128 68,134" fill-opacity="0.62" />
-                              <polygon points="122,128 107,123 112,129 108,135" fill-opacity="0.58" />
-                              <polygon points="222,108 208,104 213,110 209,116" fill-opacity="0.5" />
+                            <rect width="320" height="200" fill="url(#g-boids-sky)" />
+                            <rect width="320" height="200" fill="url(#g-boids-glow)" />
+
+                            <!-- Líneas de corriente muy suaves -->
+                            <g fill="none" stroke-linecap="round">
+                              <path d="M-8 142 C68 122 118 46 196 76 C248 96 276 48 328 40" stroke="#bef264" stroke-opacity="0.16" stroke-width="1.6" />
+                              <path d="M-8 156 C78 134 134 62 210 92 C256 110 282 68 328 60" stroke="#4ade80" stroke-opacity="0.14" stroke-width="1.3" />
+                            </g>
+
+                            <!-- Bandada densa (murmuración orgánica con siluetas curvas de alas) -->
+                            <g>
+                              {[
+                                [36, 132, 0.55, -14, 0.42, '#4ade80'],
+                                [54, 124, 0.65, -18, 0.54, '#84cc16'],
+                                [62, 138, 0.52, -12, 0.46, '#a3e635'],
+                                [78, 114, 0.72, -22, 0.65, '#bef264'],
+                                [84, 128, 0.62, -15, 0.58, '#4ade80'],
+                                [98, 102, 0.78, -24, 0.74, '#d9f99d'],
+                                [104, 118, 0.68, -19, 0.62, '#a3e635'],
+                                [116, 88, 0.85, -26, 0.84, '#ecfccb'],
+                                [118, 106, 0.75, -16, 0.72, '#84cc16'],
+                                [132, 74, 0.92, -18, 0.88, '#bef264'],
+                                [134, 92, 0.82, -12, 0.78, '#4ade80'],
+                                [146, 110, 0.64, -8, 0.56, '#a3e635'],
+                                [148, 64, 1.0, -8, 0.95, '#ecfccb'],
+                                [154, 80, 0.88, -6, 0.86, '#bef264'],
+                                [162, 96, 0.74, 2, 0.7, '#4ade80'],
+                                [168, 56, 0.96, 4, 0.92, '#d9f99d'],
+                                [172, 74, 0.92, 8, 0.88, '#ecfccb'],
+                                [182, 88, 0.82, 14, 0.8, '#a3e635'],
+                                [188, 66, 0.95, 16, 0.9, '#bef264'],
+                                [196, 102, 0.68, 12, 0.62, '#4ade80'],
+                                [202, 80, 0.9, 10, 0.86, '#ecfccb'],
+                                [212, 68, 0.84, 6, 0.82, '#d9f99d'],
+                                [216, 94, 0.78, 2, 0.74, '#a3e635'],
+                                [224, 56, 0.72, -6, 0.7, '#bef264'],
+                                [228, 82, 0.96, -8, 0.92, '#ecfccb'],
+                                [238, 68, 0.88, -14, 0.86, '#a3e635'],
+                                [246, 92, 0.72, -10, 0.66, '#4ade80'],
+                                [252, 54, 0.94, -18, 0.92, '#ecfccb'],
+                                [262, 74, 0.82, -16, 0.8, '#bef264'],
+                                [272, 46, 0.86, -20, 0.84, '#d9f99d'],
+                                [282, 62, 0.74, -16, 0.72, '#a3e635'],
+                                [294, 40, 0.66, -18, 0.62, '#ecfccb'],
+                                [302, 54, 0.56, -14, 0.5, '#84cc16'],
+                              ].map(([bx, by, sc, rot, op, col]) => (
+                                <g transform={`translate(${bx} ${by}) rotate(${rot}) scale(${sc})`} opacity={op}>
+                                  <path
+                                    d="M11 0 C5 -2 0 -4 -6 -8 C-3 -3 -3 -1 -10 0 C-3 1 -3 3 -6 8 C0 4 5 2 11 0 Z"
+                                    fill={String(col)}
+                                  />
+                                </g>
+                              ))}
+                            </g>
+
+                            <!-- Silueta suave de colinas y árboles al crepúsculo -->
+                            <path d="M0 176 Q64 156 138 172 T266 164 Q298 160 320 170 L320 200 L0 200 Z" fill="#062112" />
+                            <path d="M0 184 Q88 170 176 184 T320 176 L320 200 L0 200 Z" fill="#020f08" />
+                            <g fill="#020f08">
+                              <polygon points="34,180 39,165 44,180" />
+                              <polygon points="44,182 50,162 56,182" />
+                              <polygon points="274,178 279,160 284,178" />
+                              <polygon points="286,180 293,157 300,180" />
+                              <polygon points="300,181 305,164 310,181" />
                             </g>
                           </svg>
                         )}
                         {exp.id === 'latas-cocacola' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-lata" cx="42%" cy="48%" r="68%">
-                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.44" />
-                                <stop offset="62%" stop-color="#073218" stop-opacity="0.86" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <radialGradient id="g-lata-bg" cx="42%" cy="50%" r="72%">
+                                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.34" />
+                                <stop offset="62%" stop-color="#062e18" stop-opacity="0.9" />
+                                <stop offset="100%" stop-color="#021108" stop-opacity="1" />
                               </radialGradient>
+                              <linearGradient id="g-lata-body" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#7f1d1d" />
+                                <stop offset="22%" stop-color="#ef4444" />
+                                <stop offset="40%" stop-color="#f87171" />
+                                <stop offset="56%" stop-color="#dc2626" />
+                                <stop offset="85%" stop-color="#991b1b" />
+                                <stop offset="100%" stop-color="#450a0a" />
+                              </linearGradient>
+                              <linearGradient id="g-lata-metal" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#64748b" />
+                                <stop offset="32%" stop-color="#f1f5f9" />
+                                <stop offset="58%" stop-color="#cbd5e1" />
+                                <stop offset="100%" stop-color="#475569" />
+                              </linearGradient>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-lata)" />
-                            {/* Cilindro lata */}
-                            <ellipse cx="116" cy="54" rx="34" ry="11" fill="#062811" stroke="#bef264" stroke-width="2.4" />
-                            <ellipse cx="116" cy="148" rx="34" ry="11" fill="#062811" fill-opacity="0.7" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 4" />
-                            <path d="M82 54v94M150 54v94" stroke="#a3e635" stroke-width="2.4" />
-                            <path d="M82 148a34 11 0 0 0 68 0" fill="none" stroke="#bef264" stroke-width="2.4" />
-                            {/* Guías r y h */}
-                            <line x1="116" y1="54" x2="150" y2="54" stroke="#ecfccb" stroke-width="1.6" stroke-dasharray="3 2" />
-                            <text x="131" y="47" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#ecfccb">r</text>
-                            <line x1="66" y1="54" x2="66" y2="148" stroke="#ecfccb" stroke-opacity="0.75" stroke-width="1.5" />
-                            <text x="53" y="105" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#ecfccb">h</text>
-                            {/* Mini curva de coste mínimo */}
-                            <g transform="translate(184 52)">
-                              <path d="M0 96H104M12 0V104" stroke="#86efac" stroke-opacity="0.32" stroke-width="1.5" />
-                              <path d="M18 14 C 34 86, 62 92, 98 30" fill="none" stroke="#bef264" stroke-width="3" stroke-linecap="round" />
-                              <line x1="56" y1="74" x2="56" y2="96" stroke="#4ade80" stroke-width="1.4" stroke-dasharray="3 3" />
-                              <circle cx="56" cy="74" r="5" fill="#ecfccb" />
-                              <text x="36" y="114" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#d9f99d">mín. Al</text>
+                            <rect width="320" height="200" fill="url(#g-lata-bg)" />
+
+                            <!-- Sombra bajo la lata -->
+                            <ellipse cx="98" cy="166" rx="42" ry="9" fill="#000" fill-opacity="0.46" />
+
+                            <!-- Cuerpo cilíndrico metálico rojo-rubí -->
+                            <path d="M64 56 L64 156 A34 9 0 0 0 132 156 L132 56 Z" fill="url(#g-lata-body)" />
+                            <!-- Base metálica plateada -->
+                            <path d="M66 154 L69 162 A29 6.5 0 0 0 127 162 L130 154 A34 9 0 0 1 66 154 Z" fill="url(#g-lata-metal)" />
+                            <!-- Cuello y tapa superior plateada -->
+                            <path d="M64 56 L70 46 A28 7.5 0 0 1 126 46 L132 56 A34 9 0 0 1 64 56 Z" fill="url(#g-lata-metal)" />
+                            <ellipse cx="98" cy="45" rx="28" ry="7.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1" />
+                            <ellipse cx="98" cy="45" rx="23" ry="5.5" fill="#94a3b8" fill-opacity="0.55" />
+                            <!-- Anilla abrefácil -->
+                            <ellipse cx="98" cy="45" rx="6.5" ry="2.2" fill="none" stroke="#334155" stroke-width="1.2" />
+
+                            <!-- Onda blanca decorativa + texto 330 ml -->
+                            <path d="M64 108 Q86 92 110 106 T132 98 L132 112 Q110 120 88 106 T64 122 Z" fill="#fff7ed" fill-opacity="0.24" />
+                            <text x="98" y="102" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" font-weight="900" fill="#fff7ed">330 ml</text>
+                            <text x="98" y="114" text-anchor="middle" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700" letter-spacing="0.8" fill="#fef08a">ÓPTIMA</text>
+
+                            <!-- Reflejo vertical especular y gotitas -->
+                            <rect x="76" y="60" width="6" height="90" rx="3" fill="#ffffff" fill-opacity="0.24" />
+                            <circle cx="116" cy="76" r="2" fill="#ffffff" fill-opacity="0.5" />
+                            <circle cx="112" cy="126" r="1.6" fill="#ffffff" fill-opacity="0.45" />
+                            <circle cx="82" cy="134" r="1.8" fill="#ffffff" fill-opacity="0.4" />
+
+                            <!-- Cotas geométricas h y 2r -->
+                            <g stroke="#bef264" stroke-opacity="0.82" stroke-width="1.2">
+                              <line x1="46" y1="45" x2="46" y2="162" />
+                              <line x1="42" y1="45" x2="50" y2="45" />
+                              <line x1="42" y1="162" x2="50" y2="162" />
+                              <line x1="64" y1="178" x2="132" y2="178" />
+                              <line x1="64" y1="174" x2="64" y2="182" />
+                              <line x1="132" y1="174" x2="132" y2="182" />
+                            </g>
+                            <text x="36" y="107" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="800" fill="#ecfccb">h</text>
+                            <text x="98" y="191" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" font-weight="800" fill="#bef264">2r</text>
+
+                            <!-- Tarjeta derecha: gráfica A(r) y derivada 0 -->
+                            <g transform="translate(158, 34)">
+                              <rect width="142" height="132" rx="12" fill="#05210f" fill-opacity="0.9" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1.2" />
+                              <text x="14" y="20" font-family="ui-monospace, monospace" font-size="7.8" font-weight="800" fill="#86efac">ALUMINIO A(r)</text>
+
+                              <!-- Ejes -->
+                              <line x1="18" y1="98" x2="126" y2="98" stroke="#86efac" stroke-opacity="0.35" stroke-width="1.2" />
+                              <line x1="18" y1="30" x2="18" y2="98" stroke="#86efac" stroke-opacity="0.35" stroke-width="1.2" />
+
+                              <!-- Curva de coste con mínimo claro -->
+                              <path d="M26 36 C42 94 74 96 118 44" fill="none" stroke="#bef264" stroke-width="2.8" stroke-linecap="round" />
+                              <!-- Tangente horizontal A'(r) = 0 -->
+                              <line x1="42" y1="81" x2="96" y2="81" stroke="#fde047" stroke-width="1.4" stroke-dasharray="3 2" />
+                              <circle cx="69" cy="81" r="4.8" fill="#fde047" stroke="#05210f" stroke-width="1.2" />
+                              <text x="84" y="75" font-family="ui-monospace, monospace" font-size="7.2" font-weight="800" fill="#fde047">A' = 0</text>
+
+                              <!-- Pastilla resultado -->
+                              <rect x="14" y="106" width="114" height="17" rx="8.5" fill="#a3e635" />
+                              <text x="71" y="117.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.6" font-weight="900" fill="#05210f">h = 2r · mín. Al</text>
                             </g>
                           </svg>
                         )}
                         {exp.id === 'torre-eiffel' && (
                           <svg viewBox="0 0 320 200" class="wc-svg">
                             <defs>
-                              <radialGradient id="g-eiffel" cx="56%" cy="54%" r="68%">
-                                <stop offset="0%" stop-color="#a3e635" stop-opacity="0.4" />
-                                <stop offset="65%" stop-color="#073218" stop-opacity="0.86" />
-                                <stop offset="100%" stop-color="#021208" stop-opacity="1" />
+                              <linearGradient id="g-eiffel-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#021014" />
+                                <stop offset="56%" stop-color="#083222" />
+                                <stop offset="88%" stop-color="#144d2a" />
+                                <stop offset="100%" stop-color="#04190d" />
+                              </linearGradient>
+                              <radialGradient id="g-eiffel-beam" cx="56%" cy="13%" r="48%">
+                                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.52" />
+                                <stop offset="100%" stop-color="#bef264" stop-opacity="0" />
                               </radialGradient>
                             </defs>
-                            <rect width="320" height="200" fill="url(#g-eiffel)" />
-                            {/* Cuadrícula arquitectónica sutil */}
-                            <g stroke="#86efac" stroke-opacity="0.14" stroke-width="1">
-                              <path d="M168 20v160M118 20v160M218 20v160M40 176h240" />
+                            <rect width="320" height="200" fill="url(#g-eiffel-sky)" />
+                            <rect width="320" height="200" fill="url(#g-eiffel-beam)" />
+
+                            <!-- Suelo / horizonte de París -->
+                            <line x1="16" y1="178" x2="304" y2="178" stroke="#86efac" stroke-opacity="0.32" stroke-width="1.4" />
+                            <rect x="0" y="178" width="320" height="22" fill="#020d07" />
+
+                            <!-- Estrellas discretas -->
+                            <circle cx="48" cy="24" r="1" fill="#ecfccb" opacity="0.6" />
+                            <circle cx="268" cy="30" r="1.1" fill="#fef08a" opacity="0.65" />
+                            <circle cx="290" cy="56" r="0.8" fill="#d9f99d" opacity="0.5" />
+
+                            <!-- Entramado interior en celosía de hierro (X) -->
+                            <g stroke="#4ade80" stroke-opacity="0.45" stroke-width="1.1" fill="none">
+                              <path d="M174 58 L186 58 M173 74 L187 74 M170 94 L190 94" />
+                              <path d="M174 58 L187 74 M186 58 L173 74" />
+                              <path d="M173 74 L190 94 M187 74 L170 94" />
+                              <path d="M162 110 L198 110 M154 128 L206 128" />
+                              <path d="M164 96 L196 112 M196 96 L164 112" />
+                              <path d="M158 112 L202 128 M202 112 L158 128" />
+                              <!-- Patas celosía inferior -->
+                              <path d="M132 178 L148 140 M228 178 L212 140" />
+                              <path d="M120 162 L144 162 M216 162 L240 162" />
                             </g>
-                            {/* Curvas exponenciales simétricas de la Torre Eiffel */}
-                            <path d="M110 176 C 148 144, 161 92, 166 26" fill="none" stroke="#bef264" stroke-width="3.2" stroke-linecap="round" />
-                            <path d="M226 176 C 188 144, 175 92, 170 26" fill="none" stroke="#bef264" stroke-width="3.2" stroke-linecap="round" />
-                            {/* Arco base y plataformas */}
-                            <path d="M138 176 A 30 26 0 0 1 198 176" fill="none" stroke="#4ade80" stroke-width="2.4" />
-                            <line x1="133" y1="134" x2="203" y2="134" stroke="#d9f99d" stroke-width="3" stroke-linecap="round" />
-                            <line x1="150" y1="90" x2="186" y2="90" stroke="#d9f99d" stroke-width="2.6" stroke-linecap="round" />
-                            <line x1="168" y1="12" x2="168" y2="28" stroke="#ecfccb" stroke-width="2.4" stroke-linecap="round" />
-                            {/* Flechas de viento */}
-                            <g stroke="#4ade80" stroke-opacity="0.72" stroke-width="2" stroke-linecap="round">
-                              <path d="M36 62h54M82 56l8 6-8 6" fill="none" />
-                              <path d="M26 96h68M86 90l8 6-8 6" fill="none" />
-                              <path d="M44 130h44M80 124l8 6-8 6" fill="none" />
+
+                            <!-- Curva exponencial maestra en lima brillante (silueta Eiffel) -->
+                            <path
+                              d="M114 178 C154 146 170 98 176 30"
+                              fill="none"
+                              stroke="#bef264"
+                              stroke-width="3.4"
+                              stroke-linecap="round"
+                            />
+                            <path
+                              d="M246 178 C206 146 190 98 184 30"
+                              fill="none"
+                              stroke="#bef264"
+                              stroke-width="3.4"
+                              stroke-linecap="round"
+                            />
+
+                            <!-- Arco inferior y 3 plataformas -->
+                            <path d="M142 178 A38 30 0 0 1 218 178" fill="none" stroke="#84cc16" stroke-width="2.6" />
+                            <rect x="138" y="132" width="84" height="6" rx="2" fill="#d9f99d" stroke="#05210f" stroke-width="1" />
+                            <rect x="159" y="92" width="42" height="5" rx="1.8" fill="#d9f99d" stroke="#05210f" stroke-width="1" />
+                            <rect x="171" y="48" width="18" height="4" rx="1.5" fill="#ecfccb" />
+
+                            <!-- Antena y faro luminoso en la punta -->
+                            <line x1="180" y1="14" x2="180" y2="48" stroke="#ecfccb" stroke-width="2.2" stroke-linecap="round" />
+                            <circle cx="180" cy="24" r="3.6" fill="#fef08a" />
+                            <polygon points="180,24 276,8 276,34" fill="#fef08a" fill-opacity="0.1" />
+
+                            <!-- Corrientes de viento aerodinámicas (más fuertes arriba) -->
+                            <g fill="none" stroke="#38bdf8" stroke-linecap="round">
+                              <path d="M20 48 C68 48 106 42 148 48" stroke-width="2.4" stroke-opacity="0.82" />
+                              <path d="M142 42 L150 48 L142 54" stroke-width="2" stroke-opacity="0.82" />
+                              <path d="M28 84 C68 84 96 80 134 84" stroke-width="2" stroke-opacity="0.68" />
+                              <path d="M128 79 L136 84 L128 89" stroke-width="1.8" stroke-opacity="0.68" />
+                              <path d="M38 118 C68 118 86 116 112 118" stroke-width="1.6" stroke-opacity="0.52" />
+                              <path d="M107 114 L114 118 L107 122" stroke-width="1.5" stroke-opacity="0.52" />
+                              <path d="M52 152 L92 152" stroke-width="1.3" stroke-opacity="0.38" />
                             </g>
-                            <text x="234" y="64" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#ecfccb">y = e^x</text>
+                            <text x="24" y="38" font-family="ui-monospace, monospace" font-size="8" font-weight="800" fill="#7dd3fc">VIENTO</text>
+
+                            <!-- Pastilla con la fórmula exponencial -->
+                            <rect x="218" y="64" width="88" height="22" rx="11" fill="#05210f" fill-opacity="0.92" stroke="#a3e635" stroke-width="1.2" />
+                            <text x="262" y="78.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.6" font-weight="800" fill="#bef264">x = a·e⁻ʸ/ʰ</text>
+                          </svg>
+                        )}
+                        {exp.id === 'huracanes-coriolis' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-cor-bg" cx="50%" cy="50%" r="72%">
+                                <stop offset="0%" stop-color="#0b4628" />
+                                <stop offset="65%" stop-color="#042116" />
+                                <stop offset="100%" stop-color="#020c08" />
+                              </radialGradient>
+                              <radialGradient id="g-cor-globe" cx="38%" cy="34%" r="70%">
+                                <stop offset="0%" stop-color="#14532d" />
+                                <stop offset="60%" stop-color="#06281a" />
+                                <stop offset="100%" stop-color="#02110b" />
+                              </radialGradient>
+                              <clipPath id="clip-cor-globe">
+                                <circle cx="160" cy="100" r="76" />
+                              </clipPath>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-cor-bg)" />
+
+                            <!-- Estrellas tenues -->
+                            <circle cx="32" cy="28" r="1" fill="#ecfccb" opacity="0.55" />
+                            <circle cx="284" cy="36" r="1.1" fill="#bef264" opacity="0.5" />
+                            <circle cx="48" cy="162" r="0.9" fill="#bbf7d0" opacity="0.45" />
+                            <circle cx="272" cy="158" r="1" fill="#fef08a" opacity="0.45" />
+
+                            <!-- Globo terráqueo con paralelos y meridianos -->
+                            <g clip-path="url(#clip-cor-globe)">
+                              <circle cx="160" cy="100" r="76" fill="url(#g-cor-globe)" />
+                              <g fill="none" stroke="#86efac" stroke-opacity="0.18" stroke-width="1">
+                                <ellipse cx="160" cy="100" rx="28" ry="76" />
+                                <ellipse cx="160" cy="100" rx="56" ry="76" />
+                                <path d="M84 62 Q160 52 236 62" />
+                                <path d="M84 138 Q160 148 236 138" />
+                              </g>
+
+                              <!-- Franja ecuatorial vacía 5° S - 5° N -->
+                              <rect x="84" y="92" width="152" height="16" fill="#fde047" fill-opacity="0.14" />
+                              <line x1="84" y1="100" x2="236" y2="100" stroke="#fde047" stroke-width="1.6" stroke-dasharray="4 3" />
+
+                              <!-- Espiral antihoraria Hemisferio Norte -->
+                              <g transform="translate(132, 62)" fill="none" stroke-linecap="round">
+                                <path d="M0 0 C6 -2 8 6 2 9 C-7 13 -16 5 -13 -5 C-9 -17 7 -22 19 -14" stroke="#38bdf8" stroke-width="2.4" />
+                                <path d="M0 0 C-2 -6 6 -8 9 -2 C13 7 5 16 -5 13 C-17 9 -22 -7 -14 -19" stroke="#bef264" stroke-width="2.2" />
+                                <circle cx="0" cy="0" r="2.6" fill="#ecfccb" />
+                              </g>
+
+                              <!-- Espiral horaria Hemisferio Sur -->
+                              <g transform="translate(188, 138)" fill="none" stroke-linecap="round">
+                                <path d="M0 0 C-6 -2 -8 6 -2 9 C7 13 16 5 13 -5 C9 -17 -7 -22 -19 -14" stroke="#fbbf24" stroke-width="2.4" />
+                                <path d="M0 0 C2 -6 -6 -8 -9 -2 C-13 7 -5 16 5 13 C17 9 22 -7 14 -19" stroke="#a3e635" stroke-width="2.2" />
+                                <circle cx="0" cy="0" r="2.6" fill="#ecfccb" />
+                              </g>
+                            </g>
+
+                            <!-- Borde orbital del globo -->
+                            <circle cx="160" cy="100" r="76" fill="none" stroke="#a3e635" stroke-opacity="0.58" stroke-width="1.6" />
+
+                            <!-- Etiquetas hemisferios y ecuador -->
+                            <rect x="20" y="50" width="58" height="18" rx="9" fill="#05210f" stroke="#38bdf8" stroke-width="1.1" />
+                            <text x="49" y="61.8" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.6" font-weight="800" fill="#7dd3fc">N · ↺</text>
+
+                            <rect x="242" y="128" width="58" height="18" rx="9" fill="#05210f" stroke="#fbbf24" stroke-width="1.1" />
+                            <text x="271" y="139.8" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.6" font-weight="800" fill="#fef08a">S · ↻</text>
+
+                            <rect x="116" y="176" width="88" height="18" rx="9" fill="#05210f" stroke="#fde047" stroke-width="1.1" />
+                            <text x="160" y="187.8" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.8" font-weight="800" fill="#fef08a">sen(0°) = 0</text>
+                          </svg>
+                        )}
+                        {exp.id === 'mapas-mercator' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-merc-bg" cx="50%" cy="46%" r="74%">
+                                <stop offset="0%" stop-color="#0b4628" />
+                                <stop offset="100%" stop-color="#021109" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-merc-bg)" />
+
+                            <!-- Retícula Mercator (se estira hacia arriba) -->
+                            <g stroke="#86efac" stroke-opacity="0.18" stroke-width="1">
+                              <line x1="20" y1="22" x2="300" y2="22" />
+                              <line x1="20" y1="42" x2="300" y2="42" />
+                              <line x1="20" y1="68" x2="300" y2="68" />
+                              <line x1="20" y1="100" x2="300" y2="100" stroke="#fde047" stroke-opacity="0.45" stroke-dasharray="4 3" />
+                              <line x1="20" y1="132" x2="300" y2="132" />
+                              <line x1="20" y1="158" x2="300" y2="158" />
+                              <line x1="60" y1="14" x2="60" y2="180" />
+                              <line x1="120" y1="14" x2="120" y2="180" />
+                              <line x1="180" y1="14" x2="180" y2="180" />
+                              <line x1="240" y1="14" x2="240" y2="180" />
+                            </g>
+
+                            <!-- Groenlandia inflada en Mercator (discontinua cian) -->
+                            <path
+                              d="M44 26 L98 20 L118 36 L108 66 L82 88 L58 82 L42 54 Z"
+                              fill="#38bdf8"
+                              fill-opacity="0.16"
+                              stroke="#38bdf8"
+                              stroke-width="2"
+                              stroke-dasharray="4 3"
+                            />
+                            <text x="80" y="54" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.5" font-weight="800" fill="#7dd3fc">Mercator</text>
+
+                            <!-- Flecha de reducción al ecuador -->
+                            <path d="M108 78 Q138 96 164 114" fill="none" stroke="#fde047" stroke-width="1.8" stroke-dasharray="3 2" />
+                            <path d="M158 114 L166 115 L162 108" fill="none" stroke="#fde047" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+
+                            <!-- Silueta de África (escala real en el ecuador) -->
+                            <path
+                              d="M168 74 L218 70 L248 86 L256 108 L240 132 L226 164 L208 176 L192 156 L186 126 L160 112 L156 90 Z"
+                              fill="#84cc16"
+                              fill-opacity="0.28"
+                              stroke="#bef264"
+                              stroke-width="2.2"
+                              stroke-linejoin="round"
+                            />
+                            <text x="210" y="138" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.2" font-weight="800" fill="#ecfccb">ÁFRICA</text>
+
+                            <!-- Groenlandia tamaño real dentro de África -->
+                            <path
+                              d="M180 86 L202 84 L210 92 L202 106 L188 104 L178 96 Z"
+                              fill="#38bdf8"
+                              fill-opacity="0.82"
+                              stroke="#041523"
+                              stroke-width="1.2"
+                            />
+
+                            <!-- Pastilla comparativa -->
+                            <rect x="26" y="146" width="112" height="22" rx="11" fill="#05210f" stroke="#a3e635" stroke-width="1.2" />
+                            <text x="82" y="160.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.2" font-weight="800" fill="#bef264">14× mayor · 1/cos φ</text>
+                          </svg>
+                        )}
+                        {exp.id === 'panales-abejas' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-bee-bg" cx="48%" cy="48%" r="72%">
+                                <stop offset="0%" stop-color="#eab308" stop-opacity="0.28" />
+                                <stop offset="56%" stop-color="#14441f" stop-opacity="0.88" />
+                                <stop offset="100%" stop-color="#021008" stop-opacity="1" />
+                              </radialGradient>
+                              <linearGradient id="g-honey-cell" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#fde047" stop-opacity="0.72" />
+                                <stop offset="100%" stop-color="#d97706" stop-opacity="0.58" />
+                              </linearGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-bee-bg)" />
+
+                            <!-- Panal hexagonal perfecto -->
+                            <g stroke="#bef264" stroke-width="2" stroke-linejoin="round">
+                              {[
+                                [104, 56, 'url(#g-honey-cell)'],
+                                [154, 56, '#0b321a'],
+                                [204, 56, 'url(#g-honey-cell)'],
+                                [79, 99, '#092b16'],
+                                [129, 99, 'url(#g-honey-cell)'],
+                                [179, 99, 'url(#g-honey-cell)'],
+                                [229, 99, '#092b16'],
+                                [104, 142, 'url(#g-honey-cell)'],
+                                [154, 142, '#0b321a'],
+                                [204, 142, 'url(#g-honey-cell)'],
+                              ].map(([cx, cy, fill]) => (
+                                <polygon
+                                  points={`${Number(cx)},${Number(cy) - 27} ${Number(cx) + 24},${Number(cy) - 13.5} ${Number(cx) + 24},${Number(cy) + 13.5} ${Number(cx)},${Number(cy) + 27} ${Number(cx) - 24},${Number(cy) + 13.5} ${Number(cx) - 24},${Number(cy) - 13.5}`}
+                                  fill={String(fill)}
+                                  fill-opacity={String(fill).startsWith('url') ? '0.9' : '0.78'}
+                                />
+                              ))}
+                            </g>
+
+                            <!-- Mini contraste lateral de círculos con huecos -->
+                            <g transform="translate(262, 52)" opacity="0.72">
+                              <circle cx="14" cy="14" r="11" fill="none" stroke="#f87171" stroke-width="1.5" stroke-dasharray="2.5 2" />
+                              <circle cx="36" cy="14" r="11" fill="none" stroke="#f87171" stroke-width="1.5" stroke-dasharray="2.5 2" />
+                              <circle cx="25" cy="33" r="11" fill="none" stroke="#f87171" stroke-width="1.5" stroke-dasharray="2.5 2" />
+                              <circle cx="25" cy="20" r="2.2" fill="#f87171" />
+                              <text x="25" y="57" text-anchor="middle" font-family="ui-monospace, monospace" font-size="6.8" font-weight="800" fill="#fca5a5">huecos</text>
+                            </g>
+
+                            <!-- Abeja estilizada volando sobre el panal -->
+                            <g transform="translate(154, 98) rotate(-18)">
+                              <ellipse cx="-2" cy="-10" rx="8" ry="4.2" fill="#e0f2fe" fill-opacity="0.72" transform="rotate(-22 -2 -10)" />
+                              <ellipse cx="4" cy="-9" rx="7" ry="3.8" fill="#e0f2fe" fill-opacity="0.62" transform="rotate(14 4 -9)" />
+                              <ellipse cx="0" cy="0" rx="12" ry="7.2" fill="#facc15" stroke="#1c1917" stroke-width="1.2" />
+                              <rect x="-6" y="-6.6" width="3.2" height="13.2" fill="#1c1917" />
+                              <rect x="1" y="-6.8" width="3.2" height="13.6" fill="#1c1917" />
+                              <circle cx="10.5" cy="0" r="4" fill="#1c1917" />
+                              <circle cx="11.6" cy="-1.2" r="1" fill="#ecfccb" />
+                            </g>
+
+                            <!-- Pastilla resultado -->
+                            <rect x="92" y="170" width="136" height="20" rx="10" fill="#05210f" stroke="#bef264" stroke-width="1.2" />
+                            <text x="160" y="183.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8" font-weight="800" fill="#fef08a">100 % · mín. cera</text>
+                          </svg>
+                        )}
+                        {exp.id === 'cancelacion-ruido' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-anc-bg" cx="50%" cy="46%" r="74%">
+                                <stop offset="0%" stop-color="#0e503c" />
+                                <stop offset="65%" stop-color="#04221b" />
+                                <stop offset="100%" stop-color="#020e0b" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-anc-bg)" />
+
+                            <!-- Silueta de auriculares de diadema al fondo -->
+                            <g fill="none" stroke="#86efac" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round">
+                              <path d="M108 124 A52 54 0 0 1 212 124" />
+                            </g>
+                            <rect x="96" y="102" width="18" height="44" rx="9" fill="#06281e" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1.8" />
+                            <rect x="206" y="102" width="18" height="44" rx="9" fill="#06281e" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1.8" />
+
+                            <!-- Eje horizontal central -->
+                            <line x1="22" y1="86" x2="298" y2="86" stroke="#86efac" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="3 3" />
+
+                            <!-- Onda de ruido (+sen x) en rojo -->
+                            <path
+                              d="M22 86 Q56 26 90 86 T158 86 T226 86 T294 86"
+                              fill="none"
+                              stroke="#fb7185"
+                              stroke-width="2.8"
+                              stroke-linecap="round"
+                            />
+
+                            <!-- Onda antirruido (-sen x) en cian -->
+                            <path
+                              d="M22 86 Q56 146 90 86 T158 86 T226 86 T294 86"
+                              fill="none"
+                              stroke="#38bdf8"
+                              stroke-width="2.8"
+                              stroke-dasharray="5 3"
+                              stroke-linecap="round"
+                            />
+
+                            <!-- Suma destructiva = línea plana verde lima -->
+                            <line x1="22" y1="86" x2="298" y2="86" stroke="#bef264" stroke-width="3.6" stroke-linecap="round" />
+
+                            <!-- Etiquetas claras -->
+                            <rect x="24" y="20" width="84" height="19" rx="9.5" fill="#450a0a" stroke="#fb7185" stroke-width="1.1" />
+                            <text x="66" y="32.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8" font-weight="800" fill="#fecaca">+sen(x) · ruido</text>
+
+                            <rect x="200" y="132" width="96" height="19" rx="9.5" fill="#082f49" stroke="#38bdf8" stroke-width="1.1" />
+                            <text x="248" y="144.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.8" font-weight="800" fill="#bae6fd">−sen(x) · opuesta</text>
+
+                            <rect x="92" y="168" width="136" height="22" rx="11" fill="#a3e635" />
+                            <text x="160" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.4" font-weight="900" fill="#05210f">Suma = 0 dB · Silencio</text>
+                          </svg>
+                        )}
+                        {exp.id === 'atascos-fantasma' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-jam-bg" cx="50%" cy="50%" r="72%">
+                                <stop offset="0%" stop-color="#0a3a22" />
+                                <stop offset="100%" stop-color="#021008" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-jam-bg)" />
+
+                            <!-- Autopista circular (experimento de Sugiyama) -->
+                            <circle cx="160" cy="100" r="64" fill="none" stroke="#1e293b" stroke-width="26" />
+                            <circle cx="160" cy="100" r="64" fill="none" stroke="#86efac" stroke-opacity="0.3" stroke-width="1.2" stroke-dasharray="6 6" />
+                            <circle cx="160" cy="100" r="77" fill="none" stroke="#4ade80" stroke-opacity="0.32" stroke-width="1.2" />
+                            <circle cx="160" cy="100" r="51" fill="none" stroke="#4ade80" stroke-opacity="0.32" stroke-width="1.2" />
+
+                            <!-- Arco rojo del atasco fantasma (parte derecha) -->
+                            <path d="M214 66 A64 64 0 0 1 206 146" fill="none" stroke="#ef4444" stroke-opacity="0.28" stroke-width="30" stroke-linecap="round" />
+
+                            <!-- Coches fluyendo (lima) -->
+                            {[180, 212, 246, 282, 318].map((deg) => (
+                              <g transform={`translate(${160 + Math.cos((deg * Math.PI) / 180) * 64} ${100 + Math.sin((deg * Math.PI) / 180) * 64}) rotate(${deg + 90})`}>
+                                <rect x="-8" y="-4.5" width="16" height="9" rx="3" fill="#a3e635" stroke="#05210f" stroke-width="1" />
+                                <rect x="2" y="-3" width="3.5" height="6" rx="1" fill="#05210f" fill-opacity="0.55" />
+                              </g>
+                            ))}
+
+                            <!-- Coches agolpados frenando en el atasco (rojo + luces de freno) -->
+                            {[348, 8, 28, 48, 68].map((deg) => (
+                              <g transform={`translate(${160 + Math.cos((deg * Math.PI) / 180) * 64} ${100 + Math.sin((deg * Math.PI) / 180) * 64}) rotate(${deg + 90})`}>
+                                <rect x="-8" y="-4.5" width="16" height="9" rx="3" fill="#f87171" stroke="#450a0a" stroke-width="1" />
+                                <circle cx="-7.5" cy="-2.4" r="1.7" fill="#fef08a" />
+                                <circle cx="-7.5" cy="2.4" r="1.7" fill="#fef08a" />
+                              </g>
+                            ))}
+
+                            <!-- Coche intermedio acelerando (ámbar) -->
+                            {[105, 138].map((deg) => (
+                              <g transform={`translate(${160 + Math.cos((deg * Math.PI) / 180) * 64} ${100 + Math.sin((deg * Math.PI) / 180) * 64}) rotate(${deg + 90})`}>
+                                <rect x="-8" y="-4.5" width="16" height="9" rx="3" fill="#fbbf24" stroke="#451a03" stroke-width="1" />
+                              </g>
+                            ))}
+
+                            <!-- Etiqueta central y flecha de retroceso de onda -->
+                            <text x="160" y="92" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.2" font-weight="800" fill="#ecfccb">SIN ACCIDENTE</text>
+                            <rect x="114" y="100" width="92" height="18" rx="9" fill="#450a0a" stroke="#f87171" stroke-width="1.1" />
+                            <text x="160" y="111.8" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.8" font-weight="800" fill="#fecaca">↺ onda atrás</text>
+                          </svg>
+                        )}
+                        {exp.id === 'papel-a4-raiz2' && (
+                          <svg viewBox="0 0 320 200" class="wc-svg">
+                            <defs>
+                              <radialGradient id="g-a4-bg" cx="50%" cy="48%" r="74%">
+                                <stop offset="0%" stop-color="#14532d" stop-opacity="0.58" />
+                                <stop offset="100%" stop-color="#021109" stop-opacity="1" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="320" height="200" fill="url(#g-a4-bg)" />
+
+                            <!-- Sombra y hoja A4 (proporción exacta 1 : √2 -> 184 × 130) -->
+                            <rect x="71" y="34" width="184" height="130" rx="4" fill="#000" fill-opacity="0.45" />
+                            <rect x="68" y="30" width="184" height="130" rx="4" fill="#ecfccb" fill-opacity="0.1" stroke="#bef264" stroke-width="2.2" />
+
+                            <!-- Subdivisión A5 (mitad derecha) -->
+                            <rect x="160" y="30" width="92" height="130" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-width="1.6" />
+                            <!-- Subdivisión A6 -->
+                            <rect x="160" y="95" width="92" height="65" fill="#fde047" fill-opacity="0.16" stroke="#fde047" stroke-width="1.4" />
+                            <!-- Subdivisión A7 -->
+                            <rect x="206" y="95" width="46" height="65" fill="#f43f5e" fill-opacity="0.2" stroke="#fb7185" stroke-width="1.2" />
+
+                            <!-- Diagonal común de semejanza -->
+                            <line x1="68" y1="30" x2="252" y2="160" stroke="#bef264" stroke-width="1.8" stroke-dasharray="4 3" />
+
+                            <!-- Etiquetas de tamaños -->
+                            <text x="114" y="102" text-anchor="middle" font-family="ui-monospace, monospace" font-size="16" font-weight="900" fill="#ecfccb">A4</text>
+                            <text x="206" y="68" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="800" fill="#7dd3fc">A5</text>
+                            <text x="183" y="132" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" font-weight="800" fill="#fef08a">A6</text>
+                            <text x="229" y="131" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" font-weight="800" fill="#fecaca">A7</text>
+
+                            <!-- Cotas 1 y √2 -->
+                            <text x="52" y="99" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" font-weight="900" fill="#bef264">1</text>
+                            <text x="160" y="21" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" font-weight="900" fill="#bef264">√2 ≈ 1,414</text>
+
+                            <!-- Pastilla inferior -->
+                            <rect x="92" y="170" width="136" height="20" rx="10" fill="#05210f" stroke="#a3e635" stroke-width="1.2" />
+                            <text x="160" y="183.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8" font-weight="800" fill="#bef264">Misma forma siempre</text>
                           </svg>
                         )}
                         {exp.id === 'cubo-rubik' && (
@@ -471,8 +1566,34 @@ for (const c of rubikCoverCube.cubies) {
     const resetBtn = root.querySelector<HTMLButtonElement>('[data-world-reset]');
     const heroDockBtns = root.querySelectorAll<HTMLButtonElement>('[data-hero-realm]');
     const catalogEl = root.querySelector<HTMLElement>('#experiencias');
+    const activeChip = root.querySelector<HTMLButtonElement>('[data-active-realm-chip]');
+    const activeChipLabel = root.querySelector<HTMLElement>('[data-active-realm-label]');
+
+    const REALM_LABELS: Record<string, string> = {
+      codigos: 'Códigos',
+      digital: 'Digital e IA',
+      ciudad: 'Mapas y GPS',
+      vida: 'Vida y Arte',
+    };
+
+    const normalizeText = (text: string) =>
+      text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
 
     let activeRealm = 'all';
+
+    const syncActiveChip = () => {
+      if (!activeChip || !activeChipLabel) return;
+      if (activeRealm === 'all') {
+        activeChip.hidden = true;
+      } else {
+        activeChipLabel.textContent = REALM_LABELS[activeRealm] || activeRealm;
+        activeChip.hidden = false;
+      }
+    };
 
     xrayBtn?.addEventListener('click', () => {
       const next = !root.classList.contains('is-xray');
@@ -483,7 +1604,7 @@ for (const c of rubikCoverCube.cubies) {
     });
 
     const applyFilters = () => {
-      const q = (searchInput?.value || '').trim().toLowerCase();
+      const q = normalizeText(searchInput?.value || '');
       let visible = 0;
 
       cards.forEach((card) => {
@@ -494,8 +1615,15 @@ for (const c of rubikCoverCube.cubies) {
         if (show) visible++;
       });
 
+      syncActiveChip();
       if (emptyEl) emptyEl.hidden = visible > 0;
     };
+
+    activeChip?.addEventListener('click', () => {
+      activeRealm = 'all';
+      heroDockBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.heroRealm === 'all'));
+      applyFilters();
+    });
 
     heroDockBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -627,6 +1755,36 @@ for (const c of rubikCoverCube.cubies) {
     display: grid;
     gap: 1.25rem;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .world-card[hidden] {
+    display: none !important;
+  }
+
+  .world-empty[hidden] {
+    display: none !important;
+  }
+
+  .active-realm-chip {
+    align-items: center;
+    background: color-mix(in srgb, #84cc16 18%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, #84cc16 65%, var(--line));
+    border-radius: 999px;
+    color: var(--world-accent-ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.45rem;
+    padding: 0.56rem 0.9rem;
+    white-space: nowrap;
+  }
+
+  .active-realm-chip[hidden] {
+    display: none !important;
+  }
+
+  .active-realm-chip:hover {
+    background: color-mix(in srgb, #84cc16 28%, var(--bg-raised));
   }
 
   .world-card {

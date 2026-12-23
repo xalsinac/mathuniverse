@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import MusicHarmonyLab from '../../components/MusicHarmonyLab.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Armonía y escalas musicales — Math World | ${site.name}`}
+  description="Escucha en directo por qué suenan bien los acordes, toca el piano y el mástil de guitarra, explora escalas del mundo y descubre los logaritmos detrás de la música."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Armonía y música"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="mus-page">
+    <div class="mus-container">
+      <a href="/world" class="mus-back-link">← Volver a Math World</a>
+
+      <header class="mus-head">
+        <span class="mus-kicker">🎸 VIDA, ARTE Y SONIDO · 4.º ESO – BACH</span>
+        <h1>¿Por qué suenan bien ciertos acordes en una guitarra o un piano?</h1>
+        <p class="mus-math">
+          <strong>Radiografía matemática:</strong> Fracciones enteras (<code>2:1</code>, <code>3:2</code>, <code>4:5:6</code>), ondas estacionarias, potencias <code>2^(n/12)</code> y logaritmos en base 2.
+        </p>
+      </header>
+
+      <MusicHarmonyLab />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .mus-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .mus-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .mus-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .mus-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .mus-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .mus-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .mus-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .mus-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .mus-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>
