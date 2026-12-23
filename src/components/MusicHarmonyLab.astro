@@ -1,0 +1,2006 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import {
+  INTERVAL_PRESETS,
+  CHORD_PRESETS,
+  WORLD_SCALES,
+} from '../lib/musicMath';
+
+// Laboratorio interactivo con sonido real (Web Audio API):
+// Paso 01: La cuerda y las ondas (monocordio arrastrable + osciloscopio)
+// Paso 02: Acordes y piano vivo (2 octavas tocables + proporciones 4:5:6 + Pop)
+// Paso 03: Escalas del mundo (círculo de 12 notas + quintas 3:2 + improvisador)
+// Paso 04: Raíces y logaritmos (frecuencias 2^(n/12) + mástil de guitarra + Coma Pitagórica)
+
+const formulaLogHtml = katex.renderToString(
+  'f(n) = f_0 \\cdot 2^{n/12} \\;\\Longleftrightarrow\\; n = 12\\,\\log_2\\!\\left(\\frac{f}{f_0}\\right)',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaCommaHtml = katex.renderToString(
+  '\\left(\\frac{3}{2}\\right)^{12} = 129{,}746 \\neq 128 = 2^7 \\;\\;\\left(+23{,}46\\text{ cents}\\right)',
+  { displayMode: true, throwOnError: false },
+);
+
+// Teclas del piano de 2 octavas (Do4 = 0 hasta Do6 = 24)
+const WHITE_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
+const WHITE_LABELS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+const WHITE_KEYS: { semi: number; label: string }[] = [];
+for (let oct = 0; oct < 2; oct++) {
+  WHITE_OFFSETS.forEach((off, i) => {
+    WHITE_KEYS.push({ semi: oct * 12 + off, label: WHITE_LABELS[i] });
+  });
+}
+WHITE_KEYS.push({ semi: 24, label: 'Do' });
+
+// Teclas negras posicionadas respecto al borde derecho de su tecla blanca previa
+const BLACK_DEFS: { offset: number; label: string; whiteIdx: number }[] = [
+  { offset: 1, label: 'Do#', whiteIdx: 0 },
+  { offset: 3, label: 'Re#', whiteIdx: 1 },
+  { offset: 6, label: 'Fa#', whiteIdx: 3 },
+  { offset: 8, label: 'Sol#', whiteIdx: 4 },
+  { offset: 10, label: 'La#', whiteIdx: 5 },
+];
+const BLACK_KEYS: { semi: number; label: string; leftPct: number }[] = [];
+const totalWhites = WHITE_KEYS.length; // 15
+for (let oct = 0; oct < 2; oct++) {
+  BLACK_DEFS.forEach((b) => {
+    const pos = oct * 7 + b.whiteIdx + 1;
+    BLACK_KEYS.push({
+      semi: oct * 12 + b.offset,
+      label: b.label,
+      leftPct: (pos / totalWhites) * 100,
+    });
+  });
+}
+---
+
+<section class="muslab" data-music-lab>
+  <!-- Navegación + Barra compacta de audio -->
+  <div class="muslab-topbar">
+    <nav class="muslab-tabs" role="tablist" aria-label="Pasos del laboratorio musical">
+      <button type="button" role="tab" aria-selected="true" class="muslab-tab is-active" data-mus-tab="strings">
+        <span class="tab-num">01</span>
+        <span class="tab-label">La cuerda y las ondas</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="muslab-tab" data-mus-tab="chords">
+        <span class="tab-num">02</span>
+        <span class="tab-label">Acordes y piano</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="muslab-tab" data-mus-tab="scales">
+        <span class="tab-num">03</span>
+        <span class="tab-label">Escalas del mundo</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="muslab-tab" data-mus-tab="logs">
+        <span class="tab-num">04</span>
+        <span class="tab-label">Raíces y logaritmos</span>
+      </button>
+    </nav>
+
+    <div class="audio-bar" aria-label="Controles de sonido">
+      <div class="timbre-group" role="group" aria-label="Timbre del sintetizador">
+        <button type="button" class="timbre-btn is-active" data-timbre="piano" title="Sonido de piano cálido">🎹 Piano</button>
+        <button type="button" class="timbre-btn" data-timbre="pluck" title="Sonido de cuerda pulsada">🎸 Cuerda</button>
+        <button type="button" class="timbre-btn" data-timbre="sine" title="Onda pura de laboratorio">〰️ Pura</button>
+      </div>
+      <button type="button" class="mute-btn" data-mute-btn aria-pressed="false" title="Activar o silenciar el audio">🔊</button>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 01: LA CUERDA Y LAS ONDAS ==================== -->
+  <div class="muslab-panel is-active" data-mus-panel="strings" role="tabpanel">
+    <div class="muslab-card">
+      <div class="muslab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Monocordio interactivo + sonido real</span>
+          <h2>¿Por qué una cuerda partida por la mitad <span class="hl-lime">suena tan bien</span>?</h2>
+          <p class="subdesc">
+            Ya lo descubrió <strong>Pitágoras</strong> hace 2.500 años: cuando dos cuerdas tienen una proporción sencilla (como <code>2:1</code> o <code>3:2</code>), sus ondas encajan sin pelearse. <strong>Arrastra el puente</strong> en la cuerda inferior o elige un intervalo para escucharlo.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de intervalos">
+          <div class="sb-group">
+            <span class="sb-label">Elige un intervalo</span>
+            <div class="interval-list">
+              {INTERVAL_PRESETS.map((it, idx) => (
+                <button
+                  type="button"
+                  class={`sb-btn interval-btn ${idx === 1 ? 'is-active' : ''}`}
+                  data-interval-btn={it.id}
+                  aria-pressed={idx === 1 ? 'true' : 'false'}
+                >
+                  <span>{it.name}</span>
+                  <span class="ratio-tag">{it.ratioLabel}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-iv-play-both>▶️ Escuchar juntas</button>
+            <button type="button" class="sb-action-btn" data-iv-play-seq>🎵 Una tras otra</button>
+            <button type="button" class="sb-btn" data-iv-motion aria-pressed="false">🐢 Mover onda en cámara lenta</button>
+            <small class="sb-hint">Por defecto el patrón se queda quieto para que puedas contar los ciclos fácilmente.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Proporción de longitudes</span>
+                <strong class="hl-lime" data-iv-ratio>3 : 2</strong>
+              </div>
+              <div class="m-card">
+                <span>Frecuencias</span>
+                <strong class="hl-cyan" data-iv-freqs>261,6 Hz + 392,4 Hz</strong>
+              </div>
+              <div class="m-card">
+                <span>Sensación al oído</span>
+                <strong class="hl-amber" data-iv-feel>Épica y abierta</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-grabbable"
+            data-canvas-strings
+            aria-label="Monocordio interactivo con puente arrastrable y osciloscopio en vivo de las dos ondas"
+          ></canvas>
+          <div class="canvas-badge-tl" data-iv-badge>Arrastra la cejilla en la cuerda inferior · 3 : 2</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong data-iv-desc-title>Quinta justa (3 : 2)</strong>
+        <p data-iv-desc>
+          La relación más universal del planeta tras la octava: la base del rock, la música medieval y las escalas. Por cada 2 vibraciones de la cuerda grave, la aguda completa exactamente 3.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-mus-goto="chords">
+          Siguiente: Acordes y piano vivo →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: ACORDES Y PIANO VIVO ==================== -->
+  <div class="muslab-panel" data-mus-panel="chords" role="tabpanel">
+    <div class="muslab-card">
+      <div class="muslab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Piano tocable + proporciones enteras</span>
+          <h2>De 2 notas a un acorde: el secreto de <span class="hl-amber">4 : 5 : 6</span></h2>
+          <p class="subdesc">
+            Un <strong>acorde mayor</strong> suena alegre porque sus 3 notas vibran en la proporción <code>4:5:6</code>. Un <strong>acorde menor</strong> solo baja la nota del medio un semitono y pasa a <code>10:12:15</code>. ¡Toca el piano libremente o lanza la progresión del pop!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de acordes">
+          <div class="sb-group">
+            <span class="sb-label">Acordes para probar</span>
+            {CHORD_PRESETS.map((ch, idx) => (
+              <button
+                type="button"
+                class={`sb-btn chord-btn ${idx === 0 ? 'is-active' : ''}`}
+                data-chord-btn={ch.id}
+                aria-pressed={idx === 0 ? 'true' : 'false'}
+              >
+                <span>{ch.emoji} {ch.shortLabel}</span>
+                <span class="ratio-tag">{ch.ratioLabel}</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-ch-pop>🎶 Progresión del Pop (C → G → Am → F)</button>
+            <button type="button" class="sb-btn" data-ch-arpeggio aria-pressed="false">🎸 Modo arpegio (nota a nota)</button>
+            <small class="sb-hint">En arpegio oirás cada nota por separado antes de quedar flotando juntas.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Acorde activo</span>
+                <strong class="hl-lime" data-ch-name>Do Mayor (C)</strong>
+              </div>
+              <div class="m-card">
+                <span>Proporción aproximada</span>
+                <strong class="hl-cyan" data-ch-ratio>4 : 5 : 6</strong>
+              </div>
+              <div class="m-card">
+                <span>Carácter</span>
+                <strong class="hl-amber" data-ch-feel>Alegre y estable</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="chord-right-col">
+          <div class="canvas-shell">
+            <canvas
+              class="lab-canvas"
+              data-canvas-chords
+              aria-label="Onda combinada y barras de frecuencia del acorde activo"
+            ></canvas>
+            <div class="canvas-badge-tl" data-ch-badge>☀️ Do Mayor (C) · Proporción 4 : 5 : 6</div>
+          </div>
+
+          <!-- Piano interactivo de 2 octavas -->
+          <div class="piano-wrap" aria-label="Piano interactivo de 2 octavas">
+            <div class="piano-whites">
+              {WHITE_KEYS.map((k) => (
+                <button
+                  type="button"
+                  class="pkey pkey-white"
+                  data-piano-key={k.semi}
+                  aria-label={`Nota ${k.label}`}
+                >
+                  <span class="pkey-lbl">{k.label}</span>
+                </button>
+              ))}
+            </div>
+            <div class="piano-blacks">
+              {BLACK_KEYS.map((k) => (
+                <button
+                  type="button"
+                  class="pkey pkey-black"
+                  data-piano-key={k.semi}
+                  style={`left:${k.leftPct.toFixed(4)}%;`}
+                  aria-label={`Nota ${k.label}`}
+                >
+                  <span class="pkey-blbl">{k.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong data-ch-desc-title>¿Por qué casi todas las canciones pop suenan parecidas?</strong>
+        <p data-ch-desc>
+          Las tres frecuencias vibran en la proporción entera más limpia de todas: <code>4 : 5 : 6</code>. Pulsa <strong>Progresión del Pop</strong> para escuchar la secuencia <code>C → G → Am → F</code> (usada en cientos de éxitos desde The Beatles hasta Coldplay).
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-mus-goto="strings">← La cuerda y las ondas</button>
+        <button type="button" class="step-nav-btn is-next" data-mus-goto="scales">
+          Siguiente: Escalas del mundo →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: ESCALAS DEL MUNDO ==================== -->
+  <div class="muslab-panel" data-mus-panel="scales" role="tabpanel">
+    <div class="muslab-card">
+      <div class="muslab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · Un mismo origen físico en todo el planeta</span>
+          <h2>¿Por qué China, África, los Andes y Escocia inventaron <span class="hl-cyan">las mismas 5 notas</span>?</h2>
+          <p class="subdesc">
+            No se copiaron: descubrieron la misma matemática. Al apilar saltos de quinta (<code>×3/2</code>), las <strong>5 primeras notas</strong> forman la <strong>pentatónica mayor</strong>. ¡Mueve el deslizador o prueba escalas de Japón, Blues y Flamenco en el círculo tocable!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de escalas del mundo">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Saltos de quinta (×3/2)</span>
+              <strong class="slider-pill is-lime" data-sc-fifths-lbl>5 notas</strong>
+            </div>
+            <input type="range" min="1" max="12" step="1" value="5" class="lab-slider is-lime" data-sc-fifths aria-label="Número de saltos de quinta pitagórica" />
+            <small class="sb-hint" data-sc-fifths-hint>5 notas = ¡Pentatónica universal (Do, Re, Mi, Sol, La)!</small>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Escalas del mundo</span>
+            <div class="scale-list">
+              {WORLD_SCALES.map((sc, idx) => (
+                <button
+                  type="button"
+                  class={`sb-btn ${idx === 0 ? 'is-active' : ''}`}
+                  data-scale-btn={sc.id}
+                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                >
+                  <span>{sc.emoji} {sc.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-sc-play>▶️ Tocar escala</button>
+            <button type="button" class="sb-action-btn" data-sc-improv>🎲 Improvisar melodía</button>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-grabbable"
+            data-canvas-scales
+            aria-label="Círculo musical de 12 notas interactivo mostrando la estrella de quintas y las escalas del mundo"
+          ></canvas>
+          <div class="canvas-badge-tl" data-sc-badge>🌍 Pentatónica Mayor · Clica cualquier nota del círculo</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong data-sc-desc-title>Pentatónica Mayor · China · África · Andes · Escocia · Rock</strong>
+        <p data-sc-desc>
+          Las primeras 5 notas que nacen al apilar quintas (<code>×3/2</code>). Elimina los semitonos tensos: ¡cualquier combinación suena bien! Por eso flautas prehistóricas de hace 40.000 años ya usaban este mismo esqueleto sonoro.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-mus-goto="chords">← Acordes y piano</button>
+        <button type="button" class="step-nav-btn is-next" data-mus-goto="logs">
+          Siguiente: Raíces y logaritmos →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: RAÍCES Y LOGARITMOS ==================== -->
+  <div class="muslab-panel" data-mus-panel="logs" role="tabpanel">
+    <div class="muslab-card">
+      <div class="muslab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Temperamento igual y guitarra</span>
+          <h2>¿Por qué el piano multiplica por <span class="hl-rose">2^(1/12)</span> y los trastes se juntan?</h2>
+          <p class="subdesc">
+            Si apilas 12 quintas exactas (<code>3/2</code>) no regresas exactamente al <code>Do</code> inicial: aparece la <strong>Coma Pitagórica</strong>. Para poder tocar en cualquier tono sin desafinar, el piano moderno divide la octava en <strong>12 saltos multiplicativos iguales</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de raíces y guitarra">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Traste / Semitono (n)</span>
+              <strong class="slider-pill is-rose" data-lg-semi-lbl>Traste 7 · Sol</strong>
+            </div>
+            <input type="range" min="0" max="12" step="1" value="7" class="lab-slider is-rose" data-lg-semi aria-label="Número de semitono o traste" />
+            <div class="slider-ends">
+              <small>0 · Do4</small>
+              <small>12 · Do5 (mitad)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-lg-play-note>🎸 Tocar esta nota</button>
+            <button type="button" class="sb-action-btn" data-lg-comma>🎧 Escuchar Coma Pitagórica</button>
+            <small class="sb-hint">Escucharás el Do puro seguido del «Do» de 12 quintas (+23,5 cents): ¡nota el ligero choque!</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Frecuencia exacta</span>
+                <strong class="hl-lime" data-lg-freq>392,0 Hz</strong>
+              </div>
+              <div class="m-card">
+                <span>Multiplicador 2^(n/12)</span>
+                <strong class="hl-cyan" data-lg-mult>×1,4983</strong>
+              </div>
+              <div class="m-card">
+                <span>Distancia desde la cejilla</span>
+                <strong class="hl-amber" data-lg-pos>33,3 % de la cuerda</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-grabbable"
+            data-canvas-logs
+            aria-label="Gráfica exponencial de frecuencias por semitono y mástil de guitarra interactivo a escala real"
+          ></canvas>
+          <div class="canvas-badge-tl" data-lg-badge>Clica cualquier barra o traste de la guitarra para escucharlo</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">Frecuencia exponencial y oído logarítmico</span>
+          <div class="df-math" set:html={formulaLogHtml} />
+          <small>Tu oído percibe como «mismo salto» multiplicar por la misma razón. Por eso los trastes de una guitarra se van estrechando según una función exponencial decreciente.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">La Coma Pitagórica (el desajuste inevitable)</span>
+          <div class="df-math" set:html={formulaCommaHtml} />
+          <small>12 quintas justas se pasan en un <strong>1,36 %</strong> respecto a 7 octavas. El temperamento igual reparte ese error entre las 12 notas (<code>1,96 cents</code> por quinta).</small>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El misterio del traste 12</strong>
+        <p>
+          Mira el mástil arriba: justo en el <strong>traste 12</strong> la cuerda mide exactamente el <strong>50 %</strong> (la mitad). Como la frecuencia es inversamente proporcional a la longitud, al pisar ahí el sonido vibra al <strong>doble de velocidad</strong> y escuchas la octava exacta.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-mus-goto="scales">← Escalas del mundo</button>
+        <a href="/world" class="step-nav-btn is-next" style="text-decoration:none;">Explorar más en Math World →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    C4_HZ,
+    NOTE_NAMES_ES,
+    INTERVAL_PRESETS,
+    CHORD_PRESETS,
+    POP_PROGRESSION,
+    WORLD_SCALES,
+    equalTempFreq,
+    fretPositionFraction,
+    pythagoreanCommaRatio,
+    pythagoreanFifthsChain,
+    superposeWave,
+    noteNameFromSemitone,
+  } from '../lib/musicMath';
+
+  const root = document.querySelector<HTMLElement>('[data-music-lab]');
+  if (root) {
+    const fmt = (n: number, d = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+    // =========================================================================
+    // MOTOR WEB AUDIO API (cálido, con compresor y cancelación limpia)
+    // =========================================================================
+    type Timbre = 'piano' | 'pluck' | 'sine';
+    let audioCtx: AudioContext | null = null;
+    let masterGain: GainNode | null = null;
+    let timbre: Timbre = 'piano';
+    let muted = false;
+    let scheduledTimers: number[] = [];
+
+    const ensureAudio = () => {
+      if (!audioCtx) {
+        const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.ratio.value = 5;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = muted ? 0 : 0.42;
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    };
+
+    const stopScheduled = () => {
+      scheduledTimers.forEach((id) => window.clearTimeout(id));
+      scheduledTimers = [];
+    };
+
+    const playFreq = (freqHz: number, dur = 0.85, delaySec = 0, vol = 0.42) => {
+      if (muted) return;
+      const ctx = ensureAudio();
+      if (!ctx || !masterGain) return;
+      const now = ctx.currentTime + delaySec;
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+
+      gain.connect(filter);
+      filter.connect(masterGain);
+
+      if (timbre === 'sine') {
+        filter.frequency.setValueAtTime(5000, now);
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freqHz, now);
+        osc.connect(gain);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.start(now);
+        osc.stop(now + dur + 0.04);
+      } else if (timbre === 'pluck') {
+        filter.frequency.setValueAtTime(Math.min(4800, freqHz * 7), now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(320, freqHz * 1.4), now + dur * 0.75);
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freqHz, now);
+        osc2.frequency.setValueAtTime(freqHz, now);
+        const g1 = ctx.createGain(); g1.gain.value = 0.35;
+        const g2 = ctx.createGain(); g2.gain.value = 0.65;
+        osc1.connect(g1); g1.connect(gain);
+        osc2.connect(g2); g2.connect(gain);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol * 0.85, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc1.start(now); osc2.start(now);
+        osc1.stop(now + dur + 0.04); osc2.stop(now + dur + 0.04);
+      } else {
+        // Piano cálido: fundamental + armónicos suaves 2x y 3x
+        filter.frequency.setValueAtTime(Math.min(3600, freqHz * 6), now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(400, freqHz * 2.2), now + dur * 0.8);
+        const harmonics: [OscillatorType, number, number][] = [
+          ['triangle', 1, 0.78],
+          ['sine', 2, 0.24],
+          ['sine', 3, 0.08],
+        ];
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol * 0.82, now + 0.014);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        harmonics.forEach(([type, mult, amp]) => {
+          const osc = ctx.createOscillator();
+          const hg = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqHz * mult, now);
+          hg.gain.value = amp;
+          osc.connect(hg);
+          hg.connect(gain);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        });
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-timbre]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        timbre = btn.dataset.timbre as Timbre;
+        root.querySelectorAll<HTMLButtonElement>('[data-timbre]').forEach((b) =>
+          b.classList.toggle('is-active', b === btn),
+        );
+        playFreq(equalTempFreq(0), 0.55);
+      });
+    });
+
+    const muteBtn = root.querySelector<HTMLButtonElement>('[data-mute-btn]')!;
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+      muteBtn.setAttribute('aria-pressed', String(muted));
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(muted ? 0 : 0.42, audioCtx.currentTime);
+      }
+      if (muted) stopScheduled();
+    });
+
+    // =========================================================================
+    // UTILIDADES CANVAS
+    // =========================================================================
+    const setupHiDpi = (canvas: HTMLCanvasElement, w: number, h: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.aspectRatio = `${w} / ${h}`;
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w, h };
+    };
+
+    const getCanvasPos = (ev: PointerEvent, canvas: HTMLCanvasElement, w: number, h: number) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((ev.clientX - r.left) / r.width) * w,
+        y: ((ev.clientY - r.top) / r.height) * h,
+      };
+    };
+
+    const roundRectPath = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+    ) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    const drawCanvasPill = (
+      ctx: CanvasRenderingContext2D,
+      W: number,
+      H: number,
+      cx: number,
+      cy: number,
+      text: string,
+      borderColor: string,
+      textColor: string,
+    ) => {
+      ctx.save();
+      ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      const padX = 11;
+      const pillH = 24;
+      const maxW = W - 28;
+      const textW = Math.min(maxW - padX * 2, ctx.measureText(text).width);
+      const pillW = Math.min(maxW, textW + padX * 2);
+      const ccx = clamp(cx, 14 + pillW / 2, W - 14 - pillW / 2);
+      const ccy = clamp(cy, 46, H - 16);
+      ctx.fillStyle = 'rgba(4, 15, 18, 0.92)';
+      roundRectPath(ctx, ccx - pillW / 2, ccy - pillH / 2, pillW, pillH, pillH / 2);
+      ctx.fill();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.4;
+      roundRectPath(ctx, ccx - pillW / 2, ccy - pillH / 2, pillW, pillH, pillH / 2);
+      ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, ccx, ccy + 0.5, maxW - padX * 2);
+      ctx.restore();
+    };
+
+    // =========================================================================
+    // PESTAÑAS
+    // =========================================================================
+    let activeTab = 'strings';
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mus-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-mus-panel]'));
+    const showTab = (id: string) => {
+      stopScheduled();
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.musTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.musPanel === id));
+      if (id === 'strings') renderStrings(performance.now());
+      if (id === 'chords') renderChords(performance.now());
+      if (id === 'scales') renderScales();
+      if (id === 'logs') renderLogs();
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.musTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-mus-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        showTab(b.dataset.musGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // =========================================================================
+    // PASO 01: LA CUERDA Y LAS ONDAS (MONOCORDIO + OSCILOSCOPIO)
+    // =========================================================================
+    const stSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-strings]')!, 760, 500);
+    const ivRatioEl = root.querySelector<HTMLElement>('[data-iv-ratio]')!;
+    const ivFreqsEl = root.querySelector<HTMLElement>('[data-iv-freqs]')!;
+    const ivFeelEl = root.querySelector<HTMLElement>('[data-iv-feel]')!;
+    const ivBadge = root.querySelector<HTMLElement>('[data-iv-badge]')!;
+    const ivDescTitle = root.querySelector<HTMLElement>('[data-iv-desc-title]')!;
+    const ivDesc = root.querySelector<HTMLElement>('[data-iv-desc]')!;
+    const ivMotionBtn = root.querySelector<HTMLButtonElement>('[data-iv-motion]')!;
+
+    const colorForInterval = (num: number | null, den: number | null) =>
+      num !== null && den !== null && num <= 8 && den <= 6 ? '#fbbf24' : '#fb7185';
+
+    const stState = {
+      ratio: 3 / 2,
+      num: 3 as number | null,
+      den: 2 as number | null,
+      label: '3 : 2',
+      color: '#fbbf24',
+      feeling: 'Épica y abierta',
+      title: 'Quinta justa (3 : 2)',
+      desc: INTERVAL_PRESETS[1].description,
+      energy: 0,
+      lastPluck: 0,
+      scanStart: -10000,
+      slowMotion: false,
+      dragging: false,
+      lastDragSound: 0,
+    };
+
+    const strL = 56;
+    const strR = 704;
+    const strW = strR - strL;
+
+    const triggerStrings = (seq = false) => {
+      const f1 = C4_HZ;
+      const f2 = C4_HZ * stState.ratio;
+      const now = performance.now();
+      stState.energy = 1;
+      stState.lastPluck = now;
+      if (seq) {
+        stState.scanStart = -10000;
+        playFreq(f1, 0.75, 0, 0.45);
+        playFreq(f2, 0.9, 0.55, 0.45);
+      } else {
+        stState.scanStart = now;
+        playFreq(f1, 1.35, 0, 0.36);
+        playFreq(f2, 1.35, 0, 0.36);
+      }
+    };
+
+    const renderStrings = (now: number) => {
+      const { ctx, w: W, h: H } = stSetup;
+      const dt = (now - stState.lastPluck) / 1000;
+      const env = Math.max(0.18, stState.energy * Math.exp(-Math.max(0, dt) * 1.1));
+      const f2 = C4_HZ * stState.ratio;
+      const activeFrac = clamp(1 / stState.ratio, 0.4, 1);
+      const bridgeX = strL + activeFrac * strW;
+      const isSimple = stState.num !== null && stState.den !== null && stState.num <= 8;
+
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Caja superior: Artifact «Corta la cuerda»
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      roundRectPath(ctx, 20, 42, W - 40, 204, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.lineWidth = 1;
+      roundRectPath(ctx, 20, 42, W - 40, 204, 14);
+      ctx.stroke();
+
+      // Cuerda 1 (base completa Do4, en cian)
+      const y1 = 84;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`Cuerda base entera (100 %) · Do4 · ${fmt(C4_HZ, 1)} Hz`, strL, y1 - 18);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = i / 80;
+        const x = strL + u * strW;
+        const y = y1 + Math.sin(u * Math.PI) * Math.sin(now * 0.0045) * 10 * env;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(strL - 4, y1 - 10, 6, 20);
+      ctx.fillRect(strR - 2, y1 - 10, 6, 20);
+
+      // Barra visual de fracciones entre ambas cuerdas
+      const barY = 114;
+      const barH = 30;
+      if (isSimple && stState.num && stState.den) {
+        const parts = stState.num;
+        const keep = stState.den;
+        const segW = strW / parts;
+        for (let k = 0; k < parts; k++) {
+          const sx = strL + k * segW;
+          const isKept = k < keep;
+          ctx.save();
+          if (isKept) {
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+            roundRectPath(ctx, sx + 1.5, barY, segW - 3, barH, 6);
+            ctx.fill();
+            ctx.strokeStyle = stState.color;
+            ctx.lineWidth = 1.4;
+            roundRectPath(ctx, sx + 1.5, barY, segW - 3, barH, 6);
+            ctx.stroke();
+            ctx.fillStyle = '#fef3c7';
+            ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`1/${parts}`, sx + segW / 2, barY + barH / 2 + 0.5);
+          } else {
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+            roundRectPath(ctx, sx + 1.5, barY, segW - 3, barH, 6);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 1.1;
+            ctx.setLineDash([4, 3]);
+            roundRectPath(ctx, sx + 1.5, barY, segW - 3, barH, 6);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+            ctx.font = '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(parts - keep === 1 ? 'Sobra' : 'Cortada', sx + segW / 2, barY + barH / 2 + 0.5);
+          }
+          ctx.restore();
+        }
+      } else {
+        const vibPct = Math.round(activeFrac * 1000) / 10;
+        const cutPct = Math.round((1 - activeFrac) * 1000) / 10;
+        const vibW = bridgeX - strL;
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.2)';
+        roundRectPath(ctx, strL, barY, vibW, barH, 6);
+        ctx.fill();
+        ctx.strokeStyle = stState.color;
+        ctx.lineWidth = 1.4;
+        roundRectPath(ctx, strL, barY, vibW, barH, 6);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+        roundRectPath(ctx, bridgeX + 2, barY, Math.max(0, strR - bridgeX - 2), barH, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffe4e6';
+        ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          `${fmt(vibPct, 1)} % vibrante · ${fmt(cutPct, 1)} % cortado`,
+          strL + strW / 2,
+          barY + barH / 2 + 0.5,
+        );
+      }
+
+      // Explicación directa del corte sobre la cuerda 2
+      const y2 = 188;
+      const cutNote =
+        isSimple && stState.num && stState.den
+          ? stState.num === 2 && stState.den === 1
+            ? 'Cuerda cortada a la mitad (1/2) → vibra el doble de rápido (2 : 1)'
+            : `Cuerda cortada a ${stState.den}/${stState.num} → vibra ${stState.num} veces por cada ${stState.den} de Do`
+          : 'Casi igual de larga → frecuencias muy pegadas que chocan y pulsan';
+
+      ctx.fillStyle = stState.color;
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(cutNote, strL, y2 - 20);
+
+      // Parte muerta (apagada)
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(bridgeX, y2);
+      ctx.lineTo(strR, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Parte vibrante en cámara lenta proporcional a la frecuencia
+      ctx.strokeStyle = stState.color;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = i / 80;
+        const x = strL + u * (bridgeX - strL);
+        const y = y2 + Math.sin(u * Math.PI) * Math.sin(now * 0.0045 * stState.ratio) * 10 * env;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Soportes de cuerda 2
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(strL - 4, y2 - 10, 6, 20);
+      ctx.fillRect(strR - 2, y2 - 10, 6, 20);
+
+      // Regla de marcas guía bajo la cuerda 2
+      const ruleY = 220;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(strL, ruleY);
+      ctx.lineTo(strR, ruleY);
+      ctx.stroke();
+
+      const rulerMarks: [number, string][] = [
+        [1 / 2, '1/2 (2:1)'],
+        [2 / 3, '2/3 (3:2)'],
+        [3 / 4, '3/4 (4:3)'],
+        [4 / 5, '4/5 (5:4)'],
+        [5 / 6, '5/6 (6:5)'],
+      ];
+      rulerMarks.forEach(([frac, lbl]) => {
+        const mx = strL + frac * strW;
+        const near = Math.abs(activeFrac - frac) < 0.025;
+        ctx.strokeStyle = near ? stState.color : 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = near ? 2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(mx, ruleY - 4);
+        ctx.lineTo(mx, ruleY + 4);
+        ctx.stroke();
+
+        ctx.fillStyle = near ? stState.color : 'rgba(148, 163, 184, 0.62)';
+        ctx.font = near ? '800 9.5px "Plus Jakarta Sans", system-ui, sans-serif' : '600 9px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(lbl, mx, ruleY + 6);
+      });
+
+      // Puente/cejilla arrastrable
+      ctx.save();
+      ctx.fillStyle = stState.color;
+      roundRectPath(ctx, bridgeX - 9, y2 - 16, 18, 32, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#041217';
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, bridgeX - 9, y2 - 16, 18, 32, 6);
+      ctx.stroke();
+      ctx.restore();
+
+      // Caja inferior: Osciloscopio en ciclos adimensionales (sin vértigo)
+      const oscX = 20;
+      const oscY = 262;
+      const oscW = W - 40;
+      const oscH = 222;
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      roundRectPath(ctx, oscX, oscY, oscW, oscH, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      roundRectPath(ctx, oscX, oscY, oscW, oscH, 14);
+      ctx.stroke();
+
+      const plotX = oscX + 20;
+      const plotW = oscW - 40;
+      const midY = oscY + 114;
+      const amp = 52;
+      const hasPattern = stState.num !== null && stState.den !== null && stState.den <= 5;
+      const cyclesVisible = hasPattern ? 6 : 10;
+      const drift = stState.slowMotion ? now * 0.00018 : 0;
+
+      // Caja sombreada «1 patrón completo» + líneas de repetición
+      if (hasPattern && stState.den) {
+        const pW = (stState.den / cyclesVisible) * plotW;
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.09)';
+        ctx.fillRect(plotX, oscY + 34, pW, 142);
+
+        ctx.fillStyle = '#bef264';
+        ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText('1 patrón completo', plotX + pW / 2, oscY + 46);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(190, 242, 100, 0.38)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        for (let k = 0; k <= cyclesVisible; k += stState.den) {
+          const lx = plotX + (k / cyclesVisible) * plotW;
+          ctx.beginPath();
+          ctx.moveTo(lx, oscY + 34);
+          ctx.lineTo(lx, oscY + 176);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Eje central horizontal
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(plotX, midY);
+      ctx.lineTo(plotX + plotW, midY);
+      ctx.stroke();
+
+      const drawCycleWave = (fn: (c: number) => number, color: string, lw: number, alpha = 1) => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i <= 280; i++) {
+          const u = i / 280;
+          const c = u * cyclesVisible;
+          const x = plotX + u * plotW;
+          const y = midY - fn(c + drift) * amp;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawCycleWave((c) => Math.sin(2 * Math.PI * c), '#38bdf8', 1.8, 0.65);
+      drawCycleWave((c) => Math.sin(2 * Math.PI * stState.ratio * c), stState.color, 1.8, 0.68);
+      drawCycleWave(
+        (c) => (Math.sin(2 * Math.PI * c) + Math.sin(2 * Math.PI * stState.ratio * c)) * 0.5,
+        '#ffffff',
+        2.8,
+        0.96,
+      );
+
+      // Puntos brillantes donde ambas ondas vuelven a coincidir subiendo por 0
+      if (hasPattern && stState.den && !stState.slowMotion) {
+        for (let k = 0; k <= cyclesVisible; k += stState.den) {
+          const px = plotX + (k / cyclesVisible) * plotW;
+          ctx.fillStyle = '#a3e635';
+          ctx.beginPath();
+          ctx.arc(px, midY, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#041217';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+      }
+
+      // Escáner vertical sincronizado con "Escuchar juntas"
+      const scanAge = (now - stState.scanStart) / 1350;
+      if (scanAge >= 0 && scanAge <= 1) {
+        const sx = plotX + scanAge * plotW;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#a3e635';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(sx, oscY + 32);
+        ctx.lineTo(sx, oscY + 180);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Leyenda superior limpia (siempre 3 colores distintos)
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('● Onda base (Do)', oscX + 20, oscY + 20);
+      ctx.fillStyle = stState.color;
+      ctx.fillText(`● Onda pisada (${stState.label})`, oscX + 152, oscY + 20);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('● Suma (lo que oyes)', oscX + 314, oscY + 20);
+
+      // Cápsula explicativa inferior
+      const pillText =
+        hasPattern && stState.num && stState.den
+          ? `Cada ${stState.den} ${stState.den === 1 ? 'ciclo' : 'ciclos'} de Do caben exactamente ${stState.num} ciclos → patrón limpio y repetitivo`
+          : 'Tardan muchos ciclos en coincidir → aparecen pulsaciones (batimientos) y tensión';
+      drawCanvasPill(ctx, W, H, W / 2, oscY + oscH - 22, pillText, stState.color, '#f8fafc');
+
+      // Actualizar métricas
+      ivRatioEl.textContent = stState.label;
+      ivFreqsEl.textContent = `${fmt(C4_HZ, 1)} Hz + ${fmt(f2, 1)} Hz`;
+      ivFeelEl.textContent = stState.feeling;
+      ivBadge.textContent = `Arrastra la cejilla en la cuerda inferior · ${stState.label}`;
+      ivDescTitle.textContent = stState.title;
+      ivDesc.textContent = stState.desc;
+    };
+
+    const setRatioFromX = (x: number, playNow = false) => {
+      const frac = clamp((x - strL) / strW, 0.45, 1);
+      const rawRatio = 1 / frac;
+      let snapped = rawRatio;
+      let num: number | null = null;
+      let den: number | null = null;
+      let label = `${fmt(rawRatio, 2)} : 1`;
+      let color = '#fb7185';
+      let feeling = 'Tensión libre';
+      let title = `Longitud libre (${Math.round(frac * 100)} %)`;
+      let desc = 'Prueba a acercar el puente a 1/2 (octava), 2/3 (quinta) o 3/4 (cuarta) para ver cómo encajan los bloques y desaparecen los choques.';
+
+      for (const it of INTERVAL_PRESETS) {
+        const ir = it.num / it.den;
+        if (Math.abs(rawRatio - ir) < 0.04) {
+          snapped = ir;
+          num = it.num;
+          den = it.den;
+          label = it.ratioLabel;
+          color = colorForInterval(it.num, it.den);
+          feeling = it.feeling;
+          title = `${it.name} (${it.ratioLabel})`;
+          desc = it.description;
+          break;
+        }
+      }
+      stState.ratio = snapped;
+      stState.num = num;
+      stState.den = den;
+      stState.label = label;
+      stState.color = color;
+      stState.feeling = feeling;
+      stState.title = title;
+      stState.desc = desc;
+
+      const now = performance.now();
+      if (playNow && now - stState.lastDragSound > 160) {
+        stState.lastDragSound = now;
+        stState.energy = 1;
+        stState.lastPluck = now;
+        playFreq(C4_HZ * snapped, 0.45, 0, 0.35);
+      }
+    };
+
+    stSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, stSetup.canvas, stSetup.w, stSetup.h);
+      if (y > 110 && y < 235) {
+        stState.dragging = true;
+        stSetup.canvas.classList.add('is-dragging');
+        stSetup.canvas.setPointerCapture(ev.pointerId);
+        setRatioFromX(x, true);
+      } else {
+        triggerStrings(false);
+      }
+    });
+    stSetup.canvas.addEventListener('pointermove', (ev) => {
+      if (!stState.dragging) return;
+      const { x } = getCanvasPos(ev, stSetup.canvas, stSetup.w, stSetup.h);
+      setRatioFromX(x, true);
+    });
+    const endStDrag = () => {
+      stState.dragging = false;
+      stSetup.canvas.classList.remove('is-dragging');
+    };
+    stSetup.canvas.addEventListener('pointerup', endStDrag);
+    stSetup.canvas.addEventListener('pointercancel', endStDrag);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-interval-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const it = INTERVAL_PRESETS.find((p) => p.id === btn.dataset.intervalBtn);
+        if (!it) return;
+        stState.ratio = it.num / it.den;
+        stState.num = it.num;
+        stState.den = it.den;
+        stState.label = it.ratioLabel;
+        stState.color = colorForInterval(it.num, it.den);
+        stState.feeling = it.feeling;
+        stState.title = `${it.name} (${it.ratioLabel})`;
+        stState.desc = it.description;
+        root.querySelectorAll<HTMLButtonElement>('[data-interval-btn]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        triggerStrings(false);
+      });
+    });
+
+    ivMotionBtn.addEventListener('click', () => {
+      stState.slowMotion = !stState.slowMotion;
+      ivMotionBtn.classList.toggle('is-active', stState.slowMotion);
+      ivMotionBtn.setAttribute('aria-pressed', String(stState.slowMotion));
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-iv-play-both]')!.addEventListener('click', () => triggerStrings(false));
+    root.querySelector<HTMLButtonElement>('[data-iv-play-seq]')!.addEventListener('click', () => triggerStrings(true));
+
+    // =========================================================================
+    // PASO 02: ACORDES Y PIANO VIVO
+    // =========================================================================
+    const chSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-chords]')!, 760, 240);
+    const chNameEl = root.querySelector<HTMLElement>('[data-ch-name]')!;
+    const chRatioEl = root.querySelector<HTMLElement>('[data-ch-ratio]')!;
+    const chFeelEl = root.querySelector<HTMLElement>('[data-ch-feel]')!;
+    const chBadge = root.querySelector<HTMLElement>('[data-ch-badge]')!;
+    const chDesc = root.querySelector<HTMLElement>('[data-ch-desc]')!;
+    const chArpBtn = root.querySelector<HTMLButtonElement>('[data-ch-arpeggio]')!;
+
+    const chState = {
+      semis: [0, 4, 7] as number[],
+      name: 'Do Mayor (C)',
+      emoji: '☀️',
+      ratio: '4 : 5 : 6',
+      color: '#a3e635',
+      feel: 'Alegre y estable',
+      desc: CHORD_PRESETS[0].description,
+      arpeggio: false,
+    };
+
+    const highlightPiano = (semis: number[]) => {
+      root.querySelectorAll<HTMLButtonElement>('[data-piano-key]').forEach((k) => {
+        const s = Number(k.dataset.pianoKey);
+        k.classList.toggle('is-lit', semis.includes(s));
+      });
+    };
+
+    const playChord = (semis: number[], dur = 1.25) => {
+      highlightPiano(semis);
+      semis.forEach((s, idx) => {
+        const delay = chState.arpeggio ? idx * 0.16 : 0;
+        playFreq(equalTempFreq(s), dur, delay, 0.3);
+      });
+    };
+
+    const renderChords = (now: number) => {
+      const { ctx, w: W, h: H } = chSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Mitad izquierda: forma de onda combinada
+      const wx = 20;
+      const wy = 48;
+      const ww = 472;
+      const wh = 172;
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      roundRectPath(ctx, wx, wy, ww, wh, 12);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.22)';
+      roundRectPath(ctx, wx, wy, ww, wh, 12);
+      ctx.stroke();
+
+      const freqs = chState.semis.map((s) => equalTempFreq(s));
+      const midY = wy + wh / 2;
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.beginPath(); ctx.moveTo(wx + 12, midY); ctx.lineTo(wx + ww - 12, midY); ctx.stroke();
+
+      ctx.strokeStyle = chState.color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      const phase = now * 0.0000012;
+      for (let i = 0; i <= 260; i++) {
+        const u = i / 260;
+        const x = wx + 14 + u * (ww - 28);
+        const y = midY - superposeWave(phase + u * 0.022, freqs) * 62;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Mitad derecha: barras de notas y frecuencias
+      const bx = 508;
+      const by = 48;
+      const bw = 232;
+      const bh = 172;
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      roundRectPath(ctx, bx, by, bw, bh, 12);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      roundRectPath(ctx, bx, by, bw, bh, 12);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Proporción: ${chState.ratio}`, bx + bw / 2, by + 20);
+
+      const cols = chState.semis.length;
+      const maxF = Math.max(...freqs, 520);
+      const slotW = (bw - 32) / Math.max(1, cols);
+      chState.semis.forEach((semi, idx) => {
+        const f = freqs[idx];
+        const barW = Math.min(34, slotW - 10);
+        const barH = (f / maxF) * 96;
+        const cx = bx + 16 + slotW * (idx + 0.5);
+        const yTop = by + 138 - barH;
+        ctx.fillStyle = chState.color;
+        roundRectPath(ctx, cx - barW / 2, yTop, barW, barH, 5);
+        ctx.fill();
+        ctx.fillStyle = '#ecfccb';
+        ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(noteNameFromSemitone(semi), cx, by + 152);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`${Math.round(f)}Hz`, cx, by + 165);
+      });
+
+      chNameEl.textContent = chState.name;
+      chRatioEl.textContent = chState.ratio;
+      chFeelEl.textContent = chState.feel;
+      chBadge.textContent = `${chState.emoji} ${chState.name} · Proporción ${chState.ratio}`;
+      chDesc.textContent = chState.desc;
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-chord-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopScheduled();
+        const ch = CHORD_PRESETS.find((c) => c.id === btn.dataset.chordBtn);
+        if (!ch) return;
+        chState.semis = [...ch.semitones];
+        chState.name = ch.name;
+        chState.emoji = ch.emoji;
+        chState.ratio = ch.ratioLabel;
+        chState.color = ch.color;
+        chState.feel = ch.feeling;
+        chState.desc = ch.description;
+        root.querySelectorAll<HTMLButtonElement>('[data-chord-btn]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        playChord(ch.semitones);
+      });
+    });
+
+    chArpBtn.addEventListener('click', () => {
+      chState.arpeggio = !chState.arpeggio;
+      chArpBtn.classList.toggle('is-active', chState.arpeggio);
+      chArpBtn.setAttribute('aria-pressed', String(chState.arpeggio));
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-ch-pop]')!.addEventListener('click', () => {
+      stopScheduled();
+      POP_PROGRESSION.forEach((step, idx) => {
+        const timer = window.setTimeout(() => {
+          const shifted = step.semitones.map((s) => s + 12);
+          chState.semis = shifted;
+          chState.name = `${step.label} (${step.symbol})`;
+          chState.emoji = '🎶';
+          chState.ratio = step.ratioLabel;
+          chState.color = ['#a3e635', '#38bdf8', '#c084fc', '#f59e0b'][idx];
+          chState.feel = 'Progresión Pop';
+          playChord(shifted, 1.05);
+        }, idx * 1050);
+        scheduledTimers.push(timer);
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-piano-key]').forEach((key) => {
+      key.addEventListener('pointerdown', () => {
+        const semi = Number(key.dataset.pianoKey);
+        key.classList.add('is-pressed');
+        playFreq(equalTempFreq(semi), 0.75, 0, 0.42);
+        window.setTimeout(() => key.classList.remove('is-pressed'), 260);
+      });
+    });
+    highlightPiano(chState.semis);
+
+    // =========================================================================
+    // PASO 03: ESCALAS DEL MUNDO (CÍRCULO DE 12 NOTAS)
+    // =========================================================================
+    const scSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-scales]')!, 760, 410);
+    const scFifthsIn = root.querySelector<HTMLInputElement>('[data-sc-fifths]')!;
+    const scFifthsLbl = root.querySelector<HTMLElement>('[data-sc-fifths-lbl]')!;
+    const scFifthsHint = root.querySelector<HTMLElement>('[data-sc-fifths-hint]')!;
+    const scBadge = root.querySelector<HTMLElement>('[data-sc-badge]')!;
+    const scDescTitle = root.querySelector<HTMLElement>('[data-sc-desc-title]')!;
+    const scDesc = root.querySelector<HTMLElement>('[data-sc-desc]')!;
+
+    const scState = {
+      mode: 'scale' as 'fifths' | 'scale',
+      fifths: 5,
+      scaleId: 'pentatonic',
+      activeSemi: -1,
+    };
+
+    const cCx = 380;
+    const cCy = 212;
+    const cR = 148;
+    const nodePos = (semi: number): [number, number] => {
+      const a = -Math.PI / 2 + (semi / 12) * Math.PI * 2;
+      return [cCx + Math.cos(a) * cR, cCy + Math.sin(a) * cR];
+    };
+
+    const renderScales = () => {
+      const { ctx, w: W, h: H } = scSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Aro base
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cCx, cCy, cR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      let litSemis: number[] = [];
+      let accent = '#a3e635';
+
+      if (scState.mode === 'fifths') {
+        const chain = pythagoreanFifthsChain(scState.fifths);
+        litSemis = chain.map((c) => c.semitoneApprox);
+        accent = scState.fifths === 5 ? '#a3e635' : scState.fifths === 12 ? '#fb7185' : '#38bdf8';
+
+        // Estrella de quintas
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        chain.forEach((step, idx) => {
+          const [x, y] = nodePos(step.semitoneApprox);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Texto central
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ecfccb';
+        ctx.font = '800 18px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`${scState.fifths} ${scState.fifths === 1 ? 'nota' : 'notas'}`, cCx, cCy - 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(
+          scState.fifths === 5
+            ? '¡Pentatónica!'
+            : scState.fifths === 7
+            ? '¡Escala Mayor!'
+            : scState.fifths === 12
+            ? '¡Coma de +23,5 cents!'
+            : 'Saltos de ×3/2',
+          cCx,
+          cCy + 16,
+        );
+      } else {
+        const scale = WORLD_SCALES.find((s) => s.id === scState.scaleId) || WORLD_SCALES[0];
+        litSemis = scale.semitones;
+        accent = scale.color;
+
+        // Polígono de la escala
+        ctx.beginPath();
+        scale.semitones.forEach((s, idx) => {
+          const [x, y] = nodePos(s);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = `${accent}2b`;
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(scale.name, cCx, cCy - 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`${scale.semitones.length} notas por octava`, cCx, cCy + 14);
+      }
+
+      // 12 nodos de notas
+      for (let i = 0; i < 12; i++) {
+        const [x, y] = nodePos(i);
+        const isLit = litSemis.includes(i);
+        const isActive = scState.activeSemi === i;
+        const r = isActive ? 24 : isLit ? 20 : 16;
+
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = isActive ? '#f8fafc' : isLit ? accent : '#0f232b';
+        ctx.fill();
+        ctx.strokeStyle = isLit ? '#ffffff' : 'rgba(148,163,184,0.38)';
+        ctx.lineWidth = isActive ? 3 : isLit ? 2 : 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = isActive || isLit ? '#04120b' : '#94a3b8';
+        ctx.font = isLit ? '800 12px "Plus Jakarta Sans", system-ui, sans-serif' : '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(NOTE_NAMES_ES[i], x, y + 0.5);
+      }
+
+      drawCanvasPill(
+        ctx, W, H, W / 2, H - 22,
+        'Haz clic en cualquier nota del círculo para escucharla',
+        accent, '#ecfccb',
+      );
+    };
+
+    const playScaleSequence = (semis: number[], stepMs = 260) => {
+      stopScheduled();
+      const seq = [...semis, 12];
+      seq.forEach((s, idx) => {
+        const t = window.setTimeout(() => {
+          scState.activeSemi = s % 12;
+          renderScales();
+          playFreq(equalTempFreq(s), 0.55, 0, 0.36);
+        }, idx * stepMs);
+        scheduledTimers.push(t);
+      });
+      scheduledTimers.push(
+        window.setTimeout(() => {
+          scState.activeSemi = -1;
+          renderScales();
+        }, seq.length * stepMs + 250),
+      );
+    };
+
+    const playImprov = () => {
+      stopScheduled();
+      const scale = WORLD_SCALES.find((s) => s.id === scState.scaleId) || WORLD_SCALES[0];
+      const base = [...scale.melodyPattern];
+      // Pequeña variación aleatoria respetando la escala para sonar musical
+      const phrase = base.map((deg, idx) => {
+        if (idx === 0 || idx === base.length - 1) return scale.semitones[0];
+        const randomShift = Math.random() > 0.65 ? (Math.random() > 0.5 ? 1 : -1) : 0;
+        const safeIdx = clamp(deg + randomShift, 0, scale.semitones.length - 1);
+        return scale.semitones[safeIdx] + (Math.random() > 0.78 ? 12 : 0);
+      });
+      phrase.forEach((s, idx) => {
+        const t = window.setTimeout(() => {
+          scState.activeSemi = s % 12;
+          renderScales();
+          playFreq(equalTempFreq(s), idx === phrase.length - 1 ? 0.95 : 0.48, 0, 0.38);
+        }, idx * 240);
+        scheduledTimers.push(t);
+      });
+      scheduledTimers.push(
+        window.setTimeout(() => {
+          scState.activeSemi = -1;
+          renderScales();
+        }, phrase.length * 240 + 400),
+      );
+    };
+
+    scSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, scSetup.canvas, scSetup.w, scSetup.h);
+      for (let i = 0; i < 12; i++) {
+        const [nx, ny] = nodePos(i);
+        if (Math.hypot(x - nx, y - ny) <= 24) {
+          scState.activeSemi = i;
+          renderScales();
+          playFreq(equalTempFreq(i), 0.7, 0, 0.42);
+          window.setTimeout(() => {
+            if (scState.activeSemi === i) { scState.activeSemi = -1; renderScales(); }
+          }, 300);
+          break;
+        }
+      }
+    });
+
+    scFifthsIn.addEventListener('input', () => {
+      scState.mode = 'fifths';
+      scState.fifths = Number(scFifthsIn.value);
+      scFifthsLbl.textContent = `${scState.fifths} ${scState.fifths === 1 ? 'nota' : 'notas'}`;
+      scFifthsHint.textContent =
+        scState.fifths === 5
+          ? '5 notas = ¡Pentatónica universal (Do, Re, Mi, Sol, La)!'
+          : scState.fifths === 7
+          ? '7 notas = ¡La escala mayor completa de piano!'
+          : scState.fifths === 12
+          ? '12 quintas: ¡no cierra exacto, sobran +23,5 cents!'
+          : `Apilando ${scState.fifths} saltos de quinta (×3/2).`;
+      scBadge.textContent = `Estrella pitagórica · ${scState.fifths} saltos de quinta (×3/2)`;
+      renderScales();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-scale-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const scale = WORLD_SCALES.find((s) => s.id === btn.dataset.scaleBtn);
+        if (!scale) return;
+        scState.mode = 'scale';
+        scState.scaleId = scale.id;
+        scDescTitle.textContent = `${scale.name} · ${scale.region}`;
+        scDesc.textContent = scale.description;
+        scBadge.textContent = `${scale.emoji} ${scale.name} · Clica cualquier nota del círculo`;
+        root.querySelectorAll<HTMLButtonElement>('[data-scale-btn]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        playScaleSequence(scale.semitones, 230);
+      });
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-sc-play]')!.addEventListener('click', () => {
+      if (scState.mode === 'fifths') {
+        const sorted = pythagoreanFifthsChain(scState.fifths)
+          .map((s) => s.semitoneApprox)
+          .sort((a, b) => a - b);
+        playScaleSequence(sorted, 240);
+      } else {
+        const scale = WORLD_SCALES.find((s) => s.id === scState.scaleId) || WORLD_SCALES[0];
+        playScaleSequence(scale.semitones, 230);
+      }
+    });
+    root.querySelector<HTMLButtonElement>('[data-sc-improv]')!.addEventListener('click', playImprov);
+
+    // =========================================================================
+    // PASO 04: RAÍCES Y LOGARITMOS (FRECUENCIAS + MÁSTIL DE GUITARRA)
+    // =========================================================================
+    const lgSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-logs]')!, 760, 380);
+    const lgSemiIn = root.querySelector<HTMLInputElement>('[data-lg-semi]')!;
+    const lgSemiLbl = root.querySelector<HTMLElement>('[data-lg-semi-lbl]')!;
+    const lgFreqEl = root.querySelector<HTMLElement>('[data-lg-freq]')!;
+    const lgMultEl = root.querySelector<HTMLElement>('[data-lg-mult]')!;
+    const lgPosEl = root.querySelector<HTMLElement>('[data-lg-pos]')!;
+
+    const lgState = { semi: 7 };
+    const fbX = 48;
+    const fbY = 238;
+    const fbW = 664;
+    const fbH = 88;
+    const halfScaleW = fbW; // El traste 12 se muestra a escala total (50% de la cuerda completa = todo el dibujo * 0.5)
+
+    const fretX = (fret: number) => fbX + fretPositionFraction(fret) * 2 * halfScaleW;
+
+    const renderLogs = () => {
+      const { ctx, w: W, h: H } = lgSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Mitad superior: gráfica exponencial de las 13 notas (Do4..Do5)
+      const gX = 48;
+      const gY = 48;
+      const gW = 664;
+      const gH = 148;
+      const slot = gW / 13;
+      const fMax = equalTempFreq(12);
+
+      for (let n = 0; n <= 12; n++) {
+        const f = equalTempFreq(n);
+        const bh = (f / fMax) * (gH - 28);
+        const x = gX + n * slot + 5;
+        const bw = slot - 10;
+        const y = gY + gH - 18 - bh;
+        const on = n === lgState.semi;
+
+        ctx.fillStyle = on ? '#a3e635' : 'rgba(56, 189, 248, 0.35)';
+        roundRectPath(ctx, x, y, bw, bh, 5);
+        ctx.fill();
+        if (on) {
+          ctx.strokeStyle = '#ecfccb';
+          ctx.lineWidth = 2;
+          roundRectPath(ctx, x, y, bw, bh, 5);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = on ? '#ecfccb' : '#94a3b8';
+        ctx.font = on ? '800 10px "Plus Jakarta Sans", system-ui, sans-serif' : '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(noteNameFromSemitone(n), x + bw / 2, gY + gH - 4);
+      }
+
+      // Mitad inferior: mástil de guitarra a escala matemática real (trastes 0..12)
+      ctx.fillStyle = '#3b2416';
+      roundRectPath(ctx, fbX, fbY, fbW, fbH, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#785032';
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, fbX, fbY, fbW, fbH, 8);
+      ctx.stroke();
+
+      // Líneas de trastes (0..12)
+      for (let n = 0; n <= 12; n++) {
+        const x = fretX(n);
+        ctx.strokeStyle = n === 0 ? '#f8fafc' : n === 12 ? '#a3e635' : '#cbd5e1';
+        ctx.lineWidth = n === 0 ? 5 : n === 12 ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(x, fbY);
+        ctx.lineTo(x, fbY + fbH);
+        ctx.stroke();
+
+        // Incrustaciones de guitarra (3, 5, 7, 9, 12)
+        if ([3, 5, 7, 9].includes(n)) {
+          const prevX = fretX(n - 1);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.beginPath();
+          ctx.arc((prevX + x) / 2, fbY + fbH / 2, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (n === 12) {
+          const prevX = fretX(11);
+          ctx.fillStyle = 'rgba(163,230,53,0.4)';
+          ctx.beginPath(); ctx.arc((prevX + x) / 2, fbY + fbH * 0.3, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc((prevX + x) / 2, fbY + fbH * 0.7, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = n === lgState.semi ? '#a3e635' : '#94a3b8';
+        ctx.font = n === lgState.semi ? '800 10.5px "Plus Jakarta Sans", system-ui, sans-serif' : '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(n), x, fbY + fbH + 16);
+      }
+
+      // Cuerda vibrante visual y marcador del traste elegido
+      const selX = fretX(lgState.semi);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(fbX, fbY + fbH / 2); ctx.lineTo(selX, fbY + fbH / 2); ctx.stroke();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(selX, fbY + fbH / 2); ctx.lineTo(fbX + fbW, fbY + fbH / 2); ctx.stroke();
+
+      ctx.fillStyle = '#a3e635';
+      ctx.beginPath(); ctx.arc(selX, fbY + fbH / 2, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#04120b'; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Mástil de guitarra real: los trastes se estrechan porque cada uno multiplica por 2^(1/12) · traste 12 = 50 % exacto', W / 2, H - 18);
+
+      const f = equalTempFreq(lgState.semi);
+      const mult = 2 ** (lgState.semi / 12);
+      const posPct = fretPositionFraction(lgState.semi) * 100;
+      const nName = noteNameFromSemitone(lgState.semi);
+      lgSemiLbl.textContent = `Traste ${lgState.semi} · ${nName}`;
+      lgSemiIn.value = String(lgState.semi);
+      lgFreqEl.textContent = `${fmt(f, 1)} Hz`;
+      lgMultEl.textContent = `×${fmt(mult, 4)}`;
+      lgPosEl.textContent = `${fmt(posPct, 1)} % de la cuerda`;
+    };
+
+    lgSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, lgSetup.canvas, lgSetup.w, lgSetup.h);
+      if (y < 210) {
+        const idx = Math.floor(((x - 48) / 664) * 13);
+        if (idx >= 0 && idx <= 12) {
+          lgState.semi = idx;
+          renderLogs();
+          playFreq(equalTempFreq(idx), 0.75, 0, 0.42);
+        }
+      } else {
+        // Encontrar traste más cercano
+        let best = 0;
+        let bestD = Infinity;
+        for (let n = 0; n <= 12; n++) {
+          const d = Math.abs(x - fretX(n));
+          if (d < bestD) { bestD = d; best = n; }
+        }
+        lgState.semi = best;
+        renderLogs();
+        const prev = timbre;
+        timbre = 'pluck';
+        playFreq(equalTempFreq(best), 0.85, 0, 0.42);
+        timbre = prev;
+      }
+    });
+
+    lgSemiIn.addEventListener('input', () => {
+      lgState.semi = Number(lgSemiIn.value);
+      renderLogs();
+      playFreq(equalTempFreq(lgState.semi), 0.45, 0, 0.35);
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-lg-play-note]')!.addEventListener('click', () => {
+      playFreq(equalTempFreq(lgState.semi), 0.9, 0, 0.45);
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-lg-comma]')!.addEventListener('click', () => {
+      const fPure = C4_HZ * 2;
+      const fComma = fPure * pythagoreanCommaRatio();
+      playFreq(fPure, 0.85, 0, 0.38);
+      playFreq(fComma, 0.85, 0.75, 0.38);
+      playFreq(fPure, 1.4, 1.65, 0.32);
+      playFreq(fComma, 1.4, 1.65, 0.32);
+    });
+
+    // Bucle de animación suave solo para la pestaña visible con ondas
+    const tick = (now: number) => {
+      if (activeTab === 'strings') renderStrings(now);
+      if (activeTab === 'chords') renderChords(now);
+      requestAnimationFrame(tick);
+    };
+    renderScales();
+    renderLogs();
+    requestAnimationFrame(tick);
+  }
+</script>
+
+<style>
+  .muslab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .muslab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .muslab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .muslab :global(.hl-lime) { color: #a3e635; }
+  .muslab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .muslab :global(.hl-cyan) { color: #38bdf8; }
+  .muslab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .muslab :global(.hl-amber) { color: #fbbf24; }
+  .muslab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .muslab :global(.hl-rose) { color: #fb7185; }
+
+  .muslab-topbar { align-items: center; display: flex; flex-wrap: wrap; gap: 0.65rem; justify-content: space-between; }
+  .muslab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .muslab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.38rem;
+    padding: 0.56rem 0.86rem;
+    white-space: nowrap;
+  }
+  .muslab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.66rem; padding: 0.18rem 0.42rem; }
+
+  .audio-bar { align-items: center; display: flex; gap: 0.4rem; }
+  .timbre-group { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 999px; display: inline-flex; padding: 0.18rem; }
+  .timbre-btn {
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    font: 700 0.68rem/1 var(--mono);
+    padding: 0.42rem 0.66rem;
+    white-space: nowrap;
+  }
+  .timbre-btn.is-active { background: var(--world-accent); color: #091406; }
+  .mute-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.92rem;
+    height: 32px;
+    width: 32px;
+  }
+
+  .muslab-panel { display: none; }
+  .muslab-panel.is-active { display: block; }
+
+  .muslab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .muslab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 264px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.42rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.78rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .interval-list, .scale-list { display: flex; flex-direction: column; gap: 0.34rem; }
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.72rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.54rem 0.72rem;
+    width: 100%;
+  }
+  .interval-btn, .chord-btn { justify-content: space-between; }
+  .ratio-tag { background: color-mix(in srgb, currentColor 14%, transparent); border-radius: 999px; font-size: 0.66rem; padding: 0.16rem 0.46rem; white-space: nowrap; }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-action-btn.is-primary { background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-raised)); border-color: var(--world-accent); color: var(--world-accent-ink); justify-content: center; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.7rem/1 var(--mono); padding: 0.24rem 0.56rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-rose { background: color-mix(in srgb, #f43f5e 18%, transparent); border: 1px solid #f43f5e; color: #be123c; }
+  :global([data-theme="dark"]) .slider-pill.is-rose { color: #fb7185; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-rose { accent-color: #f43f5e; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.4rem; }
+  .muslab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.5rem 0.7rem; }
+  .muslab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .muslab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.86rem/1.15 var(--mono); }
+
+  .chord-right-col { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+
+  .canvas-shell { align-items: center; background: #041217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-grabbable { cursor: pointer; touch-action: none; }
+  .lab-canvas.is-dragging { cursor: grabbing; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 22, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  /* Piano interactivo de 2 octavas */
+  .piano-wrap {
+    background: #0a171c;
+    border: 1px solid color-mix(in srgb, var(--world-accent) 28%, var(--line));
+    border-radius: 14px;
+    height: 168px;
+    overflow: hidden;
+    padding: 10px;
+    position: relative;
+    user-select: none;
+  }
+  .piano-whites { display: grid; gap: 2px; grid-template-columns: repeat(15, 1fr); height: 100%; }
+  .pkey-white {
+    align-items: flex-end;
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    border: 1px solid #94a3b8;
+    border-radius: 0 0 7px 7px;
+    color: #334155;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    padding-bottom: 8px;
+    transition: transform 0.05s, background 0.08s;
+  }
+  .pkey-white:hover { background: linear-gradient(180deg, #ecfccb 0%, #d9f99d 100%); }
+  .pkey-white.is-lit { background: linear-gradient(180deg, #bef264 0%, #84cc16 100%); border-color: #4d7c0f; color: #052e16; }
+  .pkey-white.is-pressed { transform: translateY(2px); }
+  .pkey-lbl { font: 800 0.65rem/1 var(--mono); pointer-events: none; }
+
+  .piano-blacks { inset: 10px 10px auto 10px; height: 58%; pointer-events: none; position: absolute; }
+  .pkey-black {
+    align-items: flex-end;
+    background: linear-gradient(180deg, #1e293b 0%, #020617 100%);
+    border: 1px solid #020617;
+    border-radius: 0 0 5px 5px;
+    color: #94a3b8;
+    cursor: pointer;
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    padding-bottom: 6px;
+    pointer-events: auto;
+    position: absolute;
+    transform: translateX(-50%);
+    width: 4.5%;
+    z-index: 3;
+  }
+  .pkey-black:hover { background: linear-gradient(180deg, #334155 0%, #0f172a 100%); }
+  .pkey-black.is-lit { background: linear-gradient(180deg, #65a30d 0%, #3f6212 100%); border-color: #a3e635; color: #ecfccb; }
+  .pkey-black.is-pressed { transform: translate(-50%, 2px); }
+  .pkey-blbl { font: 700 0.48rem/1 var(--mono); pointer-events: none; }
+
+  .formula-grid-2 { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.94rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-2 { grid-template-columns: 1fr; }
+    .piano-wrap { height: 138px; }
+    .pkey-blbl { display: none; }
+  }
+</style>

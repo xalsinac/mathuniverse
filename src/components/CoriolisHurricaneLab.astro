@@ -1,0 +1,2241 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+// Laboratorio interactivo paso a paso: ¿Por qué en el ecuador no hay huracanes?
+// Paso 01: El tiovivo (dos vistas sincronizadas, sin fórmulas)
+// Paso 02: Simulador vivo de huracanes + mapa histórico con franja ecuatorial vacía
+// Paso 03: El mito del desagüe (Número de Rossby)
+// Paso 04: Las fórmulas (KaTeX + corte meridiano de la Tierra + gráfica sen(φ))
+
+const formulaSpeedHtml = katex.renderToString(
+  'v(\\varphi) = \\omega\\,R\\,\\cos\\varphi',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaVectorHtml = katex.renderToString(
+  '\\vec{a}_c = -2\\,(\\vec{\\omega} \\times \\vec{v})',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaHorizHtml = katex.renderToString(
+  'a_{c,\\,\\text{horiz}} = 2\\,\\omega\\,v\\,\\sin\\varphi',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="corlab" data-cor-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="corlab-tabs" role="tablist" aria-label="Pasos del laboratorio Coriolis">
+    <button type="button" role="tab" aria-selected="true" class="corlab-tab is-active" data-cor-tab="carousel">
+      <span class="tab-num">01</span>
+      <span class="tab-label">El tiovivo</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="corlab-tab" data-cor-tab="earth3d">
+      <span class="tab-num">02</span>
+      <span class="tab-label">La Tierra en 3D</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="corlab-tab" data-cor-tab="hurricane">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Huracanes y ecuador</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="corlab-tab" data-cor-tab="rossby">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Mito del desagüe</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="corlab-tab" data-cor-tab="math">
+      <span class="tab-num">05</span>
+      <span class="tab-label">Las fórmulas</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: EL TIOVIVO (SIN FÓRMULAS) ==================== -->
+  <div class="corlab-panel is-active" data-cor-panel="carousel" role="tabpanel">
+    <div class="corlab-card">
+      <div class="corlab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 5 · Intuición pura (sin una sola fórmula)</span>
+          <h2>Una pelota viaja <span class="hl-lime">recta</span>… pero desde dentro parece <span class="hl-cyan">curvarse sola</span></h2>
+          <p class="subdesc">
+            Imagina que estás en un tiovivo girando y lanzas una pelota hacia el centro. Mira los <strong>dos círculos a la vez</strong>: es exactamente el mismo lanzamiento visto desde un dron (izquierda) y visto por ti sentado en el tiovivo (derecha).
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del tiovivo">
+          <div class="sb-group">
+            <span class="sb-label">Sentido de giro (como la Tierra)</span>
+            <button type="button" class="sb-btn is-active" data-spin-dir="1" aria-pressed="true">↺ Norte (antihorario)</button>
+            <button type="button" class="sb-btn is-cyan" data-spin-dir="-1" aria-pressed="false">↻ Sur (horario)</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Velocidad de giro</span>
+              <strong class="slider-pill is-lime" data-spin-spd-lbl>1,4×</strong>
+            </div>
+            <input type="range" min="0" max="3" step="0.1" value="1.4" class="lab-slider is-lime" data-spin-spd aria-label="Velocidad de rotación del tiovivo" />
+            <div class="slider-ends">
+              <small>Quieto (0×)</small>
+              <small>Rápido (3×)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Acciones</span>
+            <button type="button" class="sb-action-btn is-primary" data-ball-fire>🎯 Lanzar pelota</button>
+            <button type="button" class="sb-btn is-active" data-ball-trail aria-pressed="true">✨ Mostrar estela</button>
+            <button type="button" class="sb-btn" data-spin-pause aria-pressed="false">⏸️ Pausar giro</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="mini-tip" data-carousel-verdict>
+              <strong>¡Mira el truco!</strong>
+              <p>Al girar <strong>↺ antihorario</strong> (hemisferio Norte), la pelota se desvía hacia su <strong>derecha</strong> dentro del tiovivo.</p>
+            </div>
+          </div>
+        </aside>
+
+        <div class="dual-canvas-grid">
+          <div class="canvas-card">
+            <div class="cc-head">
+              <strong>🎥 Vista desde fuera (dron quieto)</strong>
+              <span class="cc-tag is-lime">Línea recta real</span>
+            </div>
+            <canvas class="round-canvas" data-canvas-inertial aria-label="Vista del tiovivo desde fuera donde la pelota viaja en línea recta"></canvas>
+          </div>
+
+          <div class="canvas-card">
+            <div class="cc-head">
+              <strong>🪑 Vista desde el tiovivo (tú dentro)</strong>
+              <span class="cc-tag is-cyan">Curva de Coriolis</span>
+            </div>
+            <canvas class="round-canvas" data-canvas-rotating aria-label="Vista desde el tiovivo donde la pelota parece curvarse por Coriolis"></canvas>
+          </div>
+          <small class="dual-hint">Pulsa en cualquiera de los dos círculos para elegir hacia dónde lanzar.</small>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El gran secreto en una frase</strong>
+        <p>
+          <strong>No hay ningún «imán invisible»</strong> empujando la pelota de lado. La pelota sigue en línea recta, pero el suelo (la Tierra) se gira mientras ella vuela. A ese desvío aparente desde nuestro punto de vista lo llamamos <strong>efecto Coriolis</strong>.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-cor-goto="earth3d">
+          Siguiente: La Tierra gira en 3D →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: LA TIERRA EN 3D ==================== -->
+  <div class="corlab-panel" data-cor-panel="earth3d" role="tabpanel">
+    <div class="corlab-card">
+      <div class="corlab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 5 · El puente del tiovivo al planeta real</span>
+          <h2>La Tierra gira a <span class="hl-amber">1.670 km/h</span>… y arrastra el aire como una <span class="hl-cyan">cucharilla en una taza de café</span></h2>
+          <p class="subdesc">
+            Cada punto del planeta da una vuelta entera cada 24 horas, pero <strong>no todos recorren la misma distancia</strong>. En el ecuador el suelo corre a <strong>1.670 km/h</strong>, en España a unos <strong>1.250 km/h</strong> y en el Polo Norte a <strong>0 km/h</strong>. Por eso, cuando el aire viaja hacia el norte o hacia el sur, se adelanta o se queda atrás y empieza a girar.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de la Tierra 3D">
+          <div class="sb-group">
+            <span class="sb-label">Punto de vista en 3D</span>
+            <button type="button" class="sb-btn is-active" data-earth-cam="tilt" aria-pressed="true">🌍 Vista 3D inclinada</button>
+            <button type="button" class="sb-btn" data-earth-cam="pole" aria-pressed="false">⬆️ Desde el Polo Norte</button>
+            <button type="button" class="sb-btn" data-earth-cam="equator" aria-pressed="false">➡️ Frente al Ecuador</button>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Visualizar el aire</span>
+            <button type="button" class="sb-btn is-active" data-earth-winds aria-pressed="true">🌬️ Corrientes (efecto cucharilla)</button>
+            <button type="button" class="sb-action-btn is-primary" data-earth-packet>🎯 Lanzar aire: Ecuador → Norte</button>
+            <button type="button" class="sb-btn" data-earth-pause aria-pressed="false">⏸️ Pausar giro</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="mini-tip">
+              <strong>☕ La analogía del café</strong>
+              <p>
+                Cuando remueves un café y levantas la cucharilla, el líquido no se frena a la vez: se queda retrasado y forma remolinos. Prueba la vista <strong>⬆️ Desde el Polo Norte</strong>: verás que la Tierra es literalmente el <strong>tiovivo del Paso 01</strong>.
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell earth3d-shell">
+          <canvas
+            class="lab-canvas earth3d-canvas"
+            data-canvas-earth3d
+            aria-label="Globo terráqueo 3D interactivo mostrando las velocidades de rotación y cómo se curva el aire"
+          ></canvas>
+          <div class="canvas-badge-tl" data-earth-badge>🌍 Vista 3D inclinada · Oeste → Este</div>
+          <div class="canvas-hint-br">Arrastra el globo para girarlo en 3D</div>
+        </div>
+      </div>
+
+      <div class="coffee-strip">
+        <div class="cs-step">
+          <span class="cs-num">1</span>
+          <div>
+            <strong>Sale del ecuador (rápido)</strong>
+            <p>Una masa de aire nace sobre un suelo que ya corre a <strong>1.670 km/h</strong> hacia el Este.</p>
+          </div>
+        </div>
+        <div class="cs-step">
+          <span class="cs-num">2</span>
+          <div>
+            <strong>Viaja hacia el norte (más lento)</strong>
+            <p>Al subir a 45° N, el suelo de abajo solo va a <strong>1.180 km/h</strong>… pero el aire conserva su inercia rápida.</p>
+          </div>
+        </div>
+        <div class="cs-step">
+          <span class="cs-num">3</span>
+          <div>
+            <strong>Se adelanta hacia la derecha</strong>
+            <p>Desde el suelo vemos el viento <strong>curvarse al Este</strong>. En el hemisferio Sur pasa exactamente lo opuesto.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-cor-goto="carousel">← El tiovivo</button>
+        <button type="button" class="step-nav-btn is-next" data-cor-goto="hurricane">
+          Siguiente: Huracanes y el ecuador →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: HURACANES Y ECUADOR ==================== -->
+  <div class="corlab-panel" data-cor-panel="hurricane" role="tabpanel">
+    <div class="corlab-card">
+      <div class="corlab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 5 · Simulador atmosférico en tiempo real</span>
+          <h2>¿Por qué <span class="hl-amber">en el ecuador no nacen huracanes</span>?</h2>
+          <p class="subdesc">
+            El aire siempre intenta entrar hacia una borrasca (<code>L</code>, baja presión). En latitudes medias, el efecto Coriolis lo desvía de lado y lo hace <strong>girar en espiral</strong>. En el ecuador la desviación es <strong>cero</strong>: el aire entra recto y rellena la borrasca antes de que pueda girar.
+          </p>
+        </div>
+      </div>
+
+      <div class="presets-bar presets-4" role="group" aria-label="Latitudes de ejemplo">
+        <button type="button" class="preset-btn is-lime is-active" data-lat-preset="22" aria-pressed="true">🌀 Caribe · 22° N</button>
+        <button type="button" class="preset-btn is-amber" data-lat-preset="0" aria-pressed="false">☀️ Ecuador · 0° (¡No gira!)</button>
+        <button type="button" class="preset-btn is-cyan" data-lat-preset="-22" aria-pressed="false">🌊 Madagascar · 22° S</button>
+        <button type="button" class="preset-btn is-rose" data-lat-preset="55" aria-pressed="false">❄️ Mar frío · 55° N</button>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del simulador de huracanes">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Latitud (φ)</span>
+              <strong class="slider-pill is-lime" data-hur-lat-lbl>22° N</strong>
+            </div>
+            <input type="range" min="-60" max="60" step="1" value="22" class="lab-slider is-lime" data-hur-lat aria-label="Latitud en grados de -60 a 60" />
+            <div class="slider-ends">
+              <small>60° S</small>
+              <small>0° Ecuador</small>
+              <small>60° N</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">En esta latitud</span>
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Velocidad de la Tierra</span>
+                <strong data-hur-speed>1.550 km/h</strong>
+              </div>
+              <div class="m-card">
+                <span>Factor Coriolis · sen(φ)</span>
+                <strong class="hl-cyan" data-hur-sin>+0,37</strong>
+              </div>
+              <div class="m-card" data-hur-diag-card>
+                <span>¿Nace un huracán?</span>
+                <strong class="hl-lime" data-hur-diag>↺ Sí (antihorario)</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-btn" data-hur-map-toggle aria-pressed="false">
+              🗺️ Ver mapa histórico (150 años)
+            </button>
+          </div>
+        </aside>
+
+        <div class="canvas-shell hur-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-hurricane
+            aria-label="Simulador de viento formando un huracán según la latitud o mapa histórico mundial"
+          ></canvas>
+          <div class="canvas-badge-tl" data-hur-badge>🌀 22° N · Espiral antihoraria ↺</div>
+          <div class="canvas-hint-br" data-hur-hint>180 partículas de aire hacia baja presión (L)</div>
+        </div>
+      </div>
+
+      <!-- Sección ilustrada: Los 3 ingredientes para que nazca un huracán -->
+      <section class="hurricane-recipe" aria-label="Los 3 ingredientes para que nazca un huracán">
+        <div class="hr-head">
+          <span class="step-kicker">Anatomía de un huracán · Guía visual</span>
+          <h3>Los <strong>3 ingredientes obligatorios</strong> para que nazca una tormenta gigante</h3>
+          <p>
+            No basta con que el planeta gire: hacen falta estas tres piezas a la vez. Si falla <strong>una sola</strong>, la tormenta se apaga o nunca llega a girar.
+          </p>
+        </div>
+
+        <div class="recipe-grid">
+          <!-- Ingrediente 1: Océano caliente -->
+          <article class="recipe-card is-heat">
+            <div class="rc-svg-wrap">
+              <svg viewBox="0 0 240 120" class="rc-svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="rec-sea" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#ea580c" stop-opacity="0.85" />
+                    <stop offset="100%" stop-color="#7c2d12" />
+                  </linearGradient>
+                  <linearGradient id="rec-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#041824" />
+                    <stop offset="100%" stop-color="#1e293b" />
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="120" fill="url(#rec-sky)" />
+                <rect x="0" y="88" width="240" height="32" fill="url(#rec-sea)" />
+                <path d="M0 88 Q20 83 40 88 T80 88 T120 88 T160 88 T200 88 T240 88" fill="none" stroke="#fde047" stroke-opacity="0.7" stroke-width="1.5" />
+                <text x="120" y="109" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" font-weight="800" fill="#fef08a">OCÉANO &gt; 26,5 °C</text>
+
+                <!-- Nube de tormenta alta -->
+                <g fill="#cbd5e1" fill-opacity="0.85">
+                  <ellipse cx="120" cy="30" rx="46" ry="16" />
+                  <ellipse cx="90" cy="34" rx="22" ry="12" />
+                  <ellipse cx="150" cy="34" rx="22" ry="12" />
+                </g>
+
+                <!-- Vapor caliente subiendo -->
+                <g fill="none" stroke="#fb923c" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M98 84 C92 72 104 62 98 48" />
+                  <path d="M120 84 C114 70 126 60 120 46" stroke="#fde047" />
+                  <path d="M142 84 C136 72 148 62 142 48" />
+                </g>
+                <path d="M115 51 L120 43 L125 51" fill="none" stroke="#fde047" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+
+                <!-- Aire lateral entrando hacia el vacío L -->
+                <g fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M18 76 L76 76" />
+                  <path d="M71 72 L78 76 L71 80" />
+                  <path d="M222 76 L164 76" />
+                  <path d="M169 72 L162 76 L169 80" />
+                </g>
+                <circle cx="120" cy="76" r="9.5" fill="#051c14" stroke="#fde047" stroke-width="1.4" />
+                <text x="120" y="79.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" font-weight="900" fill="#fef08a">L</text>
+              </svg>
+            </div>
+            <div class="rc-body">
+              <span class="rc-tag is-heat">Ingrediente 1 · El motor</span>
+              <h4>Océano caliente (&gt; 26,5 °C)</h4>
+              <p>
+                El agua tibia evapora muchísimo vapor hacia arriba. Al subir ese aire caliente, debajo queda un <strong>«vacío» de baja presión (<code>L</code>)</strong> que succiona aire de los lados.
+              </p>
+              <small><strong>Por eso en 55° N no nace:</strong> aunque Coriolis sea muy fuerte en Islandia, el mar está demasiado frío para encender el motor.</small>
+            </div>
+          </article>
+
+          <!-- Ingrediente 2: Efecto Coriolis -->
+          <article class="recipe-card is-spin">
+            <div class="rc-svg-wrap">
+              <svg viewBox="0 0 240 120" class="rc-svg" aria-hidden="true">
+                <rect width="120" height="120" fill="#1b1606" />
+                <rect x="120" width="120" height="120" fill="#062116" />
+                <line x1="120" y1="0" x2="120" y2="120" stroke="#94a3b8" stroke-opacity="0.35" stroke-dasharray="4 3" />
+
+                <!-- Mitad izquierda: Ecuador 0° -->
+                <text x="60" y="18" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.2" font-weight="800" fill="#fde047">0° ECUADOR</text>
+                <g stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round">
+                  <line x1="60" y1="30" x2="60" y2="52" />
+                  <line x1="60" y1="98" x2="60" y2="76" />
+                  <line x1="26" y1="64" x2="48" y2="64" />
+                  <line x1="94" y1="64" x2="72" y2="64" />
+                </g>
+                <circle cx="60" cy="64" r="10" fill="#451a03" stroke="#fde047" stroke-width="1.4" />
+                <text x="60" y="67.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" font-weight="900" fill="#fef08a">L</text>
+                <text x="60" y="112" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.4" font-weight="800" fill="#fda4af">✕ se rellena y muere</text>
+
+                <!-- Mitad derecha: 22° N -->
+                <text x="180" y="18" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.2" font-weight="800" fill="#bef264">22° N · CORIOLIS</text>
+                <g fill="none" stroke="#a3e635" stroke-width="2" stroke-linecap="round">
+                  <path d="M180 28 C206 30 212 52 194 60" />
+                  <path d="M180 100 C154 98 148 76 166 68" />
+                  <path d="M144 64 C146 38 168 32 176 50" />
+                  <path d="M216 64 C214 90 192 96 184 78" />
+                </g>
+                <circle cx="180" cy="64" r="10" fill="#05210f" stroke="#bef264" stroke-width="1.6" />
+                <text x="180" y="67.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="900" fill="#bef264">↺</text>
+                <text x="180" y="112" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.4" font-weight="800" fill="#bef264">✓ gira y crece</text>
+              </svg>
+            </div>
+            <div class="rc-body">
+              <span class="rc-tag is-spin">Ingrediente 2 · La cucharilla</span>
+              <h4>Efecto Coriolis (|φ| &gt; 5°)</h4>
+              <p>
+                Si el aire entra <strong>recto</strong> hacia <code>L</code>, rellena el vacío al instante y apaga la tormenta. Con Coriolis, el aire se desvía de lado y empieza a <strong>girar alrededor del ojo</strong> sin taponarlo nunca.
+              </p>
+              <small><strong>Por eso el ecuador está vacío:</strong> entre 5° S y 5° N el desvío es casi cero (<code>sen 0° = 0</code>) y no hay quien «remueva» el remolino.</small>
+            </div>
+          </article>
+
+          <!-- Ingrediente 3: Poco viento cruzado arriba -->
+          <article class="recipe-card is-shear">
+            <div class="rc-svg-wrap">
+              <svg viewBox="0 0 240 120" class="rc-svg" aria-hidden="true">
+                <rect width="120" height="120" fill="#062118" />
+                <rect x="120" width="120" height="120" fill="#210b12" />
+                <line x1="120" y1="0" x2="120" y2="120" stroke="#94a3b8" stroke-opacity="0.35" stroke-dasharray="4 3" />
+
+                <!-- Izquierda: chimenea vertical intacta -->
+                <text x="60" y="18" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8" font-weight="800" fill="#bef264">POCO VIENTO</text>
+                <rect x="44" y="34" width="32" height="58" rx="6" fill="#a3e635" fill-opacity="0.22" stroke="#bef264" stroke-width="1.6" />
+                <ellipse cx="60" cy="34" rx="28" ry="8" fill="#ecfccb" fill-opacity="0.72" />
+                <path d="M60 86 L60 44" stroke="#bef264" stroke-width="2" stroke-linecap="round" />
+                <path d="M55 49 L60 42 L65 49" fill="none" stroke="#bef264" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <text x="60" y="112" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.4" font-weight="800" fill="#bef264">✓ chimenea unida</text>
+
+                <!-- Derecha: cizalladura cortando la cima -->
+                <text x="180" y="18" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8" font-weight="800" fill="#fda4af">VIENTO CRUZADO</text>
+                <rect x="152" y="64" width="28" height="28" rx="5" fill="#f87171" fill-opacity="0.22" stroke="#f87171" stroke-width="1.4" />
+                <ellipse cx="204" cy="38" rx="26" ry="8" fill="#fca5a5" fill-opacity="0.6" />
+                <g stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="130" y1="42" x2="210" y2="42" />
+                  <path d="M204 37 L212 42 L204 47" fill="none" />
+                  <line x1="136" y1="54" x2="196" y2="54" stroke-opacity="0.65" />
+                </g>
+                <text x="180" y="112" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.4" font-weight="800" fill="#fda4af">✕ la parte en dos</text>
+              </svg>
+            </div>
+            <div class="rc-body">
+              <span class="rc-tag is-shear">Ingrediente 3 · La chimenea libre</span>
+              <h4>Poco viento cruzado en altura</h4>
+              <p>
+                Un huracán funciona como una chimenea gigante de <strong>15 km de alto</strong>: entra aire caliente abajo y sale expulsado arriba. Si allá arriba sopla un viento lateral muy fuerte, <strong>«decapita» la columna</strong> y frena la tormenta.
+              </p>
+              <small><strong>En resumen:</strong> calor para succionar + Coriolis para girar + cielo calmado arriba para mantenerse recto.</small>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-cor-goto="earth3d">← La Tierra en 3D</button>
+        <button type="button" class="step-nav-btn is-next" data-cor-goto="rossby">
+          Siguiente: Mito del desagüe →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: MITO DEL DESAGÜE (ROSSBY) ==================== -->
+  <div class="corlab-panel" data-cor-panel="rossby" role="tabpanel">
+    <div class="corlab-card">
+      <div class="corlab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 5 · Desmontando el mito famoso</span>
+          <h2>¿El agua del lavabo gira al revés en <span class="hl-rose">Australia</span>?</h2>
+          <p class="subdesc">
+            Spoiler: <strong>no</strong>. Para saber si Coriolis importa o es irrelevante, los físicos comparan tamaño y velocidad en un solo número llamado <strong>Número de Rossby (Ro)</strong>. Si es pequeño (&lt; 2), manda Coriolis; si es gigante (&gt; 10), manda la forma del desagüe.
+          </p>
+        </div>
+      </div>
+
+      <div class="presets-bar presets-4" role="group" aria-label="Escenarios del número de Rossby">
+        <button type="button" class="preset-btn is-lime is-active" data-ro-preset="hurricane" aria-pressed="true">🌀 Huracán</button>
+        <button type="button" class="preset-btn is-cyan" data-ro-preset="plane" aria-pressed="false">✈️ Avión comercial</button>
+        <button type="button" class="preset-btn is-amber" data-ro-preset="ball" aria-pressed="false">⚽ Balón de fútbol</button>
+        <button type="button" class="preset-btn is-rose" data-ro-preset="sink" aria-pressed="false">🚰 Desagüe lavabo</button>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Parámetros de tamaño, velocidad y latitud">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Tamaño / recorrido (L)</span>
+              <strong class="slider-pill is-lime" data-ro-l-lbl>500 km</strong>
+            </div>
+            <input type="range" min="-1" max="6.3" step="0.05" value="5.7" class="lab-slider is-lime" data-ro-l aria-label="Tamaño característico en escala logarítmica" />
+            <div class="slider-ends">
+              <small>0,1 m</small>
+              <small>100 m</small>
+              <small>2.000 km</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Velocidad (v)</span>
+              <strong class="slider-pill is-cyan" data-ro-v-lbl>50 m/s</strong>
+            </div>
+            <input type="range" min="0.2" max="300" step="0.2" value="50" class="lab-slider is-cyan" data-ro-v aria-label="Velocidad en metros por segundo" />
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Latitud (φ)</span>
+              <strong class="slider-pill is-amber" data-ro-lat-lbl>25° N</strong>
+            </div>
+            <input type="range" min="5" max="65" step="1" value="25" class="lab-slider is-amber" data-ro-lat aria-label="Latitud entre 5 y 65 grados" />
+          </div>
+        </aside>
+
+        <div class="rossby-stage">
+          <div class="ro-verdict-card" data-ro-verdict-card>
+            <div class="ro-top">
+              <span class="ro-kicker" data-ro-name>🌀 Huracán tropical</span>
+              <strong class="ro-num" data-ro-value>Ro = 1,6</strong>
+            </div>
+            <h3 data-ro-headline>Coriolis DOMINA la trayectoria</h3>
+            <p data-ro-desc></p>
+          </div>
+
+          <div class="ro-gauge-card">
+            <div class="ro-gauge-labels">
+              <span><strong>Ro &lt; 2</strong> · Manda Coriolis</span>
+              <span><strong>Ro ≈ 10</strong> · Efecto leve</span>
+              <span><strong>Ro &gt; 100</strong> · Despreciable</span>
+            </div>
+            <div class="ro-track">
+              <div class="ro-zone-on"></div>
+              <div class="ro-zone-mid"></div>
+              <div class="ro-zone-off"></div>
+              <div class="ro-marker" data-ro-marker></div>
+            </div>
+            <div class="ro-ticks">
+              <span>0,1</span>
+              <span>1</span>
+              <span>10</span>
+              <span>100</span>
+              <span>1.000</span>
+              <span>10.000+</span>
+            </div>
+          </div>
+
+          <div class="ro-stats-row">
+            <div class="m-card">
+              <span>Aceleración Coriolis</span>
+              <strong class="hl-cyan" data-ro-accel>—</strong>
+            </div>
+            <div class="m-card">
+              <span>Desvío aprox. en un trayecto</span>
+              <strong class="hl-amber" data-ro-drift>—</strong>
+            </div>
+            <div class="m-card">
+              <span>Fuerza dominante</span>
+              <strong class="hl-lime" data-ro-boss>Rotación terrestre</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué el mito del lavabo es tan famoso?</strong>
+        <p>
+          En un lavabo de <code>40 cm</code> la aceleración de Coriolis es unas <strong>10.000 veces más débil</strong> que cualquier pequeña asimetría del desagüe, un soplo de aire o cómo echaste el agua. Solo en experimentos de laboratorio perfectamente sellados y en reposo durante horas (como hizo Ascher Shapiro en el MIT en 1962) se consigue notar ese giro diminuto.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-cor-goto="hurricane">← Huracanes y ecuador</button>
+        <button type="button" class="step-nav-btn is-next" data-cor-goto="math">
+          Siguiente: Las fórmulas (KaTeX) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: LAS FÓRMULAS (TRIGONOMETRÍA Y 2.º BACH) ==================== -->
+  <div class="corlab-panel" data-cor-panel="math" role="tabpanel">
+    <div class="corlab-card">
+      <div class="corlab-head">
+        <div>
+          <span class="step-kicker">Paso 5 de 5 · Nivel científico · Trigonometría y producto vectorial</span>
+          <h2>De dónde sale todo: <span class="hl-cyan">cos(φ)</span>, <span class="hl-lime">sen(φ)</span> y un producto vectorial</h2>
+          <p class="subdesc">
+            Mueve la latitud <strong>φ</strong> y la velocidad del viento <strong>v</strong> para conectar al instante la geometría de la esfera terrestre con la gráfica de la función seno.
+          </p>
+        </div>
+      </div>
+
+      <div class="formula-grid-3">
+        <div class="df-card">
+          <span class="df-label">Velocidad del suelo</span>
+          <div class="df-math" set:html={formulaSpeedHtml} />
+          <small>En el ecuador (<code>cos 0° = 1</code>) giras a <strong>1.670 km/h</strong>. En los polos (<code>cos 90° = 0</code>), no te desplazas.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Fórmula 3D (2.º Bach)</span>
+          <div class="df-math" set:html={formulaVectorHtml} />
+          <small>El producto vectorial <code>ω × v</code> explica en una línea que el desvío sea perpendicular y cambie de signo al cruzar el ecuador.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Desvío horizontal</span>
+          <div class="df-math" set:html={formulaHorizHtml} />
+          <small>Como depende de <strong>sen(φ)</strong>, en <code>φ = 0°</code> se anula por completo: <strong>por eso allí no hay huracanes.</strong></small>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de latitud y velocidad del viento">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Latitud (φ)</span>
+              <strong class="slider-pill is-lime" data-m-lat-lbl>25° N</strong>
+            </div>
+            <input type="range" min="-90" max="90" step="1" value="25" class="lab-slider is-lime" data-m-lat aria-label="Latitud de -90 a 90 grados" />
+            <div class="slider-ends">
+              <small>90° S</small>
+              <small>0°</small>
+              <small>90° N</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Velocidad del viento</span>
+              <strong class="slider-pill is-cyan" data-m-v-lbl>180 km/h</strong>
+            </div>
+            <input type="range" min="20" max="250" step="5" value="180" class="lab-slider is-cyan" data-m-v aria-label="Velocidad del viento en km/h" />
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Valores exactos ahora</span>
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Radio paralelo · R cos(φ)</span>
+                <strong data-m-radius>5.774 km</strong>
+              </div>
+              <div class="m-card">
+                <span>Velocidad terrestre</span>
+                <strong class="hl-amber" data-m-earthv>1.515 km/h</strong>
+              </div>
+              <div class="m-card">
+                <span>a_c horizontal</span>
+                <strong class="hl-cyan" data-m-ac>0,0031 m/s²</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="math-canvas-pair">
+          <div class="canvas-card">
+            <div class="cc-head">
+              <strong>🌍 Corte meridiano de la Tierra</strong>
+              <span class="cc-tag is-lime" data-m-tag-earth>R cos(25°)</span>
+            </div>
+            <canvas class="math-canvas" data-canvas-meridian aria-label="Corte meridiano de la Tierra mostrando el radio paralelo R cos phi"></canvas>
+          </div>
+          <div class="canvas-card">
+            <div class="cc-head">
+              <strong>📈 Curva de sen(φ) · Fuerza Coriolis</strong>
+              <span class="cc-tag is-cyan" data-m-tag-sin>sen(25°) = +0,42</span>
+            </div>
+            <canvas class="math-canvas" data-canvas-sine aria-label="Gráfica de seno de phi con la franja ecuatorial vacía marcada"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-cor-goto="rossby">← Mito del desagüe</button>
+        <button type="button" class="step-nav-btn is-next" data-cor-goto="carousel">↺ Volver al tiovivo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    coriolisHorizontalAccel,
+    coriolisParameter,
+    earthLinearSpeedKmh,
+    EARTH_RADIUS_KM,
+    inertialToRotating,
+    rossbyNumber,
+  } from '../lib/coriolisPhysics';
+
+  const root = document.querySelector<HTMLElement>('[data-cor-lab]');
+  if (root) {
+    const setupHiDpi = (canvas: HTMLCanvasElement, w: number, h: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(dpr, dpr);
+      return { ctx, w, h };
+    };
+
+    const fmt = (n: number, dec = 2) => n.toFixed(dec).replace('.', ',');
+
+    // -------------------------------------------------------------------------
+    // Navegación por pestañas
+    // -------------------------------------------------------------------------
+    let activeTab = 'carousel';
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-cor-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-cor-panel]');
+
+    const activateTab = (id: string, scrollTop = false) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.corTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.corPanel === id));
+
+      if (id === 'earth3d') renderEarth3D();
+      if (id === 'rossby') updateRossby();
+      if (id === 'math') renderMathTab();
+      syncLoop();
+      if (scrollTop) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => activateTab(t.dataset.corTab || 'carousel')));
+    root.querySelectorAll<HTMLButtonElement>('[data-cor-goto]').forEach((b) => {
+      b.addEventListener('click', () => activateTab(b.dataset.corGoto || 'carousel', true));
+    });
+
+    // =========================================================================
+    // PASO 01: EL TIOVIVO (DOBLE VISTA SINCRONIZADA)
+    // =========================================================================
+    const inSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-inertial]')!, 320, 320);
+    const rotSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-rotating]')!, 320, 320);
+    const spinSpdIn = root.querySelector<HTMLInputElement>('[data-spin-spd]')!;
+    const spinSpdLbl = root.querySelector<HTMLElement>('[data-spin-spd-lbl]')!;
+    const spinPauseBtn = root.querySelector<HTMLButtonElement>('[data-spin-pause]')!;
+    const trailBtn = root.querySelector<HTMLButtonElement>('[data-ball-trail]')!;
+    const verdictEl = root.querySelector<HTMLElement>('[data-carousel-verdict]')!;
+
+    const cState = {
+      dir: 1 as 1 | -1, // 1 = antihorario (Norte), -1 = horario (Sur)
+      speed: 1.4,
+      paused: false,
+      showTrail: true,
+      theta: 0,
+      ball: null as null | {
+        ix: number; iy: number;
+        vx: number; vy: number;
+        startTheta: number;
+        inTrail: [number, number][];
+        rotTrail: [number, number][];
+        life: number;
+      },
+      aimAngle: -Math.PI / 2, // lanza desde abajo hacia arriba
+    };
+
+    const CAR_R = 128;
+    const CAR_CX = 160;
+    const CAR_CY = 160;
+
+    const fireBall = (aimOffsetAngle = 0) => {
+      // Lanzador en el borde inferior en el marco del tiovivo (ángulo π/2 -> hacia -y)
+      const launchLocalAngle = Math.PI / 2;
+      const sxLocal = Math.cos(launchLocalAngle) * (CAR_R - 14);
+      const syLocal = Math.sin(launchLocalAngle) * (CAR_R - 14);
+      const c = Math.cos(cState.theta);
+      const s = Math.sin(cState.theta);
+      const sx = sxLocal * c - syLocal * s;
+      const sy = sxLocal * s + syLocal * c;
+
+      const shootAngle = launchLocalAngle + Math.PI + cState.theta + aimOffsetAngle;
+      const spd = 2.05;
+      cState.ball = {
+        ix: sx,
+        iy: sy,
+        vx: Math.cos(shootAngle) * spd,
+        vy: Math.sin(shootAngle) * spd,
+        startTheta: cState.theta,
+        inTrail: [[sx, sy]],
+        rotTrail: [[sxLocal, syLocal]],
+        life: 0,
+      };
+    };
+
+    const updateCarouselVerdict = () => {
+      if (cState.speed === 0) {
+        verdictEl.innerHTML = '<strong>¡Tiovivo quieto!</strong><p>Sin rotación no existe efecto Coriolis: ambos círculos muestran exactamente la misma <strong>línea recta</strong>.</p>';
+      } else if (cState.dir === 1) {
+        verdictEl.innerHTML = '<strong>¡Mira el truco!</strong><p>Al girar <strong>↺ antihorario</strong> (hemisferio Norte), la pelota se desvía hacia su <strong>derecha</strong> dentro del tiovivo.</p>';
+      } else {
+        verdictEl.innerHTML = '<strong>¡Al otro lado!</strong><p>Al girar <strong>↻ horario</strong> (hemisferio Sur), la pelota se desvía hacia su <strong>izquierda</strong> dentro del tiovivo.</p>';
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-spin-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cState.dir = (Number(btn.dataset.spinDir) === -1 ? -1 : 1);
+        root.querySelectorAll<HTMLButtonElement>('[data-spin-dir]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        updateCarouselVerdict();
+        fireBall();
+      });
+    });
+
+    spinSpdIn.addEventListener('input', () => {
+      cState.speed = Number(spinSpdIn.value);
+      spinSpdLbl.textContent = `${fmt(cState.speed, 1)}×`;
+      updateCarouselVerdict();
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-ball-fire]')?.addEventListener('click', () => fireBall());
+
+    trailBtn.addEventListener('click', () => {
+      cState.showTrail = !cState.showTrail;
+      trailBtn.classList.toggle('is-active', cState.showTrail);
+      trailBtn.setAttribute('aria-pressed', String(cState.showTrail));
+    });
+
+    spinPauseBtn.addEventListener('click', () => {
+      cState.paused = !cState.paused;
+      spinPauseBtn.classList.toggle('is-active', cState.paused);
+      spinPauseBtn.setAttribute('aria-pressed', String(cState.paused));
+      spinPauseBtn.textContent = cState.paused ? '▶️ Reanudar giro' : '⏸️ Pausar giro';
+    });
+
+    const handleCarouselClick = (canvas: HTMLCanvasElement, e: PointerEvent, isRotating: boolean) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * 320 - CAR_CX;
+      const py = ((e.clientY - rect.top) / rect.height) * 320 - CAR_CY;
+      const targetAngle = Math.atan2(py, px);
+      const baseAngle = isRotating ? -Math.PI / 2 : -Math.PI / 2 + cState.theta;
+      let diff = targetAngle - baseAngle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      diff = Math.max(-0.55, Math.min(0.55, diff));
+      fireBall(diff);
+    };
+
+    inSetup.ctx.canvas.addEventListener('pointerdown', (e) => handleCarouselClick(inSetup.ctx.canvas, e, false));
+    rotSetup.ctx.canvas.addEventListener('pointerdown', (e) => handleCarouselClick(rotSetup.ctx.canvas, e, true));
+
+    const drawCarouselDisk = (ctx: CanvasRenderingContext2D, diskAngle: number, isRotatingView: boolean) => {
+      ctx.fillStyle = '#041218';
+      ctx.fillRect(0, 0, 320, 320);
+
+      // Disco
+      ctx.save();
+      ctx.translate(CAR_CX, CAR_CY);
+      ctx.rotate(diskAngle);
+
+      const g = ctx.createRadialGradient(0, 0, 8, 0, 0, CAR_R);
+      g.addColorStop(0, '#0f3c2a');
+      g.addColorStop(1, '#062018');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, CAR_R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Radios para percibir con claridad el giro
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.22)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * CAR_R, Math.sin(a) * CAR_R);
+        ctx.stroke();
+      }
+
+      // Diana / punto objetivo arriba
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -(CAR_R - 18), 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Lanzador (tú) abajo
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#041523';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, CAR_R - 14, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Borde del disco
+      ctx.strokeStyle = isRotatingView ? 'rgba(56, 189, 248, 0.65)' : 'rgba(163, 230, 53, 0.65)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, CAR_R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Flecha indicando el sentido de rotación en la vista externa
+      if (!isRotatingView && cState.speed > 0) {
+        ctx.save();
+        ctx.strokeStyle = cState.dir === 1 ? 'rgba(163, 230, 53, 0.6)' : 'rgba(56, 189, 248, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(CAR_CX, CAR_CY, CAR_R + 12, -0.45, 0.45);
+        ctx.stroke();
+        const tipA = cState.dir === 1 ? -0.45 : 0.45;
+        const tx = CAR_CX + Math.cos(tipA) * (CAR_R + 12);
+        const ty = CAR_CY + Math.sin(tipA) * (CAR_R + 12);
+        ctx.fillStyle = cState.dir === 1 ? '#a3e635' : '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(tx, ty, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+
+    const tickCarousel = () => {
+      if (!cState.paused) {
+        // En coordenadas canvas (+y abajo): antihorario visual es dTheta < 0
+        cState.theta -= cState.dir * cState.speed * 0.011;
+
+        if (!cState.ball) fireBall();
+        const b = cState.ball!;
+        b.ix += b.vx;
+        b.iy += b.vy;
+        b.life++;
+        b.inTrail.push([b.ix, b.iy]);
+        const [rx, ry] = inertialToRotating(b.ix, b.iy, cState.theta);
+        b.rotTrail.push([rx, ry]);
+
+        if (Math.hypot(b.ix, b.iy) > CAR_R + 24 || b.life > 190) {
+          fireBall();
+        }
+      }
+
+      // Vista 1: Inercial (el disco rota debajo)
+      drawCarouselDisk(inSetup.ctx, cState.theta, false);
+      // Vista 2: Giratoria (el disco está quieto respecto a ti)
+      drawCarouselDisk(rotSetup.ctx, 0, true);
+
+      const b = cState.ball;
+      if (b) {
+        // Estela inercial (recta)
+        if (cState.showTrail && b.inTrail.length > 1) {
+          inSetup.ctx.save();
+          inSetup.ctx.strokeStyle = '#bef264';
+          inSetup.ctx.lineWidth = 2.6;
+          inSetup.ctx.setLineDash([5, 4]);
+          inSetup.ctx.beginPath();
+          b.inTrail.forEach(([x, y], i) => {
+            if (i === 0) inSetup.ctx.moveTo(CAR_CX + x, CAR_CY + y);
+            else inSetup.ctx.lineTo(CAR_CX + x, CAR_CY + y);
+          });
+          inSetup.ctx.stroke();
+          inSetup.ctx.restore();
+        }
+        // Pelota inercial
+        inSetup.ctx.fillStyle = '#fde047';
+        inSetup.ctx.strokeStyle = '#05210f';
+        inSetup.ctx.lineWidth = 2;
+        inSetup.ctx.beginPath();
+        inSetup.ctx.arc(CAR_CX + b.ix, CAR_CY + b.iy, 7.5, 0, Math.PI * 2);
+        inSetup.ctx.fill();
+        inSetup.ctx.stroke();
+
+        // Estela giratoria (curva aparente)
+        if (cState.showTrail && b.rotTrail.length > 1) {
+          rotSetup.ctx.save();
+          rotSetup.ctx.strokeStyle = '#38bdf8';
+          rotSetup.ctx.lineWidth = 2.8;
+          rotSetup.ctx.beginPath();
+          b.rotTrail.forEach(([x, y], i) => {
+            if (i === 0) rotSetup.ctx.moveTo(CAR_CX + x, CAR_CY + y);
+            else rotSetup.ctx.lineTo(CAR_CX + x, CAR_CY + y);
+          });
+          rotSetup.ctx.stroke();
+          rotSetup.ctx.restore();
+        }
+        // Pelota giratoria
+        const [rx, ry] = b.rotTrail[b.rotTrail.length - 1];
+        rotSetup.ctx.fillStyle = '#fde047';
+        rotSetup.ctx.strokeStyle = '#041523';
+        rotSetup.ctx.lineWidth = 2;
+        rotSetup.ctx.beginPath();
+        rotSetup.ctx.arc(CAR_CX + rx, CAR_CY + ry, 7.5, 0, Math.PI * 2);
+        rotSetup.ctx.fill();
+        rotSetup.ctx.stroke();
+      }
+    };
+
+    // =========================================================================
+    // PASO 02: LA TIERRA GIRA EN 3D (ANALOGÍA DE LA CUCHARILLA)
+    // =========================================================================
+    const eSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-earth3d]')!, 640, 420);
+    const eBadge = root.querySelector<HTMLElement>('[data-earth-badge]')!;
+    const eWindsBtn = root.querySelector<HTMLButtonElement>('[data-earth-winds]')!;
+    const ePauseBtn = root.querySelector<HTMLButtonElement>('[data-earth-pause]')!;
+    const ePacketBtn = root.querySelector<HTMLButtonElement>('[data-earth-packet]')!;
+
+    const eState = {
+      yaw: 0.4,
+      pitch: 0.42, // rad: ~24° inclinación (85° = polo norte, 0° = ecuador)
+      targetPitch: 0.42,
+      spin: 0,
+      paused: false,
+      showWinds: true,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      camName: 'Vista 3D inclinada',
+      packet: null as null | { lat: number; lonOffset: number; trail: [number, number][] },
+    };
+
+    const EARTH_R = 148;
+    const DEG = Math.PI / 180;
+
+    // Polígonos simplificados [lon°, lat°] de continentes para dar contexto global real
+    const EARTH_CONTINENTS: [number, number][][] = [
+      // Norteamérica
+      [[-164, 62], [-132, 68], [-90, 62], [-74, 46], [-82, 26], [-98, 18], [-116, 30], [-132, 52]],
+      // Sudamérica
+      [[-78, 8], [-50, 4], [-36, -12], [-46, -28], [-64, -52], [-74, -40], [-78, -14]],
+      // Europa + África
+      [[-10, 36], [2, 50], [24, 62], [44, 60], [42, 42], [28, 36], [36, 18], [50, 10], [40, -14], [24, -34], [14, -22], [12, 6], [-16, 16]],
+      // Asia
+      [[42, 60], [92, 68], [142, 64], [140, 42], [122, 24], [100, 14], [76, 10], [58, 22], [42, 42]],
+      // Australia
+      [[114, -22], [132, -14], [150, -24], [146, -38], [122, -34]],
+    ];
+
+    // 26 cintas de viento (lat inicial, lon inicial, fase)
+    const EARTH_WINDS = Array.from({ length: 26 }, (_, i) => {
+      const band = i % 2 === 0 ? 1 : -1;
+      const lat = band * (12 + ((i * 19) % 44));
+      const lon = ((i * 53) % 360) - 180;
+      return { lat, lon, phase: (i * 0.37) % 1 };
+    });
+
+    const projectGeo = (latDeg: number, lonDeg: number, cx: number, cy: number) => {
+      const lat = latDeg * DEG;
+      const lon = lonDeg * DEG + eState.spin + eState.yaw;
+      const cl = Math.cos(lat);
+      const x0 = cl * Math.sin(lon);
+      const y0 = Math.sin(lat);
+      const z0 = cl * Math.cos(lon); // +z hacia el observador
+
+      const cp = Math.cos(eState.pitch);
+      const sp = Math.sin(eState.pitch);
+      const y1 = y0 * cp - z0 * sp;
+      const z1 = y0 * sp + z0 * cp;
+
+      return { sx: cx + x0 * EARTH_R, sy: cy - y1 * EARTH_R, z: z1 };
+    };
+
+    const launchAirPacket = () => {
+      eState.packet = { lat: 0, lonOffset: -eState.spin * (180 / Math.PI) - eState.yaw * (180 / Math.PI), trail: [[0, -eState.spin * (180 / Math.PI) - eState.yaw * (180 / Math.PI)]] };
+    };
+
+    const renderEarth3D = () => {
+      const { ctx, w: W, h: H } = eSetup;
+      const cx = W * 0.5;
+      const cy = H * 0.52;
+
+      // Espacio profundo
+      const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 380);
+      bg.addColorStop(0, '#093424');
+      bg.addColorStop(0.55, '#041a18');
+      bg.addColorStop(1, '#020b0d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Eje N-S trasero (parte inferior si pitch > 0)
+      const np = projectGeo(90, 0, cx, cy);
+      const sp = projectGeo(-90, 0, cx, cy);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + (np.sx - cx) * 1.24, cy + (np.sy - cy) * 1.24);
+      ctx.lineTo(cx + (sp.sx - cx) * 1.24, cy + (sp.sy - cy) * 1.24);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Halo atmosférico y cuerpo de la esfera
+      const atmo = ctx.createRadialGradient(cx, cy, EARTH_R * 0.85, cx, cy, EARTH_R + 24);
+      atmo.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+      atmo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = atmo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, EARTH_R + 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sphere = ctx.createRadialGradient(cx - 42, cy - 48, 16, cx, cy, EARTH_R);
+      sphere.addColorStop(0, '#0f4c5c');
+      sphere.addColorStop(0.55, '#072a33');
+      sphere.addColorStop(1, '#021218');
+      ctx.fillStyle = sphere;
+      ctx.beginPath();
+      ctx.arc(cx, cy, EARTH_R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Paralelos y meridianos
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, EARTH_R, 0, Math.PI * 2);
+      ctx.clip();
+
+      for (const lat of [-60, -30, 0, 30, 60]) {
+        ctx.strokeStyle = lat === 0 ? 'rgba(253, 224, 71, 0.78)' : 'rgba(134, 239, 172, 0.16)';
+        ctx.lineWidth = lat === 0 ? 2 : 1;
+        ctx.beginPath();
+        let pen = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const p = projectGeo(lat, lon, cx, cy);
+          if (p.z > 0) {
+            if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          } else pen = false;
+        }
+        ctx.stroke();
+      }
+
+      for (let lon = -180; lon < 180; lon += 30) {
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        let pen = false;
+        for (let lat = -90; lat <= 90; lat += 6) {
+          const p = projectGeo(lat, lon, cx, cy);
+          if (p.z > 0) {
+            if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          } else pen = false;
+        }
+        ctx.stroke();
+      }
+
+      // Continentes estilizados (cara visible)
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.24)';
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.42)';
+      ctx.lineWidth = 1.1;
+      for (const poly of EARTH_CONTINENTS) {
+        let vis = 0;
+        const pts = poly.map(([lon, lat]) => {
+          const p = projectGeo(lat, lon, cx, cy);
+          if (p.z > 0) vis++;
+          return p;
+        });
+        if (vis < 2) continue;
+        ctx.beginPath();
+        pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Corrientes de aire curvadas (efecto cucharilla)
+      if (eState.showWinds) {
+        for (const w of EARTH_WINDS) {
+          const dir = w.lat >= 0 ? 1 : -1;
+          ctx.strokeStyle = dir === 1 ? 'rgba(163, 230, 53, 0.72)' : 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          let started = false;
+          for (let s = 0; s <= 10; s++) {
+            const t = s / 10;
+            // Curva que se tuerce hacia la derecha en el Norte y hacia la izquierda en el Sur
+            const ang = (w.phase + t * 0.42) * Math.PI * 2;
+            const lat = w.lat + Math.sin(ang) * 7.5;
+            const lon = w.lon + dir * Math.cos(ang) * 14 + t * 18;
+            const p = projectGeo(lat, lon, cx, cy);
+            if (p.z > 0.05) {
+              if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+              else ctx.lineTo(p.sx, p.sy);
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Paquete de aire lanzado desde el Ecuador hacia el Norte
+      if (eState.packet) {
+        const pk = eState.packet;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        let pen = false;
+        for (const [lat, lon] of pk.trail) {
+          const p = projectGeo(lat, lon, cx, cy);
+          if (p.z > 0) {
+            if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          } else pen = false;
+        }
+        ctx.stroke();
+
+        const head = projectGeo(pk.lat, pk.lonOffset, cx, cy);
+        if (head.z > 0) {
+          ctx.fillStyle = '#fef08a';
+          ctx.strokeStyle = '#05210f';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(head.sx, head.sy, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Borde nítido del globo
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, EARTH_R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Etiquetas de velocidad superficial al costado derecho (muy legibles)
+      const drawSpeedTag = (lat: number, label: string, color: string) => {
+        const edgeX = cx + Math.cos(lat * DEG) * EARTH_R;
+        const edgeY = cy - Math.sin(lat * DEG) * Math.cos(eState.pitch) * EARTH_R;
+        if (edgeY < 26 || edgeY > H - 20) return;
+        const tx = Math.min(W - 112, edgeX + 14);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(edgeX, edgeY);
+        ctx.lineTo(tx - 4, edgeY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(3, 18, 12, 0.86)';
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(tx - 2, edgeY - 10, 102, 20, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = '700 10px monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, tx + 6, edgeY + 0.5);
+      };
+
+      if (eState.pitch < 1.15) {
+        drawSpeedTag(82, '0 km/h · Polo', '#e2e8f0');
+        drawSpeedTag(45, '1.180 km/h', '#a3e635');
+        drawSpeedTag(0, '1.670 km/h', '#fde047');
+      } else {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '700 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('POLO NORTE · gira ↺ antihorario (como el tiovivo)', cx, H - 20);
+      }
+
+      // Etiqueta N sobre el polo visible
+      if (np.z > -0.2) {
+        ctx.fillStyle = '#ecfccb';
+        ctx.font = '800 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('N (ω)', cx + (np.sx - cx) * 1.32, cy + (np.sy - cy) * 1.32);
+      }
+    };
+
+    const tickEarth3D = () => {
+      if (!eState.paused) {
+        eState.spin += 0.0085;
+        for (const w of EARTH_WINDS) w.phase = (w.phase + 0.004) % 1;
+        if (eState.packet) {
+          const pk = eState.packet;
+          pk.lat += 0.42;
+          // Conservación de momento: al subir a latitudes más lentas se adelanta hacia el Este (+lon)
+          pk.lonOffset += (1 - Math.cos(pk.lat * DEG)) * 1.45;
+          pk.trail.push([pk.lat, pk.lonOffset]);
+          if (pk.lat >= 68) launchAirPacket();
+        }
+      }
+      eState.pitch += (eState.targetPitch - eState.pitch) * 0.12;
+      renderEarth3D();
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-earth-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cam = btn.dataset.earthCam;
+        if (cam === 'pole') {
+          eState.targetPitch = 1.46;
+          eState.camName = 'Desde el Polo Norte (↺ tiovivo)';
+        } else if (cam === 'equator') {
+          eState.targetPitch = 0.02;
+          eState.camName = 'Frente al Ecuador (sin giro lateral)';
+        } else {
+          eState.targetPitch = 0.42;
+          eState.camName = 'Vista 3D inclinada · Oeste → Este';
+        }
+        eBadge.textContent = `🌍 ${eState.camName}`;
+        root.querySelectorAll<HTMLButtonElement>('[data-earth-cam]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      });
+    });
+
+    eWindsBtn.addEventListener('click', () => {
+      eState.showWinds = !eState.showWinds;
+      eWindsBtn.classList.toggle('is-active', eState.showWinds);
+      eWindsBtn.setAttribute('aria-pressed', String(eState.showWinds));
+    });
+
+    ePacketBtn.addEventListener('click', launchAirPacket);
+
+    ePauseBtn.addEventListener('click', () => {
+      eState.paused = !eState.paused;
+      ePauseBtn.classList.toggle('is-active', eState.paused);
+      ePauseBtn.setAttribute('aria-pressed', String(eState.paused));
+      ePauseBtn.textContent = eState.paused ? '▶️ Reanudar giro' : '⏸️ Pausar giro';
+    });
+
+    const eCanvas = eSetup.ctx.canvas;
+    eCanvas.addEventListener('pointerdown', (e) => {
+      eState.dragging = true;
+      eState.lastX = e.clientX;
+      eState.lastY = e.clientY;
+      eCanvas.setPointerCapture(e.pointerId);
+    });
+    eCanvas.addEventListener('pointermove', (e) => {
+      if (!eState.dragging) return;
+      const dx = e.clientX - eState.lastX;
+      const dy = e.clientY - eState.lastY;
+      eState.lastX = e.clientX;
+      eState.lastY = e.clientY;
+      eState.yaw += dx * 0.008;
+      eState.targetPitch = Math.max(-1.2, Math.min(1.48, eState.targetPitch + dy * 0.008));
+      eState.pitch = eState.targetPitch;
+      renderEarth3D();
+    });
+    const endEDrag = () => { eState.dragging = false; };
+    eCanvas.addEventListener('pointerup', endEDrag);
+    eCanvas.addEventListener('pointercancel', endEDrag);
+
+    // =========================================================================
+    // PASO 03: SIMULADOR DE HURACANES Y MAPA HISTÓRICO
+    // =========================================================================
+    const hSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-hurricane]')!, 760, 440);
+    const hLatIn = root.querySelector<HTMLInputElement>('[data-hur-lat]')!;
+    const hLatLbl = root.querySelector<HTMLElement>('[data-hur-lat-lbl]')!;
+    const hSpeedEl = root.querySelector<HTMLElement>('[data-hur-speed]')!;
+    const hSinEl = root.querySelector<HTMLElement>('[data-hur-sin]')!;
+    const hDiagEl = root.querySelector<HTMLElement>('[data-hur-diag]')!;
+    const hBadge = root.querySelector<HTMLElement>('[data-hur-badge]')!;
+    const hHint = root.querySelector<HTMLElement>('[data-hur-hint]')!;
+    const hMapBtn = root.querySelector<HTMLButtonElement>('[data-hur-map-toggle]')!;
+
+    type WindParticle = { x: number; y: number; vx: number; vy: number; age: number; maxAge: number; trail: [number, number][] };
+
+    const spawnWind = (W: number, H: number): WindParticle => {
+      const ang = Math.random() * Math.PI * 2;
+      const r = 165 + Math.random() * 145;
+      const x = W * 0.5 + Math.cos(ang) * r;
+      const y = H * 0.5 + Math.sin(ang) * r * 0.78;
+      return { x, y, vx: 0, vy: 0, age: 0, maxAge: 95 + Math.random() * 90, trail: [[x, y]] };
+    };
+
+    const hState = {
+      lat: 22,
+      mapMode: false,
+      particles: Array.from({ length: 180 }, () => spawnWind(760, 440)),
+      time: 0,
+    };
+
+    const updateHurUI = () => {
+      const lat = hState.lat;
+      const absLat = Math.abs(lat);
+      const dir = lat > 0 ? 'N' : lat < 0 ? 'S' : '';
+      hLatLbl.textContent = lat === 0 ? '0° Ecuador' : `${absLat}° ${dir}`;
+      hLatIn.value = String(lat);
+
+      const earthV = Math.round(earthLinearSpeedKmh(lat));
+      const sinV = Math.sin((lat * Math.PI) / 180);
+      hSpeedEl.textContent = `${earthV.toLocaleString('es-ES')} km/h`;
+      hSinEl.textContent = `${sinV >= 0 ? '+' : ''}${fmt(sinV, 2)}`;
+
+      if (absLat < 5) {
+        hDiagEl.textContent = '❌ No gira (sin Coriolis)';
+        hDiagEl.className = 'hl-amber';
+        hBadge.textContent = `☀️ ${absLat}° · Sin espiral (el viento entra recto)`;
+      } else if (absLat > 42) {
+        hDiagEl.textContent = '❄️ Mar frío (borrasca)';
+        hDiagEl.className = 'hl-cyan';
+        hBadge.textContent = `❄️ ${absLat}° ${dir} · Coriolis fuerte, pero agua demasiado fría`;
+      } else if (lat > 0) {
+        hDiagEl.textContent = '↺ Sí (antihorario)';
+        hDiagEl.className = 'hl-lime';
+        hBadge.textContent = `🌀 ${absLat}° N · Espiral antihoraria ↺`;
+      } else {
+        hDiagEl.textContent = '↻ Sí (horario)';
+        hDiagEl.className = 'hl-cyan';
+        hBadge.textContent = `🌀 ${absLat}° S · Espiral horaria ↻`;
+      }
+
+      root.querySelectorAll<HTMLButtonElement>('[data-lat-preset]').forEach((b) => {
+        const on = Number(b.dataset.latPreset) === lat;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+
+      if (hState.mapMode) {
+        hBadge.textContent = '🗺️ Trayectorias reales (150 años) · Pasillo vacío en 0°';
+        hHint.textContent = 'Entre 5° S y 5° N no nace ningún huracán';
+      } else {
+        hHint.textContent = '180 partículas de aire hacia baja presión (L)';
+      }
+    };
+
+    hLatIn.addEventListener('input', () => {
+      hState.lat = Number(hLatIn.value);
+      hState.mapMode = false;
+      hMapBtn.classList.remove('is-active');
+      hMapBtn.setAttribute('aria-pressed', 'false');
+      updateHurUI();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-lat-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hState.lat = Number(btn.dataset.latPreset) || 0;
+        hState.mapMode = false;
+        hMapBtn.classList.remove('is-active');
+        hMapBtn.setAttribute('aria-pressed', 'false');
+        updateHurUI();
+      });
+    });
+
+    hMapBtn.addEventListener('click', () => {
+      hState.mapMode = !hState.mapMode;
+      hMapBtn.classList.toggle('is-active', hState.mapMode);
+      hMapBtn.setAttribute('aria-pressed', String(hState.mapMode));
+      updateHurUI();
+      if (hState.mapMode) drawHurricaneMap();
+    });
+
+    const drawHurricaneMap = () => {
+      const { ctx, w: W, h: H } = hSetup;
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#041222');
+      bg.addColorStop(0.5, '#072434');
+      bg.addColorStop(1, '#041222');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Continentes estilizados para situar el globo al instante
+      ctx.fillStyle = 'rgba(20, 83, 45, 0.56)';
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.25)';
+      ctx.lineWidth = 1.2;
+      const blobs: number[][][] = [
+        // Norteamérica
+        [[70, 62], [185, 58], [218, 128], [176, 178], [150, 198], [116, 168], [86, 120]],
+        // Sudamérica
+        [[186, 224], [248, 238], [238, 326], [202, 390], [182, 330], [172, 260]],
+        // Europa + África
+        [[340, 74], [435, 70], [452, 136], [428, 194], [462, 250], [422, 344], [386, 332], [362, 240], [334, 194], [344, 128]],
+        // Asia
+        [[436, 66], [648, 72], [686, 152], [614, 206], [534, 202], [456, 164]],
+        // Australia
+        [[590, 278], [674, 282], [684, 338], [612, 346], [584, 314]],
+      ];
+      for (const poly of blobs) {
+        ctx.beginPath();
+        poly.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Franja ecuatorial vacía 5° S - 5° N
+      const eqY = H * 0.5;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+      ctx.fillRect(0, eqY - 22, W, 44);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, eqY);
+      ctx.lineTo(W, eqY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Etiqueta de la franja vacía
+      ctx.fillStyle = 'rgba(5, 20, 14, 0.86)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(W * 0.5 - 148, eqY - 13, 296, 26, 13);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '700 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ECUADOR (5° S – 5° N) · ZONA SIN HURACANES', W * 0.5, eqY + 0.5);
+
+      // Trayectorias simuladas fieles a los cinturones reales (Atlántico, Pacífico, Índico)
+      const drawArcs = (pts: [number, number, number, number, number, number][], color: string) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.1;
+        for (const [x0, y0, cx, cy, x1, y1] of pts) {
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(cx, cy, x1, y1);
+          ctx.stroke();
+        }
+      };
+
+      // Hemisferio Norte (curvan hacia el NO -> NE)
+      drawArcs([
+        [305, 182, 232, 168, 226, 108],
+        [318, 174, 246, 160, 264, 102],
+        [292, 188, 212, 174, 198, 134],
+        [278, 172, 228, 152, 246, 98],
+        [156, 186, 98, 172, 74, 126],
+        [136, 182, 82, 166, 60, 118],
+        [634, 178, 578, 162, 594, 108],
+        [658, 182, 602, 160, 628, 98],
+        [612, 188, 558, 170, 566, 124],
+        [520, 186, 488, 168, 492, 138],
+      ], 'rgba(163, 230, 53, 0.72)');
+
+      // Hemisferio Sur (curvan hacia el SO -> SE)
+      drawArcs([
+        [542, 256, 486, 274, 466, 336],
+        [562, 262, 502, 282, 496, 344],
+        [594, 258, 548, 278, 556, 338],
+        [692, 256, 650, 276, 668, 334],
+        [714, 262, 674, 284, 696, 344],
+        [134, 258, 84, 278, 94, 336],
+      ], 'rgba(56, 189, 248, 0.72)');
+
+      // Leyenda esquinas
+      ctx.textAlign = 'left';
+      ctx.font = '700 11px monospace';
+      ctx.fillStyle = '#bef264';
+      ctx.fillText('↺ Hemisferio Norte (huracanes / tifones)', 18, 26);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText('↻ Hemisferio Sur (ciclones)', 18, H - 18);
+    };
+
+    const tickHurricane = () => {
+      if (hState.mapMode) return;
+      const { ctx, w: W, h: H } = hSetup;
+      hState.time += 0.016;
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+
+      const sinPhi = Math.sin((hState.lat * Math.PI) / 180);
+      const isCold = Math.abs(hState.lat) > 42;
+      const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, 380);
+      if (isCold) {
+        bg.addColorStop(0, '#0c2c42');
+        bg.addColorStop(1, '#020b14');
+      } else if (Math.abs(hState.lat) < 5) {
+        bg.addColorStop(0, '#2c2208');
+        bg.addColorStop(1, '#040e0b');
+      } else {
+        bg.addColorStop(0, '#0a3a26');
+        bg.addColorStop(1, '#020d09');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Isobaras suaves
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.1)';
+      ctx.lineWidth = 1.2;
+      for (const r of [55, 110, 170, 230]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Actualizar y dibujar 180 partículas de viento
+      const swirlGain = sinPhi * 3.1; // antihorario visual en canvas (+y abajo): v_tan = (dy/r, -dx/r) * sinPhi
+      const eyeR = Math.abs(hState.lat) < 5 ? 16 : 32;
+
+      for (let i = 0; i < hState.particles.length; i++) {
+        const p = hState.particles[i];
+        const dx = cx - p.x;
+        const dy = cy - p.y;
+        const d = Math.hypot(dx, dy) + 1;
+        const ux = dx / d;
+        const uy = dy / d;
+
+        // Atracción hacia baja presión L + desvío tangencial de Coriolis (proporcional a sen(φ))
+        const tx = -uy * swirlGain;
+        const ty = ux * swirlGain;
+        const radial = Math.abs(hState.lat) < 5 ? 1.5 : 0.72;
+
+        const targetVx = (ux * radial + tx) * (d < 90 ? 1.65 : 1.15) * 1.9;
+        const targetVy = (uy * radial + ty) * (d < 90 ? 1.65 : 1.15) * 1.9;
+
+        p.vx += (targetVx - p.vx) * 0.16;
+        p.vy += (targetVy - p.vy) * 0.16;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.age++;
+        p.trail.push([p.x, p.y]);
+        if (p.trail.length > 13) p.trail.shift();
+
+        const alpha = Math.min(1, p.age / 14) * Math.min(1, (p.maxAge - p.age) / 18) * 0.78;
+        if (p.trail.length > 1) {
+          ctx.strokeStyle =
+            Math.abs(hState.lat) < 5
+              ? `rgba(253, 224, 71, ${alpha.toFixed(2)})`
+              : hState.lat > 0
+                ? `rgba(163, 230, 53, ${alpha.toFixed(2)})`
+                : `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = Math.abs(hState.lat) < 5 ? 1.8 : 2.1;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          p.trail.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+          ctx.stroke();
+        }
+
+        if (p.age > p.maxAge || d < eyeR) {
+          hState.particles[i] = spawnWind(W, H);
+        }
+      }
+
+      // Ojo central de baja presión L
+      ctx.fillStyle = Math.abs(hState.lat) < 5 ? 'rgba(250, 204, 21, 0.2)' : 'rgba(5, 22, 16, 0.85)';
+      ctx.strokeStyle = Math.abs(hState.lat) < 5 ? '#fde047' : hState.lat > 0 ? '#a3e635' : '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, eyeR * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '900 15px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('L', cx, cy + 0.5);
+    };
+
+    // =========================================================================
+    // PASO 03: NÚMERO DE ROSSBY (MITO DEL DESAGÜE)
+    // =========================================================================
+    const roLIn = root.querySelector<HTMLInputElement>('[data-ro-l]')!;
+    const roVIn = root.querySelector<HTMLInputElement>('[data-ro-v]')!;
+    const roLatIn = root.querySelector<HTMLInputElement>('[data-ro-lat]')!;
+    const roLLbl = root.querySelector<HTMLElement>('[data-ro-l-lbl]')!;
+    const roVLbl = root.querySelector<HTMLElement>('[data-ro-v-lbl]')!;
+    const roLatLbl = root.querySelector<HTMLElement>('[data-ro-lat-lbl]')!;
+    const roNameEl = root.querySelector<HTMLElement>('[data-ro-name]')!;
+    const roValEl = root.querySelector<HTMLElement>('[data-ro-value]')!;
+    const roHeadEl = root.querySelector<HTMLElement>('[data-ro-headline]')!;
+    const roDescEl = root.querySelector<HTMLElement>('[data-ro-desc]')!;
+    const roMarker = root.querySelector<HTMLElement>('[data-ro-marker]')!;
+    const roAccelEl = root.querySelector<HTMLElement>('[data-ro-accel]')!;
+    const roDriftEl = root.querySelector<HTMLElement>('[data-ro-drift]')!;
+    const roBossEl = root.querySelector<HTMLElement>('[data-ro-boss]')!;
+    const roCard = root.querySelector<HTMLElement>('[data-ro-verdict-card]')!;
+
+    const RO_PRESETS: Record<string, { label: string; L: number; v: number; lat: number }> = {
+      hurricane: { label: '🌀 Huracán tropical', L: 500_000, v: 50, lat: 25 },
+      plane: { label: '✈️ Avión comercial', L: 1_000_000, v: 250, lat: 45 },
+      ball: { label: '⚽ Balón de fútbol', L: 30, v: 25, lat: 40 },
+      sink: { label: '🚰 Desagüe de lavabo', L: 0.4, v: 0.5, lat: 40 },
+    };
+
+    const formatLen = (m: number) => {
+      if (m >= 1000) return `${(m / 1000).toFixed(m >= 10000 ? 0 : 1).replace('.', ',')} km`;
+      if (m >= 1) return `${m.toFixed(m >= 10 ? 0 : 1).replace('.', ',')} m`;
+      return `${Math.round(m * 100)} cm`;
+    };
+
+    let activeRoLabel = '🌀 Huracán tropical';
+
+    const updateRossby = () => {
+      const L = Math.pow(10, Number(roLIn.value));
+      const v = Number(roVIn.value);
+      const lat = Number(roLatIn.value);
+
+      roLLbl.textContent = formatLen(L);
+      roVLbl.textContent = `${fmt(v, v < 10 ? 1 : 0)} m/s`;
+      roLatLbl.textContent = `${lat}° N`;
+
+      const ro = rossbyNumber(v, L, lat);
+      const ac = Math.abs(coriolisHorizontalAccel(v, lat));
+      const t = L / Math.max(0.05, v);
+      const drift = 0.5 * ac * t * t; // desvío lateral aproximado 1/2 a t^2
+
+      roNameEl.textContent = activeRoLabel;
+      roValEl.textContent = ro >= 1000 ? `Ro ≈ ${Math.round(ro).toLocaleString('es-ES')}` : `Ro = ${fmt(ro, ro < 10 ? 1 : 0)}`;
+      roAccelEl.textContent = ac < 0.001 ? `${(ac * 1000).toFixed(3).replace('.', ',')} mm/s²` : `${fmt(ac, 4)} m/s²`;
+      roDriftEl.textContent = formatLen(drift);
+
+      // Posición en medidor logarítmico de 0,1 a 10.000
+      const logMin = -1;
+      const logMax = 4;
+      const pct = Math.max(0, Math.min(100, ((Math.log10(Math.max(0.1, ro)) - logMin) / (logMax - logMin)) * 100));
+      roMarker.style.left = `${pct}%`;
+
+      if (ro < 3) {
+        roCard.className = 'ro-verdict-card is-on';
+        roHeadEl.textContent = 'Coriolis DOMINA por completo';
+        roDescEl.textContent = 'El recorrido dura horas o días y es enorme: la rotación de la Tierra desvía totalmente la corriente y forma grandes espirales.';
+        roBossEl.textContent = 'Rotación terrestre';
+      } else if (ro < 30) {
+        roCard.className = 'ro-verdict-card is-mid';
+        roHeadEl.textContent = 'Coriolis importa (hay que corregir rumbo)';
+        roDescEl.textContent = 'En vuelos largos o disparos de artillería lejana, el desvío acumulado ya es de kilómetros y los pilotos u ordenadores lo compensan.';
+        roBossEl.textContent = 'Inercia + Coriolis';
+      } else {
+        roCard.className = 'ro-verdict-card is-off';
+        roHeadEl.textContent = 'Coriolis es totalmente INVISIBLE';
+        roDescEl.textContent = 'El fenómeno es tan pequeño o rápido que la forma del objeto, una brisa o un mínimo empujón son miles de veces más fuertes que la rotación de la Tierra.';
+        roBossEl.textContent = 'Forma / fricción / viento';
+      }
+    };
+
+    [roLIn, roVIn, roLatIn].forEach((el) =>
+      el.addEventListener('input', () => {
+        activeRoLabel = '🧪 Escenario personalizado';
+        root.querySelectorAll<HTMLButtonElement>('[data-ro-preset]').forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        updateRossby();
+      }),
+    );
+
+    root.querySelectorAll<HTMLButtonElement>('[data-ro-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.roPreset || 'hurricane';
+        const p = RO_PRESETS[key];
+        if (!p) return;
+        activeRoLabel = p.label;
+        roLIn.value = String(Math.log10(p.L));
+        roVIn.value = String(p.v);
+        roLatIn.value = String(p.lat);
+        root.querySelectorAll<HTMLButtonElement>('[data-ro-preset]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        updateRossby();
+      });
+    });
+
+    // =========================================================================
+    // PASO 04: CORTE MERIDIANO + GRÁFICA SEN(φ)
+    // =========================================================================
+    const mEarth = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-meridian]')!, 360, 290);
+    const mSine = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-sine]')!, 360, 290);
+    const mLatIn = root.querySelector<HTMLInputElement>('[data-m-lat]')!;
+    const mVIn = root.querySelector<HTMLInputElement>('[data-m-v]')!;
+    const mLatLbl = root.querySelector<HTMLElement>('[data-m-lat-lbl]')!;
+    const mVLbl = root.querySelector<HTMLElement>('[data-m-v-lbl]')!;
+    const mRadEl = root.querySelector<HTMLElement>('[data-m-radius]')!;
+    const mEarthVEl = root.querySelector<HTMLElement>('[data-m-earthv]')!;
+    const mAcEl = root.querySelector<HTMLElement>('[data-m-ac]')!;
+    const mTagEarth = root.querySelector<HTMLElement>('[data-m-tag-earth]')!;
+    const mTagSin = root.querySelector<HTMLElement>('[data-m-tag-sin]')!;
+
+    const renderMathTab = () => {
+      const lat = Number(mLatIn.value);
+      const windKmh = Number(mVIn.value);
+      const windMs = windKmh / 3.6;
+      const phi = (lat * Math.PI) / 180;
+      const sinP = Math.sin(phi);
+      const cosP = Math.cos(phi);
+      const dir = lat > 0 ? 'N' : lat < 0 ? 'S' : '';
+
+      mLatLbl.textContent = lat === 0 ? '0° Ecuador' : `${Math.abs(lat)}° ${dir}`;
+      mVLbl.textContent = `${windKmh} km/h`;
+      mRadEl.textContent = `${Math.round(EARTH_RADIUS_KM * cosP).toLocaleString('es-ES')} km`;
+      mEarthVEl.textContent = `${Math.round(earthLinearSpeedKmh(lat)).toLocaleString('es-ES')} km/h`;
+      mAcEl.textContent = `${fmt(Math.abs(coriolisHorizontalAccel(windMs, lat)), 4)} m/s²`;
+      mTagEarth.textContent = `R cos(${Math.abs(lat)}°) = ${fmt(cosP, 2)} R`;
+      mTagSin.textContent = `sen(${lat}°) = ${sinP >= 0 ? '+' : ''}${fmt(sinP, 2)}`;
+
+      // Corte meridiano de la Tierra
+      {
+        const { ctx, w: W, h: H } = mEarth;
+        ctx.fillStyle = '#041218';
+        ctx.fillRect(0, 0, W, H);
+        const cx = W * 0.5;
+        const cy = H * 0.52;
+        const R = 98;
+
+        // Esfera
+        const g = ctx.createRadialGradient(cx - 24, cy - 28, 12, cx, cy, R);
+        g.addColorStop(0, '#14532d');
+        g.addColorStop(1, '#041f18');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Eje de rotación ω
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - R - 24);
+        ctx.lineTo(cx, cy + R + 20);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 12px monospace';
+        ctx.fillText('ω', cx + 8, cy - R - 14);
+
+        // Ecuador
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - R, cy);
+        ctx.lineTo(cx + R, cy);
+        ctx.stroke();
+
+        // Radio R hacia la latitud φ
+        const px = cx + Math.cos(phi) * R;
+        const py = cy - Math.sin(phi) * R;
+        ctx.strokeStyle = '#bef264';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        // Radio del paralelo R cos(φ)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(cx, py);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        // Punto del observador
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#05210f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 10.5px monospace';
+        ctx.fillText('R·cos(φ)', cx + (px - cx) * 0.45 - 24, py + (lat >= 0 ? -9 : 16));
+      }
+
+      // Gráfica interactiva de sen(φ)
+      {
+        const { ctx, w: W, h: H } = mSine;
+        ctx.fillStyle = '#041218';
+        ctx.fillRect(0, 0, W, H);
+        const padL = 34;
+        const padR = 16;
+        const midY = H * 0.5;
+        const plotW = W - padL - padR;
+        const amp = H * 0.36;
+
+        const xOf = (d: number) => padL + ((d + 90) / 180) * plotW;
+        const yOf = (s: number) => midY - s * amp;
+
+        // Franja ecuatorial muerta (-5°..+5°)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+        ctx.fillRect(xOf(-5), 24, xOf(5) - xOf(-5), H - 52);
+
+        // Ejes
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, midY); ctx.lineTo(W - padR, midY);
+        ctx.moveTo(xOf(0), 22); ctx.lineTo(xOf(0), H - 28);
+        ctx.stroke();
+
+        // Curva sen(φ)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let d = -90; d <= 90; d += 2) {
+          const x = xOf(d);
+          const y = yOf(Math.sin((d * Math.PI) / 180));
+          if (d === -90) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Punto móvil
+        const sx = xOf(lat);
+        const sy = yOf(sinP);
+        ctx.strokeStyle = 'rgba(190, 242, 100, 0.65)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(sx, midY);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = Math.abs(lat) < 5 ? '#fde047' : '#bef264';
+        ctx.strokeStyle = '#041523';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 10px monospace';
+        ctx.fillText('−90°', xOf(-90) - 8, H - 12);
+        ctx.fillText('0°', xOf(0) - 6, H - 12);
+        ctx.fillText('+90°', xOf(90) - 18, H - 12);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('sin huracanes', xOf(0) - 38, 16);
+      }
+    };
+
+    mLatIn.addEventListener('input', renderMathTab);
+    mVIn.addEventListener('input', renderMathTab);
+
+    // -------------------------------------------------------------------------
+    // Bucle eficiente (0 % CPU en pestañas estáticas)
+    // -------------------------------------------------------------------------
+    let rafId = 0;
+    const loop = () => {
+      if (activeTab === 'carousel') tickCarousel();
+      else if (activeTab === 'earth3d') tickEarth3D();
+      else if (activeTab === 'hurricane') tickHurricane();
+      else {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const syncLoop = () => {
+      if (activeTab === 'carousel' || activeTab === 'earth3d' || activeTab === 'hurricane') {
+        if (!rafId) rafId = requestAnimationFrame(loop);
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    // Arranque
+    fireBall();
+    renderEarth3D();
+    updateHurUI();
+    updateRossby();
+    renderMathTab();
+    syncLoop();
+  }
+</script>
+
+<style>
+  .corlab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .corlab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .corlab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .corlab :global(.hl-lime) { color: #a3e635; }
+  .corlab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .corlab :global(.hl-cyan) { color: #38bdf8; }
+  .corlab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .corlab :global(.hl-amber) { color: #fbbf24; }
+  .corlab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .corlab :global(.hl-rose) { color: #fb7185; }
+
+  /* Pestañas */
+  .corlab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .corlab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.76rem/1 var(--mono);
+    gap: 0.42rem;
+    padding: 0.58rem 0.92rem;
+    white-space: nowrap;
+  }
+  .corlab-tab.is-active {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #091406;
+  }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.68rem; padding: 0.2rem 0.45rem; }
+
+  .corlab-panel { display: none; }
+  .corlab-panel.is-active { display: block; }
+
+  .corlab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .corlab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  /* Presets anchos */
+  .presets-bar { display: grid; gap: 0.6rem; }
+  .presets-4 { grid-template-columns: repeat(4, 1fr); }
+  .preset-btn {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.76rem/1.15 var(--mono);
+    justify-content: center;
+    padding: 0.72rem 0.85rem;
+    white-space: nowrap;
+  }
+  .preset-btn.is-lime.is-active { background: #84cc16; border-color: #84cc16; color: #071406; }
+  .preset-btn.is-cyan.is-active { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+  .preset-btn.is-amber.is-active { background: #f59e0b; border-color: #f59e0b; color: #1a1002; }
+  .preset-btn.is-rose.is-active { background: #f43f5e; border-color: #f43f5e; color: #fff; }
+
+  /* Escenario 2 columnas */
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 256px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.58rem 0.76rem;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-btn.is-cyan.is-active { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+  .sb-action-btn.is-primary { background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-raised)); border-color: var(--world-accent); color: var(--world-accent-ink); justify-content: center; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.72rem/1 var(--mono); padding: 0.24rem 0.58rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-cyan { background: color-mix(in srgb, #38bdf8 18%, transparent); border: 1px solid #38bdf8; color: #0284c7; }
+  :global([data-theme="dark"]) .slider-pill.is-cyan { color: #38bdf8; }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-cyan { accent-color: #38bdf8; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .mini-tip { background: var(--bg-raised); border: 1px solid var(--line); border-left: 3px solid var(--world-accent); border-radius: 10px; padding: 0.6rem 0.72rem; }
+  .mini-tip strong { color: var(--ink-strong); font-size: 0.78rem; }
+  .mini-tip p { color: var(--muted); font-size: 0.72rem; line-height: 1.4; margin: 0.25rem 0 0; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .m-card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.54rem 0.72rem; }
+  .m-card span { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .m-card strong { color: var(--ink-strong); font: 800 0.9rem/1.15 var(--mono); }
+
+  /* Paso 01: Doble lienzo circular */
+  .dual-canvas-grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(2, 1fr); }
+  .canvas-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 0.55rem; overflow: hidden; padding: 0.75rem; }
+  .cc-head { align-items: center; display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: space-between; }
+  .cc-head strong { color: var(--ink-strong); font-size: 0.8rem; }
+  .cc-tag { border-radius: 999px; font: 700 0.64rem/1 var(--mono); padding: 0.24rem 0.52rem; }
+  .cc-tag.is-lime { background: rgba(132, 204, 22, 0.18); color: var(--world-accent-ink); }
+  .cc-tag.is-cyan { background: rgba(56, 189, 248, 0.18); color: #0284c7; }
+  :global([data-theme="dark"]) .cc-tag.is-cyan { color: #38bdf8; }
+  .round-canvas { border-radius: 12px; cursor: crosshair; display: block; height: auto; width: 100%; }
+  .dual-hint { color: var(--muted); font: 600 0.7rem/1 var(--mono); grid-column: 1 / -1; text-align: center; }
+
+  /* Paso 02: Huracanes */
+  .canvas-shell { background: #020d09; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; overflow: hidden; position: relative; }
+  .hur-shell { align-items: center; display: flex; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .canvas-badge-tl, .canvas-hint-br {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 12, 0.82);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+  }
+  .canvas-badge-tl { left: 0.75rem; top: 0.7rem; }
+  .canvas-hint-br { bottom: 0.7rem; right: 0.75rem; }
+
+  /* Paso 03: Rossby */
+  .rossby-stage { display: flex; flex-direction: column; gap: 0.85rem; }
+  .ro-verdict-card { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-left: 4px solid var(--world-accent); border-radius: 14px; padding: 1.1rem 1.25rem; }
+  .ro-verdict-card.is-on { border-left-color: #84cc16; }
+  .ro-verdict-card.is-mid { border-left-color: #f59e0b; }
+  .ro-verdict-card.is-off { border-left-color: #f43f5e; }
+  .ro-top { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; }
+  .ro-kicker { color: var(--muted); font: 700 0.74rem/1 var(--mono); }
+  .ro-num { background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-strong); font: 800 0.92rem/1 var(--mono); padding: 0.35rem 0.75rem; }
+  .ro-verdict-card h3 { color: var(--ink-strong); font-family: var(--display); font-size: 1.25rem; margin: 0.55rem 0 0.35rem; }
+  .ro-verdict-card p { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0; }
+
+  .ro-gauge-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.15rem; }
+  .ro-gauge-labels { color: var(--muted); display: flex; flex-wrap: wrap; font-size: 0.72rem; gap: 0.4rem; justify-content: space-between; }
+  .ro-track { border-radius: 999px; display: flex; height: 18px; overflow: visible; position: relative; }
+  .ro-zone-on { background: linear-gradient(90deg, #84cc16, #a3e635); border-radius: 999px 0 0 999px; width: 28%; }
+  .ro-zone-mid { background: #f59e0b; width: 22%; }
+  .ro-zone-off { background: linear-gradient(90deg, #fb7185, #e11d48); border-radius: 0 999px 999px 0; width: 50%; }
+  .ro-marker { background: #ffffff; border: 3px solid #090d14; border-radius: 50%; box-shadow: 0 0 12px rgba(255,255,255,0.65); height: 26px; position: absolute; top: -4px; transform: translateX(-50%); transition: left 180ms ease; width: 26px; }
+  .ro-ticks { color: var(--muted); display: flex; font: 700 0.66rem/1 var(--mono); justify-content: space-between; }
+  .ro-stats-row { display: grid; gap: 0.65rem; grid-template-columns: repeat(3, 1fr); }
+
+  /* Paso 04: Fórmulas */
+  .formula-grid-3 { display: grid; gap: 0.75rem; grid-template-columns: repeat(3, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 0.95rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.94rem; }
+  .df-card small { color: var(--muted); font-size: 0.72rem; line-height: 1.4; }
+
+  .math-canvas-pair { display: grid; gap: 0.85rem; grid-template-columns: repeat(2, 1fr); }
+  .math-canvas { border-radius: 10px; display: block; height: auto; width: 100%; }
+
+  /* Paso 02: Tierra 3D y analogía del café */
+  .earth3d-shell { align-items: center; background: #020b0d; display: flex; }
+  .earth3d-canvas { cursor: grab; }
+  .earth3d-canvas:active { cursor: grabbing; }
+
+  .coffee-strip { display: grid; gap: 0.7rem; grid-template-columns: repeat(3, 1fr); }
+  .cs-step {
+    align-items: flex-start;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.8rem 0.92rem;
+  }
+  .cs-num {
+    align-items: center;
+    background: color-mix(in srgb, var(--world-accent) 18%, transparent);
+    border: 1px solid var(--world-accent);
+    border-radius: 50%;
+    color: var(--world-accent-ink);
+    display: inline-flex;
+    flex-shrink: 0;
+    font: 800 0.74rem/1 var(--mono);
+    height: 24px;
+    justify-content: center;
+    width: 24px;
+  }
+  .cs-step strong { color: var(--ink-strong); display: block; font-size: 0.84rem; }
+  .cs-step p { color: var(--muted); font-size: 0.76rem; line-height: 1.45; margin: 0.25rem 0 0; }
+
+  /* Paso 03: Los 3 ingredientes ilustrados del huracán */
+  .hurricane-recipe {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    padding: 1.15rem 1.25rem;
+  }
+  .hr-head h3 { color: var(--ink-strong); font-family: var(--display); font-size: 1.18rem; margin: 0.2rem 0 0.3rem; }
+  .hr-head p { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0; max-width: 72ch; }
+
+  .recipe-grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(3, 1fr); }
+  .recipe-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .recipe-card.is-heat { border-top: 3px solid #f97316; }
+  .recipe-card.is-spin { border-top: 3px solid #84cc16; }
+  .recipe-card.is-shear { border-top: 3px solid #38bdf8; }
+  .rc-svg-wrap { border-bottom: 1px solid var(--line); overflow: hidden; }
+  .rc-svg { display: block; height: auto; width: 100%; }
+  .rc-body { display: flex; flex-direction: column; gap: 0.42rem; padding: 0.85rem 0.95rem; }
+  .rc-tag { border-radius: 999px; font: 700 0.62rem/1 var(--mono); letter-spacing: 0.05em; padding: 0.26rem 0.56rem; text-transform: uppercase; width: fit-content; }
+  .rc-tag.is-heat { background: rgba(249, 115, 22, 0.16); color: #ea580c; }
+  :global([data-theme="dark"]) .rc-tag.is-heat { color: #fb923c; }
+  .rc-tag.is-spin { background: rgba(132, 204, 22, 0.16); color: var(--world-accent-ink); }
+  .rc-tag.is-shear { background: rgba(56, 189, 248, 0.16); color: #0284c7; }
+  :global([data-theme="dark"]) .rc-tag.is-shear { color: #38bdf8; }
+  .rc-body h4 { color: var(--ink-strong); font-family: var(--display); font-size: 0.98rem; margin: 0.1rem 0 0; }
+  .rc-body p { color: var(--ink); font-size: 0.82rem; line-height: 1.5; margin: 0; }
+  .rc-body small { background: var(--bg-sunken); border-radius: 9px; color: var(--muted); font-size: 0.74rem; line-height: 1.42; margin-top: 0.25rem; padding: 0.5rem 0.62rem; }
+
+  /* Cajas didácticas y navegación */
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-3, .coffee-strip, .recipe-grid { grid-template-columns: 1fr; }
+    .presets-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 680px) {
+    .dual-canvas-grid, .math-canvas-pair, .ro-stats-row { grid-template-columns: 1fr; }
+    .canvas-hint-br { display: none; }
+  }
+</style>

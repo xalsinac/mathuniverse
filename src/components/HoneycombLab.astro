@@ -1,0 +1,1435 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+// Laboratorio interactivo paso a paso: ¿Por qué las abejas hacen panales hexagonales?
+// Paso 01: Ronda 1 — Encajar sin huecos (mosaicos + vértice en 360°)
+// Paso 02: Ronda 2 — El duelo de la cera (misma área, perímetro desenrollado)
+// Paso 03: El truco físico — Círculos que se vuelven hexágonos (calor y burbujas)
+// Paso 04: La demostración (KaTeX + gráfica P_n/√A + Teorema del Panal)
+
+const formulaAngleHtml = katex.renderToString(
+  '\\alpha(n) = \\frac{(n-2)\\cdot 180^\\circ}{n} \\;\\Longrightarrow\\; k = 2 + \\frac{4}{n-2}',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaPerimHtml = katex.renderToString(
+  'P_n = 2\\sqrt{n\\,A\\,\\tan\\!\\left(\\frac{\\pi}{n}\\right)}',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="beelab" data-bee-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="beelab-tabs" role="tablist" aria-label="Pasos del laboratorio del panal">
+    <button type="button" role="tab" aria-selected="true" class="beelab-tab is-active" data-bee-tab="tile">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Encajar sin huecos</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="beelab-tab" data-bee-tab="wax">
+      <span class="tab-num">02</span>
+      <span class="tab-label">Duelo de la cera</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="beelab-tab" data-bee-tab="bubbles">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Calor y burbujas</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="beelab-tab" data-bee-tab="proof">
+      <span class="tab-num">04</span>
+      <span class="tab-label">La demostración</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: ENCAJAR SIN HUECOS ==================== -->
+  <div class="beelab-panel is-active" data-bee-panel="tile" role="tabpanel">
+    <div class="beelab-card">
+      <div class="beelab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Ronda 1 · La regla de los 360°</span>
+          <h2>Solo <span class="hl-amber">3 formas</span> encajan solas sin dejar ni un hueco</h2>
+          <p class="subdesc">
+            Para llenar toda una colmena sin desperdiciar espacio entre celdas, varias piezas idénticas deben cerrar exactamente una vuelta completa de <strong>360°</strong> alrededor de cada esquina. Prueba las 5 formas arriba y mira qué pasa en el vértice central.
+          </p>
+        </div>
+      </div>
+
+      <div class="presets-bar presets-5" role="group" aria-label="Elegir forma del mosaico">
+        <button type="button" class="preset-btn is-lime" data-tile-shape="triangle" aria-pressed="false">🔺 Triángulo (60°)</button>
+        <button type="button" class="preset-btn is-cyan" data-tile-shape="square" aria-pressed="false">🟦 Cuadrado (90°)</button>
+        <button type="button" class="preset-btn is-rose" data-tile-shape="pentagon" aria-pressed="false">⬟ Pentágono (108°)</button>
+        <button type="button" class="preset-btn is-amber is-active" data-tile-shape="hexagon" aria-pressed="true">⬢ Hexágono (120°)</button>
+        <button type="button" class="preset-btn is-rose" data-tile-shape="circle" aria-pressed="false">⚪ Círculo</button>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Datos del vértice y zoom">
+          <div class="sb-group">
+            <span class="sb-label">En cada esquina (360°)</span>
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Ángulo interior</span>
+                <strong class="hl-amber" data-tile-angle>120°</strong>
+              </div>
+              <div class="m-card">
+                <span>Piezas que caben</span>
+                <strong class="hl-cyan" data-tile-count>3 exactas</strong>
+              </div>
+              <div class="m-card">
+                <span>¿Encaja sin huecos?</span>
+                <strong class="hl-lime" data-tile-verdict>✅ ¡Sí! 3 × 120° = 360°</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Opciones visuales</span>
+            <button type="button" class="sb-btn is-active" data-tile-angles aria-pressed="true">🔍 Resaltar ángulos en vértice</button>
+            <div class="slider-top" style="margin-top:0.35rem;">
+              <span class="sb-label">Tamaño de celda</span>
+              <strong class="slider-pill is-lime" data-tile-zoom-lbl>1,0×</strong>
+            </div>
+            <input type="range" min="0.7" max="1.45" step="0.05" value="1" class="lab-slider is-lime" data-tile-zoom aria-label="Zoom del mosaico" />
+          </div>
+        </aside>
+
+        <div class="canvas-shell bee-canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-tile
+            aria-label="Mosaico geométrico interactivo mostrando si la forma elegida encaja sin huecos"
+          ></canvas>
+          <div class="canvas-badge-tl" data-tile-badge>⬢ Hexágono · 3 × 120° = 360°</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>Finalistas para la Ronda 2</strong>
+        <p>
+          El <strong>pentágono</strong> falla porque 3 suman <code>324°</code> y sobra una cuña roja de <code>36°</code>. El <strong>círculo</strong> es aún más curioso: por sí solo es la figura con menor perímetro, ¡pero al empaquetar tubos siempre deja un <strong>9,31 % de espacio muerto</strong>! Así que solo quedan <strong>triángulo, cuadrado y hexágono</strong>.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-bee-goto="wax">
+          Siguiente: El duelo de la cera →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: EL DUELO DE LA CERA ==================== -->
+  <div class="beelab-panel" data-bee-panel="wax" role="tabpanel">
+    <div class="beelab-card">
+      <div class="beelab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Ronda 2 · Misma miel, mínima cera</span>
+          <h2>Las 3 finalistas con <span class="hl-amber">exactamente la misma miel dentro</span></h2>
+          <p class="subdesc">
+            Todas las celdas guardan la misma <strong>área</strong> (exactamente la misma miel dentro). Lo que cambia es su <strong>perímetro</strong> —la suma de todas sus paredes—: como fabricar <strong>1 g de cera</strong> cuesta comer <strong>8 g de miel</strong>, gana la figura con el <strong>perímetro más corto</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del duelo de la cera">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Miel por celda (área)</span>
+              <strong class="slider-pill is-amber" data-wax-area-lbl>25 mm²</strong>
+            </div>
+            <input type="range" min="10" max="100" step="5" value="25" class="lab-slider is-amber" data-wax-area aria-label="Área de cada celda en milímetros cuadrados" />
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Tamaño de la colmena</span>
+            <div class="scale-grid">
+              <button type="button" class="scale-btn" data-wax-cells="1">1</button>
+              <button type="button" class="scale-btn" data-wax-cells="10">10</button>
+              <button type="button" class="scale-btn is-active" data-wax-cells="100">100</button>
+              <button type="button" class="scale-btn" data-wax-cells="1000">1.000</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-btn is-active" data-wax-shared aria-pressed="true">🤝 Paredes compartidas</button>
+            <small class="sb-hint" data-wax-shared-hint>En un panal real, cada pared interior sirve a 2 celdas a la vez (gasta la mitad de cera).</small>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Cera total de la colmena</span>
+            <div class="metric-stack" data-wax-ranking></div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell bee-canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-wax
+            aria-label="Comparativa visual del triángulo, cuadrado y hexágono de igual área y sus perímetros desenrollados"
+          ></canvas>
+          <div class="canvas-badge-tl" data-wax-badge>Área idéntica en las 3 formas · 25 mm²</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué una diferencia del <span class="hl-lime">7,5 %</span> importa tanto?</strong>
+        <p>
+          Respecto al hexágono, un panal de <strong>triángulos</strong> gasta un <strong>+22,5 %</strong> más de cera y uno de <strong>cuadrados</strong> un <strong>+7,5 %</strong> más. A lo largo de miles de celdas por colmena, el hexágono ahorra kilos de trabajo y miel cada temporada.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-bee-goto="tile">← Encajar sin huecos</button>
+        <button type="button" class="step-nav-btn is-next" data-bee-goto="bubbles">
+          Siguiente: Calor y burbujas →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: CALOR Y BURBUJAS ==================== -->
+  <div class="beelab-panel" data-bee-panel="bubbles" role="tabpanel">
+    <div class="beelab-card">
+      <div class="beelab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · El giro de guion físico (Karihaloo, 2013)</span>
+          <h2>¿Y si las abejas no midieran ángulos… sino que la física <span class="hl-cyan">«aplastara» círculos</span>?</h2>
+          <p class="subdesc">
+            Estudios con cámaras lentas revelaron algo fascinante: al principio la cera se coloca en forma de <strong>tubos redondos</strong>. Cuando el calor de las abejas la ablanda (≈ 45 °C), la <strong>tensión superficial</strong> —exactamente igual que en las burbujas de jabón— tira de las paredes hasta crear <strong>hexágonos exactos de 120°</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de calor y burbujas">
+          <div class="sb-group">
+            <span class="sb-label">Apariencia</span>
+            <button type="button" class="sb-btn is-active" data-bub-look="wax" aria-pressed="true">🍯 Cera de abeja</button>
+            <button type="button" class="sb-btn is-cyan" data-bub-look="soap" aria-pressed="false">🫧 Burbujas de jabón</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Tensión / Calor</span>
+              <strong class="slider-pill is-amber" data-bub-t-lbl>0 %</strong>
+            </div>
+            <input type="range" min="0" max="100" step="1" value="0" class="lab-slider is-amber" data-bub-t aria-label="Porcentaje de transformación de círculo a hexágono" />
+            <div class="slider-ends">
+              <small>Tubos redondos</small>
+              <small>Hexágono 120°</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-bub-play>▶️ Animar transformación</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Huecos vacíos</span>
+                <strong class="hl-rose" data-bub-gap>9,3 %</strong>
+              </div>
+              <div class="m-card">
+                <span>Unión entre 3 celdas</span>
+                <strong class="hl-cyan" data-bub-ang>Curvo (hueco)</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell bee-canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-bubbles
+            aria-label="Animación de 19 tubos circulares transformándose en hexágonos exactos de 120 grados"
+          ></canvas>
+          <div class="canvas-badge-tl" data-bub-badge>0 % · Tubos circulares con huecos (9,3 %)</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>Misma ley en las pompas de jabón y en las columnas de basalto</strong>
+        <p>
+          Las <strong>Leyes de Plateau</strong> demuestran que tres películas flexibles que se encuentran en un punto siempre tienden a equilibrar sus fuerzas formando <strong>ángulos iguales de 120°</strong> (<code>360° ÷ 3</code>). Eso explica por qué el hexágono también aparece en pompas de jabón, escamas de tortuga y grietas de lava enfriada.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-bee-goto="wax">← Duelo de la cera</button>
+        <button type="button" class="step-nav-btn is-next" data-bee-goto="proof">
+          Siguiente: La demostración (KaTeX) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: LA DEMOSTRACIÓN (KATEX) ==================== -->
+  <div class="beelab-panel" data-bee-panel="proof" role="tabpanel">
+    <div class="beelab-card">
+      <div class="beelab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Nivel matemático · Teorema del Panal</span>
+          <h2>La prueba en <span class="hl-lime">dos líneas</span> de por qué gana n = 6</h2>
+          <p class="subdesc">
+            Primero demostramos algebraicamente por qué solo <code>n = 3, 4 y 6</code> encajan en 360°; después comparamos su perímetro a igual área.
+          </p>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">1. Condición de teselación en 360°</span>
+          <div class="df-math" set:html={formulaAngleHtml} />
+          <small>Para que <code>k</code> sea un número entero, <strong><code>n − 2</code> debe dividir a 4</strong>. Los únicos divisores positivos de 4 son <code>1, 2 y 4</code> → <strong><code>n = 3, 4 o 6</code></strong>.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">2. Perímetro a área fija A</span>
+          <div class="df-math" set:html={formulaPerimHtml} />
+          <small>Cuantos más lados <code>n</code> tiene el polígono, menor es <code>n·tan(π/n)</code> y más se acerca al límite ideal del círculo: <code>2√π ≈ 3,545</code>.</small>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Explorador del número de lados n">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Número de lados (n)</span>
+              <strong class="slider-pill is-lime" data-pr-n-lbl>n = 6</strong>
+            </div>
+            <input type="range" min="3" max="12" step="1" value="6" class="lab-slider is-lime" data-pr-n aria-label="Número de lados de 3 a 12" />
+            <div class="slider-ends">
+              <small>3 (triángulo)</small>
+              <small>12 (dodecágono)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Comprobación algebraica</span>
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Ángulo interior α(n)</span>
+                <strong data-pr-ang>120°</strong>
+              </div>
+              <div class="m-card">
+                <span>4 ÷ (n − 2)</span>
+                <strong class="hl-cyan" data-pr-div>4 ÷ 4 = 1 (entero ✓)</strong>
+              </div>
+              <div class="m-card">
+                <span>Factor P(n) / √A</span>
+                <strong class="hl-amber" data-pr-perim>3,722</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell bee-canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-proof
+            aria-label="Gráfica del perímetro normalizado según el número de lados n destacando 3, 4 y 6"
+          ></canvas>
+          <div class="canvas-badge-tl" data-pr-badge>n = 6 · Óptimo entre los que encajan</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>1.700 años para demostrar que las abejas tenían razón</strong>
+        <p>
+          El matemático griego <strong>Pappus de Alejandría</strong> ya conjeturó hacia el año <strong>300 d. C.</strong> que el hexágono regular era la mejor forma posible, incluso incluyendo paredes curvas. Pero demostrarlo con rigor absoluto —descartando hasta formas onduladas imposibles de imaginar— costó 1.700 años: lo logró <strong>Thomas Hales en 1999</strong> (el célebre <em>Teorema del Panal</em>).
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-bee-goto="bubbles">← Calor y burbujas</button>
+        <button type="button" class="step-nav-btn is-next" data-bee-goto="tile">↺ Volver al inicio</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    circlePackingEfficiency,
+    circlePerimeterForArea,
+    interiorAngleDeg,
+    polygonsPerVertex,
+    regularPerimeterForArea,
+    tilesPlaneRegular,
+    waxComparison,
+  } from '../lib/honeycombGeometry';
+
+  const root = document.querySelector<HTMLElement>('[data-bee-lab]');
+  if (root) {
+    const setupHiDpi = (canvas: HTMLCanvasElement, w: number, h: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(dpr, dpr);
+      return { ctx, w, h };
+    };
+
+    const fmt = (n: number, dec = 2) => n.toFixed(dec).replace('.', ',');
+
+    const drawPoly = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      r: number,
+      sides: number,
+      rot = 0,
+    ) => {
+      ctx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = rot + (i * Math.PI * 2) / sides;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    };
+
+    // -------------------------------------------------------------------------
+    // Pestañas
+    // -------------------------------------------------------------------------
+    let activeTab = 'tile';
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-bee-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-bee-panel]');
+
+    const activateTab = (id: string, scrollTop = false) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.beeTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.beePanel === id));
+
+      if (id === 'tile') renderTile();
+      if (id === 'wax') renderWax();
+      if (id === 'bubbles') renderBubbles();
+      if (id === 'proof') renderProof();
+      if (scrollTop) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => activateTab(t.dataset.beeTab || 'tile')));
+    root.querySelectorAll<HTMLButtonElement>('[data-bee-goto]').forEach((b) => {
+      b.addEventListener('click', () => activateTab(b.dataset.beeGoto || 'tile', true));
+    });
+
+    // =========================================================================
+    // PASO 01: ENCAJAR SIN HUECOS
+    // =========================================================================
+    const tSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-tile]')!, 760, 420);
+    const tAngleEl = root.querySelector<HTMLElement>('[data-tile-angle]')!;
+    const tCountEl = root.querySelector<HTMLElement>('[data-tile-count]')!;
+    const tVerdictEl = root.querySelector<HTMLElement>('[data-tile-verdict]')!;
+    const tBadge = root.querySelector<HTMLElement>('[data-tile-badge]')!;
+    const tAnglesBtn = root.querySelector<HTMLButtonElement>('[data-tile-angles]')!;
+    const tZoomIn = root.querySelector<HTMLInputElement>('[data-tile-zoom]')!;
+    const tZoomLbl = root.querySelector<HTMLElement>('[data-tile-zoom-lbl]')!;
+
+    const tState = {
+      shape: 'hexagon' as 'triangle' | 'square' | 'pentagon' | 'hexagon' | 'circle',
+      showAngles: true,
+      zoom: 1,
+    };
+
+    const drawVertexWedge = (
+      ctx: CanvasRenderingContext2D,
+      vx: number,
+      vy: number,
+      rad: number,
+      startA: number,
+      endA: number,
+      fill: string,
+      stroke: string,
+    ) => {
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(vx, vy);
+      ctx.arc(vx, vy, rad, startA, endA);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const roundRectPath = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+    ) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    const drawCanvasPill = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      text: string,
+      borderColor: string,
+      textColor: string,
+      maxW = tSetup.w - 28,
+    ) => {
+      ctx.save();
+      ctx.font = '700 12.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      const padX = 12;
+      const pillH = 26;
+      const textW = Math.min(maxW - padX * 2, ctx.measureText(text).width);
+      const pillW = Math.min(maxW, textW + padX * 2);
+      const clampedCx = Math.max(14 + pillW / 2, Math.min(tSetup.w - 14 - pillW / 2, cx));
+      const clampedCy = Math.max(54, Math.min(tSetup.h - 20, cy));
+      const x = clampedCx - pillW / 2;
+      const y = clampedCy - pillH / 2;
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgba(4, 16, 10, 0.93)';
+      roundRectPath(ctx, x, y, pillW, pillH, pillH / 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.6;
+      roundRectPath(ctx, x, y, pillW, pillH, pillH / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, clampedCx, clampedCy + 0.5, maxW - padX * 2);
+      ctx.restore();
+    };
+
+    const renderTile = () => {
+      const { ctx, w: W, h: H } = tSetup;
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+      const z = tState.zoom;
+
+      const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, 420);
+      bg.addColorStop(0, '#123822');
+      bg.addColorStop(1, '#04120b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      if (tState.shape === 'hexagon') {
+        const r = 48 * z;
+        const dx = r * 1.5;
+        const dy = r * Math.sqrt(3);
+        let vTarget: [number, number] = [cx, cy];
+
+        for (let col = -9; col <= 9; col++) {
+          for (let row = -6; row <= 6; row++) {
+            const x = cx + col * dx;
+            const y = cy + row * dy + (Math.abs(col) % 2 === 1 ? dy * 0.5 : 0);
+            if (x < -r * 2 || x > W + r * 2 || y < -r * 2 || y > H + r * 2) continue;
+            drawPoly(ctx, x, y, r - 1.5, 6, 0);
+            const dist = Math.hypot(x - cx, y - cy);
+            const tone = dist < r * 1.8 ? 'rgba(250, 204, 21, 0.34)' : 'rgba(217, 119, 6, 0.19)';
+            ctx.fillStyle = tone;
+            ctx.fill();
+            ctx.strokeStyle = '#bef264';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            if (col === 0 && row === 0) vTarget = [x + r, y];
+          }
+        }
+
+        if (tState.showAngles) {
+          const [vx, vy] = vTarget;
+          drawVertexWedge(ctx, vx, vy, 24 * z, Math.PI * (2 / 3), Math.PI * (4 / 3), 'rgba(250,204,21,0.52)', '#fef08a');
+          drawVertexWedge(ctx, vx, vy, 24 * z, 0, Math.PI * (2 / 3), 'rgba(132,204,22,0.48)', '#bef264');
+          drawVertexWedge(ctx, vx, vy, 24 * z, Math.PI * (4 / 3), Math.PI * 2, 'rgba(56,189,248,0.48)', '#7dd3fc');
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(vx, vy, 4.5, 0, Math.PI * 2); ctx.fill();
+          drawCanvasPill(ctx, vx, Math.max(60, vy - 38 * z), '3 × 120° = 360° · Encaja sin huecos', '#a3e635', '#ecfccb');
+        }
+
+        tAngleEl.textContent = '120°';
+        tCountEl.textContent = '3 exactas';
+        tVerdictEl.textContent = '✅ ¡Sí! 3 × 120° = 360°';
+        tVerdictEl.className = 'hl-lime';
+        tBadge.textContent = '⬢ Hexágono · 3 × 120° = 360° · Sin huecos';
+      } else if (tState.shape === 'square') {
+        const s = 68 * z;
+        for (let col = -8; col <= 8; col++) {
+          for (let row = -5; row <= 5; row++) {
+            const x = cx + col * s;
+            const y = cy + row * s;
+            if (x < -s || x > W + s || y < -s || y > H + s) continue;
+            ctx.fillStyle = (Math.abs(col + row) % 2 === 0) ? 'rgba(56, 189, 248, 0.24)' : 'rgba(14, 165, 233, 0.14)';
+            ctx.fillRect(x + 1.5, y + 1.5, s - 3, s - 3);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+          }
+        }
+        if (tState.showAngles) {
+          const colors = ['rgba(56,189,248,0.48)', 'rgba(132,204,22,0.48)', 'rgba(250,204,21,0.48)', 'rgba(244,63,94,0.42)'];
+          for (let i = 0; i < 4; i++) {
+            drawVertexWedge(ctx, cx, cy, 24 * z, (i * Math.PI) / 2, ((i + 1) * Math.PI) / 2, colors[i], '#e0f2fe');
+          }
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+          drawCanvasPill(ctx, cx, Math.max(60, cy - 38 * z), '4 × 90° = 360° · Encaja sin huecos', '#38bdf8', '#e0f2fe');
+        }
+        tAngleEl.textContent = '90°';
+        tCountEl.textContent = '4 exactas';
+        tVerdictEl.textContent = '✅ ¡Sí! 4 × 90° = 360°';
+        tVerdictEl.className = 'hl-lime';
+        tBadge.textContent = '🟦 Cuadrado · 4 × 90° = 360° · Sin huecos';
+      } else if (tState.shape === 'triangle') {
+        const s = 82 * z;
+        const h = (s * Math.sqrt(3)) / 2;
+        for (let row = -5; row <= 5; row++) {
+          for (let col = -9; col <= 9; col++) {
+            const bx = cx + col * s + (Math.abs(row) % 2 === 1 ? s * 0.5 : 0);
+            const by = cy + row * h;
+            if (bx < -s * 2 || bx > W + s * 2 || by < -h * 2 || by > H + h * 2) continue;
+
+            // Triángulo hacia arriba
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + s, by);
+            ctx.lineTo(bx + s * 0.5, by - h);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(132, 204, 22, 0.25)';
+            ctx.fill();
+            ctx.strokeStyle = '#a3e635';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Triángulo hacia abajo
+            ctx.beginPath();
+            ctx.moveTo(bx + s * 0.5, by - h);
+            ctx.lineTo(bx + s * 1.5, by - h);
+            ctx.lineTo(bx + s, by);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(74, 222, 128, 0.14)';
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        if (tState.showAngles) {
+          for (let i = 0; i < 6; i++) {
+            drawVertexWedge(
+              ctx, cx, cy, 26 * z,
+              (i * Math.PI) / 3,
+              ((i + 1) * Math.PI) / 3,
+              i % 2 === 0 ? 'rgba(163,230,53,0.48)' : 'rgba(250,204,21,0.42)',
+              '#ecfccb',
+            );
+          }
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+          drawCanvasPill(ctx, cx, Math.max(60, cy - 40 * z), '6 × 60° = 360° · Encaja sin huecos', '#a3e635', '#ecfccb');
+        }
+        tAngleEl.textContent = '60°';
+        tCountEl.textContent = '6 exactas';
+        tVerdictEl.textContent = '✅ ¡Sí! 6 × 60° = 360°';
+        tVerdictEl.className = 'hl-lime';
+        tBadge.textContent = '🔺 Triángulo · 6 × 60° = 360° · Sin huecos';
+      } else if (tState.shape === 'pentagon') {
+        const s = 92 * z;
+        const R = s / (2 * Math.sin(Math.PI / 5)); // circunradio del pentágono
+        const angStep = (108 * Math.PI) / 180;
+        const startBase = -Math.PI / 2 + (18 * Math.PI) / 180;
+
+        // 3 pentágonos compartiendo el vértice central (cx, cy)
+        for (let i = 0; i < 3; i++) {
+          const edgeAngle = startBase + i * angStep;
+          const centerAngle = edgeAngle + (54 * Math.PI) / 180;
+          const pcx = cx + Math.cos(centerAngle) * R;
+          const pcy = cy + Math.sin(centerAngle) * R;
+          const rot = centerAngle + Math.PI;
+          drawPoly(ctx, pcx, pcy, R - 1, 5, rot);
+          ctx.fillStyle = i === 1 ? 'rgba(250, 204, 21, 0.28)' : 'rgba(132, 204, 22, 0.22)';
+          ctx.fill();
+          ctx.strokeStyle = '#bef264';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Cuña roja de 36° que queda vacía
+        const gapStart = startBase + 3 * angStep;
+        const gapEnd = startBase + Math.PI * 2;
+        drawVertexWedge(ctx, cx, cy, R * 0.96, gapStart, gapEnd, 'rgba(244, 63, 94, 0.44)', '#fb7185');
+
+        if (tState.showAngles) {
+          for (let i = 0; i < 3; i++) {
+            drawVertexWedge(ctx, cx, cy, 28 * z, startBase + i * angStep, startBase + (i + 1) * angStep, 'rgba(163,230,53,0.4)', '#bef264');
+          }
+          drawCanvasPill(ctx, cx, H - 28, '3 × 108° = 324° · Faltan 36° para cerrar el círculo', '#fb7185', '#ffe4e6');
+        }
+        const midGap = (gapStart + gapEnd) * 0.5;
+        drawCanvasPill(
+          ctx,
+          cx + Math.cos(midGap) * (R * 0.72),
+          Math.max(60, cy + Math.sin(midGap) * (R * 0.72)),
+          '¡Hueco de 36°!',
+          '#fb7185',
+          '#ffe4e6',
+        );
+
+        tAngleEl.textContent = '108°';
+        tCountEl.textContent = '3,33 (no entero)';
+        tVerdictEl.textContent = '❌ Sobran 36° vacíos';
+        tVerdictEl.className = 'hl-rose';
+        tBadge.textContent = '⬟ Pentágono · 3 × 108° = 324° (faltan 36°)';
+      } else {
+        // Círculos con huecos rojos bien visibles
+        const r = 42 * z;
+        const dx = r * 2;
+        const dy = r * Math.sqrt(3);
+
+        // Fondo rojizo brillante en el área muerta entre círculos
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.44)';
+        ctx.fillRect(0, 0, W, H);
+
+        for (let row = -5; row <= 5; row++) {
+          for (let col = -8; col <= 8; col++) {
+            const x = cx + col * dx + (Math.abs(row) % 2 === 1 ? r : 0);
+            const y = cy + row * dy;
+            if (x < -r * 2 || x > W + r * 2 || y < -r * 2 || y > H + r * 2) continue;
+            ctx.fillStyle = '#0f3622';
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
+            ctx.beginPath(); ctx.arc(x, y, r - 1.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          }
+        }
+
+        if (tState.showAngles) {
+          // Destacar un hueco triangular central con anillo + flecha hacia la cápsula inferior
+          const gx = cx + r;
+          const gy = cy + dy / 3;
+          ctx.save();
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffe4e6';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 11, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffe4e6';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy + 13);
+          ctx.lineTo(gx, H - 46);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(gx - 5, H - 53);
+          ctx.lineTo(gx, H - 45);
+          ctx.lineTo(gx + 5, H - 53);
+          ctx.stroke();
+          ctx.restore();
+
+          drawCanvasPill(
+            ctx,
+            cx,
+            H - 28,
+            'Huecos vacíos entre círculos · 9,31 % de espacio perdido',
+            '#fb7185',
+            '#ffe4e6',
+          );
+        }
+
+        const gapPct = ((1 - circlePackingEfficiency()) * 100).toFixed(2).replace('.', ',');
+        tAngleEl.textContent = 'Curvo';
+        tCountEl.textContent = 'Solo se rozan';
+        tVerdictEl.textContent = `❌ ${gapPct} % de huecos`;
+        tVerdictEl.className = 'hl-rose';
+        tBadge.textContent = `⚪ Círculos · ${gapPct} % de espacio muerto`;
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-tile-shape]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tState.shape = (btn.dataset.tileShape as typeof tState.shape) || 'hexagon';
+        root.querySelectorAll<HTMLButtonElement>('[data-tile-shape]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderTile();
+      });
+    });
+    tAnglesBtn.addEventListener('click', () => {
+      tState.showAngles = !tState.showAngles;
+      tAnglesBtn.classList.toggle('is-active', tState.showAngles);
+      tAnglesBtn.setAttribute('aria-pressed', String(tState.showAngles));
+      renderTile();
+    });
+    tZoomIn.addEventListener('input', () => {
+      tState.zoom = Number(tZoomIn.value);
+      tZoomLbl.textContent = `${fmt(tState.zoom, 2)}×`;
+      renderTile();
+    });
+
+    // =========================================================================
+    // PASO 02: EL DUELO DE LA CERA
+    // =========================================================================
+    const wSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-wax]')!, 760, 475);
+    const wAreaIn = root.querySelector<HTMLInputElement>('[data-wax-area]')!;
+    const wAreaLbl = root.querySelector<HTMLElement>('[data-wax-area-lbl]')!;
+    const wSharedBtn = root.querySelector<HTMLButtonElement>('[data-wax-shared]')!;
+    const wSharedHint = root.querySelector<HTMLElement>('[data-wax-shared-hint]')!;
+    const wRankEl = root.querySelector<HTMLElement>('[data-wax-ranking]')!;
+    const wBadge = root.querySelector<HTMLElement>('[data-wax-badge]')!;
+
+    const wState = { area: 25, cells: 100, shared: true };
+
+    const renderWax = () => {
+      const { ctx, w: W, h: H } = wSetup;
+      const entries = waxComparison(wState.area, wState.cells, wState.shared).slice(0, 3); // tri, sq, hex
+      const tri = entries[0];
+      const sq = entries[1];
+      const hex = entries[2];
+
+      wAreaLbl.textContent = `${wState.area} mm²`;
+      wBadge.textContent = `Área idéntica en las 3 formas · ${wState.area} mm² (${wState.cells} celdas)`;
+      wSharedHint.textContent = wState.shared
+        ? 'En un panal real, cada pared interior sirve a 2 celdas a la vez (gasta la mitad de cera).'
+        : 'Contando cada celda suelta, sin compartir paredes con sus vecinas.';
+
+      wRankEl.innerHTML = [hex, sq, tri]
+        .map((e, idx) => {
+          const unit = e.totalWax >= 1000 ? `${fmt(e.totalWax / 1000, 2)} m` : `${fmt(e.totalWax, 1)} mm`;
+          const tag = idx === 0 ? '🏆 Mínimo' : `+${fmt(e.extraPctVsHex, 1)} % cera`;
+          const cls = idx === 0 ? 'hl-lime' : idx === 1 ? 'hl-cyan' : 'hl-rose';
+          return `<div class="m-card"><span>${e.label} · ${tag}</span><strong class="${cls}">${unit}</strong></div>`;
+        })
+        .join('');
+
+      ctx.fillStyle = '#04120b';
+      ctx.fillRect(0, 0, W, H);
+
+      // Escalar los polígonos para que su ÁREA visual sea idéntica en px² y no choque con el badge
+      const targetAreaPx = 6400 + wState.area * 34;
+      const sTri = Math.sqrt((4 * targetAreaPx) / Math.sqrt(3));
+      const rTri = sTri / Math.sqrt(3);
+      const sSq = Math.sqrt(targetAreaPx);
+      const rSq = sSq / Math.SQRT2;
+      const sHex = Math.sqrt((2 * targetAreaPx) / (3 * Math.sqrt(3)));
+      const rHex = sHex;
+
+      const items = [
+        { e: tri, cx: 138, r: rTri, sides: 3, rot: -Math.PI / 2, color: '#fb7185', fill: 'rgba(244,63,94,0.22)', extraFill: '#fda4af' },
+        { e: sq, cx: 380, r: rSq, sides: 4, rot: Math.PI / 4, color: '#38bdf8', fill: 'rgba(56,189,248,0.22)', extraFill: '#7dd3fc' },
+        { e: hex, cx: 622, r: rHex, sides: 6, rot: 0, color: '#a3e635', fill: 'rgba(250,204,21,0.34)', extraFill: '#a3e635' },
+      ];
+
+      // Mitad superior: las 3 formas de igual área
+      const shapeCy = 132;
+      for (const it of items) {
+        const yOff = it.sides === 3 ? 10 : 0;
+        drawPoly(ctx, it.cx, shapeCy + yOff, it.r, it.sides, it.rot);
+        ctx.fillStyle = it.fill;
+        ctx.fill();
+        ctx.strokeStyle = it.color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Etiqueta interior de área (miel)
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${wState.area} mm²`, it.cx, shapeCy + yOff + (it.sides === 3 ? 14 : 0));
+
+        // Nombre y medida del lado debajo de cada forma
+        const sideLen = it.e.perimeterPerCell / it.sides;
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#ecfccb';
+        ctx.font = '800 13.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(it.e.label, it.cx, 212);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`${it.sides} lados de ${fmt(sideLen, 1)} mm`, it.cx, 230);
+      }
+
+      // Mitad inferior: comparativa alineada de PERÍMETROS (todas salen de x = 0)
+      const boxX = 22;
+      const boxY = 250;
+      const boxW = W - 44;
+      const boxH = 210;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+      roundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.2)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '700 13px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Si estiramos las paredes en línea recta · Perímetro de 1 celda', W * 0.5, 273);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Todas salen del mismo punto (0 mm): cuanto más larga es la barra, más cera gasta la abeja', W * 0.5, 291);
+
+      const barX = 126;
+      const barMaxW = 368;
+      const barH = 24;
+      const rowYs = [312, 354, 396];
+      const maxPerim = tri.perimeterPerCell;
+      const hexW = (hex.perimeterPerCell / maxPerim) * barMaxW;
+      const finishX = barX + hexW;
+
+      items.forEach((it, idx) => {
+        const y = rowYs[idx];
+        const bw = (it.e.perimeterPerCell / maxPerim) * barMaxW;
+
+        // Etiqueta izquierda alineada a la derecha
+        ctx.fillStyle = it.color;
+        ctx.font = '700 13px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(it.e.label, barX - 12, y + barH / 2);
+
+        // Pista de fondo
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        roundRectPath(ctx, barX, y, barMaxW, barH, 6);
+        ctx.fill();
+
+        // Barra principal
+        if (bw > hexW + 0.5) {
+          // Tramo igual al hexágono
+          ctx.fillStyle = it.color;
+          roundRectPath(ctx, barX, y, hexW, barH, 6);
+          ctx.fill();
+          ctx.fillRect(barX + hexW - 6, y, 6, barH);
+
+          // Tramo sobrante (cera extra) resaltado
+          ctx.fillStyle = it.extraFill;
+          roundRectPath(ctx, finishX, y, bw - hexW, barH, 5);
+          ctx.fill();
+          ctx.fillRect(finishX, y, Math.min(5, bw - hexW), barH);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 1.2;
+          roundRectPath(ctx, finishX, y, bw - hexW, barH, 5);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = it.color;
+          roundRectPath(ctx, barX, y, bw, barH, 6);
+          ctx.fill();
+        }
+
+        // Etiqueta derecha fija en columna
+        const rx = barX + barMaxW + 14;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = it.color;
+        ctx.font = '800 12.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`Perímetro: ${fmt(it.e.perimeterPerCell, 1)} mm`, rx, y + 10);
+
+        ctx.fillStyle = it.e.extraPctVsHex === 0 ? '#bef264' : '#cbd5e1';
+        ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(
+          it.e.extraPctVsHex === 0 ? '🏆 ¡El más corto!' : `+${fmt(it.e.extraPctVsHex, 1)} % más cera`,
+          rx,
+          y + 24,
+        );
+      });
+
+      // Línea vertical discontinua en la marca del hexágono
+      ctx.save();
+      ctx.strokeStyle = '#bef264';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(finishX, 304);
+      ctx.lineTo(finishX, 432);
+      ctx.stroke();
+      ctx.restore();
+
+      // Nota inferior centrada en la zona de barras
+      ctx.fillStyle = '#bef264';
+      ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(
+        `▲ Línea del hexágono (${fmt(hex.perimeterPerCell, 1)} mm): todo lo que sobresale a la derecha es cera extra ▲`,
+        barX + barMaxW * 0.5,
+        447,
+      );
+    };
+
+    wAreaIn.addEventListener('input', () => { wState.area = Number(wAreaIn.value); renderWax(); });
+    root.querySelectorAll<HTMLButtonElement>('[data-wax-cells]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        wState.cells = Number(btn.dataset.waxCells) || 100;
+        root.querySelectorAll<HTMLButtonElement>('[data-wax-cells]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderWax();
+      });
+    });
+    wSharedBtn.addEventListener('click', () => {
+      wState.shared = !wState.shared;
+      wSharedBtn.classList.toggle('is-active', wState.shared);
+      wSharedBtn.setAttribute('aria-pressed', String(wState.shared));
+      renderWax();
+    });
+
+    // =========================================================================
+    // PASO 03: CALOR Y BURBUJAS (CÍRCULO -> HEXÁGONO)
+    // =========================================================================
+    const bSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-bubbles]')!, 760, 420);
+    const bTIn = root.querySelector<HTMLInputElement>('[data-bub-t]')!;
+    const bTLbl = root.querySelector<HTMLElement>('[data-bub-t-lbl]')!;
+    const bGapEl = root.querySelector<HTMLElement>('[data-bub-gap]')!;
+    const bAngEl = root.querySelector<HTMLElement>('[data-bub-ang]')!;
+    const bBadge = root.querySelector<HTMLElement>('[data-bub-badge]')!;
+    const bPlayBtn = root.querySelector<HTMLButtonElement>('[data-bub-play]')!;
+
+    const bState = { t: 0, look: 'wax' as 'wax' | 'soap', anim: false, dir: 1, raf: 0 };
+
+    const drawMorphCell = (ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, t: number) => {
+      // Interpolar cada punto radialmente desde el círculo inscrito (r = R·√3/2) hasta el hexágono exacto (r = R / cos(Δθ))
+      const rIn = R * (Math.sqrt(3) / 2);
+      const steps = 48;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const sector = ((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6;
+        const rHex = rIn / Math.cos(sector);
+        const r = rIn + (rHex - rIn) * t;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    };
+
+    const renderBubbles = () => {
+      const { ctx, w: W, h: H } = bSetup;
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+      const t = bState.t;
+      const R = 52;
+      const dx = R * 1.5;
+      const dy = R * Math.sqrt(3);
+
+      ctx.fillStyle = bState.look === 'wax' ? '#120c05' : '#031320';
+      ctx.fillRect(0, 0, W, H);
+
+      // Brillo rojo en los huecos que desaparece al llegar a t = 1
+      if (t < 0.98) {
+        const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 240);
+        g.addColorStop(0, `rgba(244, 63, 94, ${((1 - t) * 0.35).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 19 celdas (radio 2 axial hexagonal)
+      const coords: [number, number][] = [];
+      for (let q = -2; q <= 2; q++) {
+        for (let r = -2; r <= 2; r++) {
+          if (Math.abs(q + r) <= 2) coords.push([q, r]);
+        }
+      }
+
+      for (const [q, r] of coords) {
+        const x = cx + q * dx;
+        const y = cy + (r + q * 0.5) * dy;
+        drawMorphCell(ctx, x, y, R - 1.2 * (1 - t * 0.5), t);
+        if (bState.look === 'wax') {
+          ctx.fillStyle = `rgba(234, 179, 8, ${(0.28 + t * 0.16).toFixed(2)})`;
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        } else {
+          const soap = ctx.createRadialGradient(x - 14, y - 14, 4, x, y, R);
+          soap.addColorStop(0, 'rgba(224, 242, 254, 0.38)');
+          soap.addColorStop(0.65, 'rgba(56, 189, 248, 0.16)');
+          soap.addColorStop(1, 'rgba(192, 132, 252, 0.3)');
+          ctx.fillStyle = soap;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      const pct = Math.round(t * 100);
+      const gap = (1 - circlePackingEfficiency()) * 100 * (1 - t);
+      bTLbl.textContent = `${pct} %`;
+      bTIn.value = String(pct);
+      bGapEl.textContent = `${fmt(Math.max(0, gap), 1)} %`;
+      bGapEl.className = gap < 0.8 ? 'hl-lime' : 'hl-rose';
+      bAngEl.textContent = t > 0.85 ? '120° exactos ✓' : t < 0.15 ? 'Curvo (hueco)' : 'Aplastándose…';
+      bBadge.textContent = `${pct} % · ${gap < 0.8 ? 'Hexágonos perfectos (0 % huecos)' : `Huecos vacíos: ${fmt(gap, 1)} %`}`;
+    };
+
+    const tickBubbles = () => {
+      if (!bState.anim || activeTab !== 'bubbles') {
+        bState.anim = false;
+        bPlayBtn.textContent = '▶️ Animar transformación';
+        bState.raf = 0;
+        return;
+      }
+      bState.t += bState.dir * 0.008;
+      if (bState.t >= 1) { bState.t = 1; bState.anim = false; bState.dir = -1; bPlayBtn.textContent = '↺ Volver a círculos'; }
+      else if (bState.t <= 0) { bState.t = 0; bState.anim = false; bState.dir = 1; bPlayBtn.textContent = '▶️ Animar transformación'; }
+      renderBubbles();
+      if (bState.anim) bState.raf = requestAnimationFrame(tickBubbles);
+    };
+
+    bTIn.addEventListener('input', () => {
+      bState.anim = false;
+      bState.t = Number(bTIn.value) / 100;
+      renderBubbles();
+    });
+    bPlayBtn.addEventListener('click', () => {
+      if (bState.t >= 0.99) bState.dir = -1;
+      else if (bState.t <= 0.01) bState.dir = 1;
+      bState.anim = !bState.anim;
+      bPlayBtn.textContent = bState.anim ? '⏸️ Pausar' : '▶️ Animar transformación';
+      if (bState.anim && !bState.raf) bState.raf = requestAnimationFrame(tickBubbles);
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-bub-look]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bState.look = (btn.dataset.bubLook as 'wax' | 'soap') || 'wax';
+        root.querySelectorAll<HTMLButtonElement>('[data-bub-look]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderBubbles();
+      });
+    });
+
+    // =========================================================================
+    // PASO 04: DEMOSTRACIÓN Y GRÁFICA P(n)/√A
+    // =========================================================================
+    const pSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-proof]')!, 720, 340);
+    const pNIn = root.querySelector<HTMLInputElement>('[data-pr-n]')!;
+    const pNLbl = root.querySelector<HTMLElement>('[data-pr-n-lbl]')!;
+    const pAngEl = root.querySelector<HTMLElement>('[data-pr-ang]')!;
+    const pDivEl = root.querySelector<HTMLElement>('[data-pr-div]')!;
+    const pPerimEl = root.querySelector<HTMLElement>('[data-pr-perim]')!;
+    const pBadge = root.querySelector<HTMLElement>('[data-pr-badge]')!;
+
+    const renderProof = () => {
+      const nSel = Number(pNIn.value);
+      const ang = interiorAngleDeg(nSel);
+      const k = polygonsPerVertex(nSel);
+      const ok = tilesPlaneRegular(nSel);
+      const pNorm = regularPerimeterForArea(nSel, 1);
+
+      pNLbl.textContent = `n = ${nSel}`;
+      pAngEl.textContent = `${fmt(ang, ang % 1 === 0 ? 0 : 1)}°`;
+      pDivEl.textContent = `4 ÷ ${nSel - 2} = ${fmt(4 / (nSel - 2), ok ? 0 : 2)} (${ok ? `k = ${k} ✓` : 'no entero ✕'})`;
+      pDivEl.className = ok ? 'hl-lime' : 'hl-rose';
+      pPerimEl.textContent = fmt(pNorm, 3);
+      pBadge.textContent =
+        nSel === 6
+          ? 'n = 6 · ¡Óptimo entre los que encajan!'
+          : ok
+            ? `n = ${nSel} · Encaja, pero gasta más cera que n = 6`
+            : `n = ${nSel} · NO encaja en 360° (deja huecos)`;
+
+      const { ctx, w: W, h: H } = pSetup;
+      ctx.fillStyle = '#04120b';
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 56;
+      const padR = 30;
+      const padT = 40;
+      const padB = 46;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const pMin = 3.45;
+      const pMax = 4.65;
+
+      const xOf = (n: number) => padL + ((n - 3) / 9) * plotW;
+      const yOf = (p: number) => padT + ((pMax - p) / (pMax - pMin)) * plotH;
+
+      // Cuadrícula
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.14)';
+      ctx.lineWidth = 1;
+      for (const pTick of [3.6, 3.8, 4.0, 4.2, 4.4, 4.6]) {
+        const y = yOf(pTick);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(fmt(pTick, 1), padL - 8, y + 3);
+      }
+
+      // Asíntota del círculo 2√π ≈ 3.545
+      const pCir = circlePerimeterForArea(1);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(padL, yOf(pCir)); ctx.lineTo(W - padR, yOf(pCir)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '700 10px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('Límite círculo: 2√π ≈ 3,545 (pero deja huecos)', W - padR - 4, yOf(pCir) - 7);
+
+      // Curva suave continua
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let n = 3; n <= 12; n += 0.1) {
+        const x = xOf(n);
+        const y = yOf(regularPerimeterForArea(n, 1));
+        if (n === 3) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Puntos discretos n = 3..12
+      for (let n = 3; n <= 12; n++) {
+        const x = xOf(n);
+        const y = yOf(regularPerimeterForArea(n, 1));
+        const valid = tilesPlaneRegular(n);
+        const isSel = n === nSel;
+        ctx.fillStyle = valid ? (n === 6 ? '#fde047' : '#a3e635') : '#fb7185';
+        ctx.strokeStyle = isSel ? '#ffffff' : '#05210f';
+        ctx.lineWidth = isSel ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.arc(x, y, isSel ? 9 : valid ? 7 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = valid ? '#ecfccb' : '#94a3b8';
+        ctx.font = valid ? '800 11px monospace' : '600 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(n), x, H - padB + 18);
+      }
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Número de lados (n)', padL + plotW * 0.5, H - 10);
+
+      // Leyenda superior
+      ctx.textAlign = 'left';
+      ctx.font = '700 10px monospace';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('● n = 6 (ganador)', padL, 20);
+      ctx.fillStyle = '#a3e635';
+      ctx.fillText('● n = 3, 4 (encajan)', padL + 132, 20);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('● no encajan en 360°', padL + 292, 20);
+    };
+
+    pNIn.addEventListener('input', renderProof);
+
+    // Arranque inicial
+    renderTile();
+    renderWax();
+    renderBubbles();
+    renderProof();
+  }
+</script>
+
+<style>
+  .beelab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .beelab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .beelab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .beelab :global(.hl-lime) { color: #a3e635; }
+  .beelab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .beelab :global(.hl-cyan) { color: #38bdf8; }
+  .beelab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .beelab :global(.hl-amber) { color: #fbbf24; }
+  .beelab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .beelab :global(.hl-rose) { color: #fb7185; }
+
+  .beelab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .beelab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.76rem/1 var(--mono);
+    gap: 0.42rem;
+    padding: 0.58rem 0.92rem;
+    white-space: nowrap;
+  }
+  .beelab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.68rem; padding: 0.2rem 0.45rem; }
+
+  .beelab-panel { display: none; }
+  .beelab-panel.is-active { display: block; }
+
+  .beelab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .beelab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .presets-bar { display: grid; gap: 0.55rem; }
+  .presets-5 { grid-template-columns: repeat(5, 1fr); }
+  .preset-btn {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1.15 var(--mono);
+    justify-content: center;
+    padding: 0.68rem 0.6rem;
+    white-space: nowrap;
+  }
+  .preset-btn.is-lime.is-active { background: #84cc16; border-color: #84cc16; color: #071406; }
+  .preset-btn.is-cyan.is-active { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+  .preset-btn.is-amber.is-active { background: #f59e0b; border-color: #f59e0b; color: #1a1002; }
+  .preset-btn.is-rose.is-active { background: #f43f5e; border-color: #f43f5e; color: #fff; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 256px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.58rem 0.76rem;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-btn.is-cyan.is-active { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+  .sb-action-btn.is-primary { background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-raised)); border-color: var(--world-accent); color: var(--world-accent-ink); justify-content: center; }
+
+  .scale-grid { display: grid; gap: 0.35rem; grid-template-columns: repeat(4, 1fr); }
+  .scale-btn { background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); cursor: pointer; font: 700 0.72rem/1 var(--mono); padding: 0.46rem 0.2rem; }
+  .scale-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.72rem/1 var(--mono); padding: 0.24rem 0.58rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .beelab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.54rem 0.72rem; }
+  .beelab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .beelab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.9rem/1.15 var(--mono); }
+
+  .canvas-shell { background: #04120b; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; overflow: hidden; position: relative; }
+  .bee-canvas-shell { align-items: center; display: flex; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 12, 0.82);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  .formula-grid-2 { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.95rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-2 { grid-template-columns: 1fr; }
+    .presets-5 { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>

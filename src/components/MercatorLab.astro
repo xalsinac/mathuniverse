@@ -1,0 +1,1980 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import { TRUE_SIZE_COUNTRIES, ROUTE_PRESETS } from '../lib/mercatorMath';
+
+// Laboratorio interactivo paso a paso: La mentira de los mapas (Proyección de Mercator)
+// Paso 01: El tamaño real — arrastra países por el mapa Mercator (True Size)
+// Paso 02: De la esfera al plano — globo 3D giratorio + 3 proyecciones sincronizadas
+// Paso 03: ¿Por qué la usamos? — carrera entre rumbo constante y ruta más corta
+// Paso 04: La fórmula — por qué el área crece como 1/cos²(φ)
+
+const formulaScaleHtml = katex.renderToString(
+  'k(\\varphi) = \\frac{1}{\\cos\\varphi} \\;\\Longrightarrow\\; \\frac{\\text{Área}_{\\text{mapa}}}{\\text{Área}_{\\text{real}}} = \\frac{1}{\\cos^2\\varphi}',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaMercYHtml = katex.renderToString(
+  'y(\\varphi) = \\ln\\!\\left(\\tan\\!\\left(\\frac{\\pi}{4} + \\frac{\\varphi}{2}\\right)\\right) \\;\\xrightarrow{\\;\\varphi \\to 90^\\circ\\;}\\; \\infty',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="merclab" data-merc-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="merclab-tabs" role="tablist" aria-label="Pasos del laboratorio de Mercator">
+    <button type="button" role="tab" aria-selected="true" class="merclab-tab is-active" data-merc-tab="truesize">
+      <span class="tab-num">01</span>
+      <span class="tab-label">El tamaño real</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="merclab-tab" data-merc-tab="globe">
+      <span class="tab-num">02</span>
+      <span class="tab-label">De la esfera al plano</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="merclab-tab" data-merc-tab="routes">
+      <span class="tab-num">03</span>
+      <span class="tab-label">¿Por qué la usamos?</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="merclab-tab" data-merc-tab="formula">
+      <span class="tab-num">04</span>
+      <span class="tab-label">La fórmula</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: EL TAMAÑO REAL ==================== -->
+  <div class="merclab-panel is-active" data-merc-panel="truesize" role="tabpanel">
+    <div class="merclab-card">
+      <div class="merclab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Experimento interactivo · The True Size</span>
+          <h2>Arrastra cualquier país por el mapa y mira cómo <span class="hl-lime">cambia de tamaño</span></h2>
+          <p class="subdesc">
+            En un mapa de Mercator, cuanto más cerca estás de los polos, más se «hinchan» los países. Agarra <strong>Groenlandia</strong> y llévala hasta el centro de <strong>África</strong>: no ha perdido ni un centímetro real, ¡solo has quitado la distorsión!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del tamaño real">
+          <div class="sb-group">
+            <span class="sb-label">Elige un país para arrastrar</span>
+            <div class="country-grid">
+              {TRUE_SIZE_COUNTRIES.map((c, idx) => (
+                <button
+                  type="button"
+                  class={`chip-btn ${idx === 0 ? 'is-active' : ''}`}
+                  data-country-btn={c.id}
+                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                >
+                  <span>{c.emoji}</span>
+                  <span>{c.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Acciones rápidas</span>
+            <button type="button" class="sb-action-btn is-primary" data-ts-equator>🎯 Llevar al Ecuador</button>
+            <button type="button" class="sb-action-btn" data-ts-reset>↩️ Posición original</button>
+            <button type="button" class="sb-btn" data-ts-tissot aria-pressed="false">⭕ Círculos de Tissot</button>
+            <small class="sb-hint">Muestra círculos reales idénticos sobre la Tierra para ver dónde se infla el mapa.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Latitud actual</span>
+                <strong class="hl-cyan" data-ts-lat>72° N</strong>
+              </div>
+              <div class="m-card">
+                <span>Inflación de área aquí</span>
+                <strong class="hl-rose" data-ts-inflate>×10,5</strong>
+              </div>
+              <div class="m-card">
+                <span>Superficie real</span>
+                <strong class="hl-lime" data-ts-area>2,17 M km²</strong>
+              </div>
+              <div class="m-card">
+                <span>Comparado con África</span>
+                <strong class="hl-amber" data-ts-vs-africa>14,0 veces menor</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-grabbable"
+            data-canvas-truesize
+            aria-label="Mapa de Mercator interactivo donde puedes arrastrar países para ver su tamaño real según la latitud"
+          ></canvas>
+          <div class="canvas-badge-tl" data-ts-badge>🇬🇱 Groenlandia · 72° N · Área ×10,5</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong data-ts-fact-title>El truco de Groenlandia</strong>
+        <p data-ts-fact>
+          En el mapa escolar, <strong>Groenlandia</strong> (<code>2,17 M km²</code>) parece competir con toda <strong>África</strong> (<code>30,37 M km²</code>). En realidad, África es <strong>14 veces más grande</strong>: su tamaño es tan colosal que dentro caben EE. UU., China, India y casi toda Europa juntos.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-merc-goto="globe">
+          Siguiente: De la esfera al plano →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: DE LA ESFERA AL PLANO ==================== -->
+  <div class="merclab-panel" data-merc-panel="globe" role="tabpanel">
+    <div class="merclab-card">
+      <div class="merclab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Globo 3D + Proyecciones sincronizadas</span>
+          <h2>Gira la Tierra y compara cómo <span class="hl-cyan">la aplastan 3 mapas distintos</span></h2>
+          <p class="subdesc">
+            Ningún mapa plano puede conservar a la vez las <strong>áreas</strong> y las <strong>formas</strong>. Arrastra el globo de la izquierda para girarlo y mueve el paralelo destacado para ver cómo cada proyección paga un precio diferente.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de proyecciones">
+          <div class="sb-group">
+            <span class="sb-label">Elige una proyección</span>
+            <button type="button" class="proj-btn is-active" data-proj-btn="mercator" aria-pressed="true">
+              <strong>🗺️ Mercator</strong>
+              <small>Formas bien · Áreas mal</small>
+            </button>
+            <button type="button" class="proj-btn" data-proj-btn="gall-peters" aria-pressed="false">
+              <strong>📏 Gall-Peters</strong>
+              <small>Áreas bien · Formas mal</small>
+            </button>
+            <button type="button" class="proj-btn" data-proj-btn="mollweide" aria-pressed="false">
+              <strong>🥚 Mollweide</strong>
+              <small>Equilibrada · Áreas exactas</small>
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Paralelo destacado</span>
+              <strong class="slider-pill is-amber" data-gl-lat-lbl>60° N</strong>
+            </div>
+            <input type="range" min="0" max="80" step="2" value="60" class="lab-slider is-amber" data-gl-lat aria-label="Latitud del paralelo destacado" />
+            <div class="slider-ends">
+              <small>Ecuador 0°</small>
+              <small>Ártico 80°</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Longitud real del paralelo</span>
+                <strong class="hl-lime" data-gl-len>20.015 km</strong>
+              </div>
+              <div class="m-card">
+                <span>Estiramiento horizontal</span>
+                <strong class="hl-cyan" data-gl-kx>×2,00</strong>
+              </div>
+              <div class="m-card">
+                <span>Inflación de área (Mercator)</span>
+                <strong class="hl-rose" data-gl-ka>×4,00</strong>
+              </div>
+              <div class="m-card">
+                <span>Veredicto de esta proyección</span>
+                <strong class="hl-amber" data-gl-verdict>Ángulos exactos, polos gigantes</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-grabbable"
+            data-canvas-globe
+            aria-label="Globo terrestre 3D giratorio junto al mapa plano sincronizado en Mercator, Gall-Peters o Mollweide"
+          ></canvas>
+          <div class="canvas-badge-tl" data-gl-badge>🌐 Arrastra el globo 3D · Derecha: Mercator</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El problema de la piel de naranja (Teorema Egregium de Gauss, 1827)</strong>
+        <p>
+          Intenta aplastar la cáscara de una naranja sobre la mesa sin romperla ni estirarla: <strong>es imposible</strong>. Carl Friedrich Gauss demostró matemáticamente que una esfera tiene curvatura positiva y un plano tiene curvatura cero, así que <strong>todo mapa miente en algo</strong>: o deforma áreas (Mercator), o estira formas (Gall-Peters), o corta y curva los bordes (Mollweide).
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-merc-goto="truesize">← El tamaño real</button>
+        <button type="button" class="step-nav-btn is-next" data-merc-goto="routes">
+          Siguiente: ¿Por qué la usamos? →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: ¿POR QUÉ LA USAMOS? ==================== -->
+  <div class="merclab-panel" data-merc-panel="routes" role="tabpanel">
+    <div class="merclab-card">
+      <div class="merclab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · Loxodroma vs. Ortodrómica</span>
+          <h2>Si deforma tanto… ¿por qué la inventó Mercator y la usa <span class="hl-amber">Google Maps</span>?</h2>
+          <p class="subdesc">
+            Arrastra los pines <strong>A</strong> y <strong>B</strong> en el mapa y gira el globo 3D de la derecha. En Mercator, la línea <strong class="hl-amber">amarilla</strong> parece más corta porque es recta, pero en la Tierra real el arco <strong class="hl-lime">verde</strong> siempre gana.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de rutas">
+          <div class="sb-group">
+            <span class="sb-label">Rutas famosas</span>
+            {ROUTE_PRESETS.map((r, idx) => (
+              <button
+                type="button"
+                class={`sb-btn ${idx === 0 ? 'is-active' : ''}`}
+                data-route-preset={r.id}
+                aria-pressed={idx === 0 ? 'true' : 'false'}
+              >
+                ✈️ {r.label}
+              </button>
+            ))}
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-rt-race>▶️ Carrera: Barco vs. Avión</button>
+            <small class="sb-hint">Ambos viajan exactamente a la misma velocidad para ver quién llega antes.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>🟢 Ruta verde (real más corta)</span>
+                <strong class="hl-lime" data-rt-great>5.764 km</strong>
+              </div>
+              <div class="m-card">
+                <span>🟡 Recta en Mercator (loxodroma)</span>
+                <strong class="hl-amber" data-rt-rhumb>5.968 km</strong>
+              </div>
+              <div class="m-card">
+                <span>Ahorro de distancia</span>
+                <strong class="hl-cyan" data-rt-save>204 km menos</strong>
+              </div>
+              <div class="m-card">
+                <span>Rumbo fijo de brújula</span>
+                <strong class="hl-rose" data-rt-bearing>270° (O)</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-grabbable"
+            data-canvas-routes
+            aria-label="Mapa de Mercator interactivo con pines arrastrables junto al globo 3D comparando la ruta de rumbo constante y la ruta más corta"
+          ></canvas>
+          <div class="canvas-badge-tl" data-rt-badge>Arrastra A o B en el mapa · Gira el globo 3D</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong data-rt-note-title>El genio de Gerardus Mercator (1569)</strong>
+        <p data-rt-note>
+          Mercator no diseñó su mapa para colgarlo en clase: lo creó para los <strong>marineros del siglo XVI</strong>. Toda línea recta en Mercator mantiene un ángulo fijo con la brújula (<strong>loxodroma</strong>), ideal para no recalcular el rumbo cada hora. Y hoy lo usan <strong>Google Maps</strong> y <strong>OpenStreetMap</strong> porque a escala de calle conserva intactos los ángulos rectos de los cruces (90°).
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-merc-goto="globe">← De la esfera al plano</button>
+        <button type="button" class="step-nav-btn is-next" data-merc-goto="formula">
+          Siguiente: La fórmula →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: LA FÓRMULA ==================== -->
+  <div class="merclab-panel" data-merc-panel="formula" role="tabpanel">
+    <div class="merclab-card">
+      <div class="merclab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Matemáticas del estiramiento</span>
+          <h2>¿Por qué el área se multiplica <span class="hl-rose">al cuadrado</span> cerca de los polos?</h2>
+          <p class="subdesc">
+            Para mantener los ángulos de <strong>90°</strong>, Mercator no solo estira los paralelos en horizontal (<code>×1/cos φ</code>): también tiene que estirar los meridianos exactamente lo mismo en vertical (<code>×1/cos φ</code>). Dos estiramientos iguales multiplican el área por <strong>1/cos²(φ)</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de la fórmula">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Latitud explorada (φ)</span>
+              <strong class="slider-pill is-rose" data-fm-lat-lbl>72° N</strong>
+            </div>
+            <input type="range" min="0" max="80" step="1" value="72" class="lab-slider is-rose" data-fm-lat aria-label="Latitud en grados" />
+            <div class="slider-ends">
+              <small>0° Ecuador</small>
+              <small>80° Ártico</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Saltar a un lugar real</span>
+            <div class="milestone-list">
+              <button type="button" class="sb-btn" data-fm-jump="0">🌍 Ecuador (0°)</button>
+              <button type="button" class="sb-btn" data-fm-jump="40">🇪🇸 España (40° N)</button>
+              <button type="button" class="sb-btn" data-fm-jump="55">🇬🇧 R. Unido (55° N)</button>
+              <button type="button" class="sb-btn is-active" data-fm-jump="72">🇬🇱 Groenlandia (72° N)</button>
+              <button type="button" class="sb-btn" data-fm-jump="78">🧊 Svalbard (78° N)</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Estiramiento de lado (1/cos φ)</span>
+                <strong class="hl-cyan" data-fm-k>×3,24</strong>
+              </div>
+              <div class="m-card">
+                <span>Inflación de área (1/cos² φ)</span>
+                <strong class="hl-rose" data-fm-k2>×10,47</strong>
+              </div>
+              <div class="m-card">
+                <span>Cuadrado real de 100×100 km</span>
+                <strong class="hl-lime" data-fm-box>324 × 324 km en el mapa</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-grabbable"
+            data-canvas-formula
+            aria-label="Gráfica interactiva del factor 1/cos(φ) y 1/cos²(φ) junto al comparador visual de un cuadrado real de 100×100 km"
+          ></canvas>
+          <div class="canvas-badge-tl" data-fm-badge>Arrastra sobre la gráfica · φ = 72° N</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">Escala lineal y de superficie</span>
+          <div class="df-math" set:html={formulaScaleHtml} />
+          <small>Si multiplicas el ancho por <code>k</code> y el alto por <code>k</code> para no deformar los ángulos, el área queda multiplicada por <code>k²</code>.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Coordenada vertical del mapa</span>
+          <div class="df-math" set:html={formulaMercYHtml} />
+          <small>Al acercarnos a <code>90°</code>, el logaritmo de la tangente crece sin freno hasta el <strong>infinito</strong>: por eso los polos nunca caben en un mapa de Mercator.</small>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué el límite de Google Maps está en ±85,05°?</strong>
+        <p>
+          A <strong>85,05° N</strong>, <code>y(φ) = π</code>, lo que convierte al mapa mundial completo en un <strong>cuadrado exacto</strong> (tan alto como ancho). Por encima de esa latitud ya casi no hay ciudades y la deformación supera <code>×134</code> en área, así que los mapas web simplemente recortan ahí.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-merc-goto="routes">← ¿Por qué la usamos?</button>
+        <a href="/world" class="step-nav-btn is-next" style="text-decoration:none;">Explorar más en Math World →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    WORLD_CONTINENTS,
+    TRUE_SIZE_COUNTRIES,
+    ROUTE_PRESETS,
+    LATITUDE_MILESTONES,
+    MAX_MERCATOR_LAT,
+    mercatorY,
+    inverseMercatorLat,
+    mercatorLinearScale,
+    mercatorAreaScale,
+    parallelLengthKm,
+    projectMercator,
+    projectPoint,
+    relocatePolygonOnSphere,
+    sphericalCirclePolygon,
+    haversineDistanceKm,
+    greatCircleRoute,
+    rhumbLineRoute,
+    rhumbLineInfo,
+  } from '../lib/mercatorMath';
+  import type { LonLat, ProjectionId } from '../lib/mercatorMath';
+
+  const root = document.querySelector<HTMLElement>('[data-merc-lab]');
+  if (root) {
+    const DEG = Math.PI / 180;
+    const fmt = (n: number, d = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtInt = (n: number) => Math.round(n).toLocaleString('es-ES');
+    const fmtLat = (lat: number) => {
+      if (Math.abs(lat) < 0.5) return '0° (Ecuador)';
+      return `${Math.round(Math.abs(lat))}° ${lat > 0 ? 'N' : 'S'}`;
+    };
+    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+    const setupHiDpi = (canvas: HTMLCanvasElement, logicalW: number, logicalH: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = logicalW * dpr;
+      canvas.height = logicalH * dpr;
+      canvas.style.aspectRatio = `${logicalW} / ${logicalH}`;
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w: logicalW, h: logicalH };
+    };
+
+    const getCanvasPos = (ev: PointerEvent, canvas: HTMLCanvasElement, w: number, h: number) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((ev.clientX - r.left) / r.width) * w,
+        y: ((ev.clientY - r.top) / r.height) * h,
+      };
+    };
+
+    const roundRectPath = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+    ) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    const drawCanvasPill = (
+      ctx: CanvasRenderingContext2D,
+      W: number,
+      H: number,
+      cx: number,
+      cy: number,
+      text: string,
+      borderColor: string,
+      textColor: string,
+    ) => {
+      ctx.save();
+      ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      const padX = 11;
+      const pillH = 24;
+      const maxW = W - 28;
+      const textW = Math.min(maxW - padX * 2, ctx.measureText(text).width);
+      const pillW = Math.min(maxW, textW + padX * 2);
+      const ccx = clamp(cx, 14 + pillW / 2, W - 14 - pillW / 2);
+      const ccy = clamp(cy, 46, H - 16);
+      const x = ccx - pillW / 2;
+      const y = ccy - pillH / 2;
+
+      ctx.fillStyle = 'rgba(2, 16, 18, 0.92)';
+      roundRectPath(ctx, x, y, pillW, pillH, pillH / 2);
+      ctx.fill();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.4;
+      roundRectPath(ctx, x, y, pillW, pillH, pillH / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, ccx, ccy + 0.5, maxW - padX * 2);
+      ctx.restore();
+    };
+
+    const drawProjectedPolyline = (
+      ctx: CanvasRenderingContext2D,
+      pts: LonLat[],
+      toXY: (lon: number, lat: number) => [number, number],
+      breakAntimeridian = true,
+    ) => {
+      if (pts.length < 2) return;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const [lon, lat] = pts[i];
+        const [x, y] = toXY(lon, lat);
+        if (i === 0 || (breakAntimeridian && Math.abs(lon - pts[i - 1][0]) > 180)) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    };
+
+    const drawProjectedPolygon = (
+      ctx: CanvasRenderingContext2D,
+      pts: LonLat[],
+      toXY: (lon: number, lat: number) => [number, number],
+    ) => {
+      if (pts.length < 3) return;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const [x, y] = toXY(pts[i][0], pts[i][1]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    };
+
+    // Helper para dibujar un globo 3D ortográfico en un centro y radio
+    const drawGlobe3D = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      R: number,
+      yawDeg: number,
+      pitchDeg: number,
+      opts: {
+        tissot?: boolean;
+        highlightLat?: number;
+        greatRoute?: LonLat[];
+        rhumbRoute?: LonLat[];
+        pinA?: LonLat;
+        pinB?: LonLat;
+        raceGreenPos?: LonLat | null;
+        raceYellowPos?: LonLat | null;
+      } = {},
+    ) => {
+      const yaw = yawDeg * DEG;
+      const pitch = pitchDeg * DEG;
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
+
+      const proj = (lonDeg: number, latDeg: number) => {
+        const lat = latDeg * DEG;
+        const lon = lonDeg * DEG - yaw;
+        const cl = Math.cos(lat);
+        const x0 = cl * Math.sin(lon);
+        const y0 = Math.sin(lat);
+        const z0 = cl * Math.cos(lon);
+        const y1 = y0 * cp - z0 * sp;
+        const z1 = y0 * sp + z0 * cp;
+        return { sx: cx + x0 * R, sy: cy - y1 * R, z: z1 };
+      };
+
+      // Halo atmosférico
+      const halo = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.18);
+      halo.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Océano con volumen 3D
+      const sea = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.3, R * 0.1, cx, cy, R * 1.05);
+      sea.addColorStop(0, '#134e6f');
+      sea.addColorStop(0.58, '#0b2d44');
+      sea.addColorStop(1, '#041320');
+      ctx.fillStyle = sea;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      // Retícula geográfica
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.strokeStyle = lat === 0 ? 'rgba(163, 230, 53, 0.45)' : 'rgba(148, 163, 184, 0.18)';
+        ctx.beginPath();
+        let down = false;
+        for (let lon = -180; lon <= 180; lon += 4) {
+          const p = proj(lon, lat);
+          if (p.z >= 0) {
+            if (!down) { ctx.moveTo(p.sx, p.sy); down = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          } else {
+            down = false;
+          }
+        }
+        ctx.stroke();
+      }
+      for (let lon = -180; lon < 180; lon += 30) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+        ctx.beginPath();
+        let down = false;
+        for (let lat = -90; lat <= 90; lat += 4) {
+          const p = proj(lon, lat);
+          if (p.z >= 0) {
+            if (!down) { ctx.moveTo(p.sx, p.sy); down = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          } else {
+            down = false;
+          }
+        }
+        ctx.stroke();
+      }
+
+      // Continentes (solo vértices visibles + cierre suave)
+      for (const poly of WORLD_CONTINENTS) {
+        let hasFront = false;
+        const pts = poly.map(([lon, lat]) => {
+          const p = proj(lon, lat);
+          if (p.z > 0) hasFront = true;
+          return p;
+        });
+        if (!hasFront) continue;
+        ctx.beginPath();
+        let started = false;
+        for (const p of pts) {
+          const sx = p.z < 0 ? cx + (p.sx - cx) * (R / Math.max(1, Math.hypot(p.sx - cx, p.sy - cy))) : p.sx;
+          const sy = p.z < 0 ? cy + (p.sy - cy) * (R / Math.max(1, Math.hypot(p.sx - cx, p.sy - cy))) : p.sy;
+          if (!started) { ctx.moveTo(sx, sy); started = true; }
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.28)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(190, 242, 100, 0.45)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Círculos de Tissot reales sobre la esfera
+      if (opts.tissot) {
+        for (const lat of [-60, -30, 0, 30, 60]) {
+          for (let lon = -150; lon <= 150; lon += 60) {
+            const c = proj(lon, lat);
+            if (c.z < 0.08) continue;
+            const ring = sphericalCirclePolygon(lon, lat, 6.5, 24);
+            ctx.beginPath();
+            ring.forEach(([rlon, rlat], idx) => {
+              const rp = proj(rlon, rlat);
+              if (idx === 0) ctx.moveTo(rp.sx, rp.sy);
+              else ctx.lineTo(rp.sx, rp.sy);
+            });
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(251, 113, 133, 0.46)';
+            ctx.fill();
+            ctx.strokeStyle = '#fda4af';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Paralelo destacado
+      if (typeof opts.highlightLat === 'number') {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        let down = false;
+        for (let lon = -180; lon <= 180; lon += 3) {
+          const p = proj(lon, opts.highlightLat);
+          if (p.z >= 0) {
+            if (!down) { ctx.moveTo(p.sx, p.sy); down = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          } else {
+            down = false;
+          }
+        }
+        ctx.stroke();
+      }
+
+      // Rutas en 3D
+      const draw3DRoute = (route: LonLat[], color: string, dashed = false) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.6;
+        if (dashed) ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        let down = false;
+        for (const [lon, lat] of route) {
+          const p = proj(lon, lat);
+          if (p.z >= 0) {
+            if (!down) { ctx.moveTo(p.sx, p.sy); down = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          } else {
+            down = false;
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      if (opts.rhumbRoute) draw3DRoute(opts.rhumbRoute, '#fbbf24', true);
+      if (opts.greatRoute) draw3DRoute(opts.greatRoute, '#a3e635', false);
+
+      // Pines A y B
+      const drawPin = (pos: LonLat | undefined, label: string, color: string) => {
+        if (!pos) return;
+        const p = proj(pos[0], pos[1]);
+        if (p.z < 0) return;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#04120b';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#04120b';
+        ctx.font = '800 9px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, p.sx, p.sy + 0.5);
+      };
+
+      drawPin(opts.pinA, 'A', '#38bdf8');
+      drawPin(opts.pinB, 'B', '#fb7185');
+
+      // Marcadores de carrera
+      if (opts.raceYellowPos) {
+        const p = proj(opts.raceYellowPos[0], opts.raceYellowPos[1]);
+        if (p.z >= 0) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(p.sx, p.sy, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#1f1602'; ctx.lineWidth = 1.4; ctx.stroke();
+        }
+      }
+      if (opts.raceGreenPos) {
+        const p = proj(opts.raceGreenPos[0], opts.raceGreenPos[1]);
+        if (p.z >= 0) {
+          ctx.fillStyle = '#bef264';
+          ctx.beginPath(); ctx.arc(p.sx, p.sy, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#051908'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+
+      // Borde cristalino del globo
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+
+    // =========================================================================
+    // SISTEMA DE PESTAÑAS
+    // =========================================================================
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-merc-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-merc-panel]'));
+    const showTab = (id: string) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.mercTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.mercPanel === id));
+      if (id === 'truesize') renderTrueSize();
+      if (id === 'globe') renderGlobeStep();
+      if (id === 'routes') renderRoutes();
+      if (id === 'formula') renderFormula();
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.mercTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-merc-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        showTab(b.dataset.mercGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // =========================================================================
+    // PASO 01: EL TAMAÑO REAL (TRUE SIZE ARRASTRABLE)
+    // =========================================================================
+    const tsSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-truesize]')!, 760, 440);
+    const tsLatEl = root.querySelector<HTMLElement>('[data-ts-lat]')!;
+    const tsInflateEl = root.querySelector<HTMLElement>('[data-ts-inflate]')!;
+    const tsAreaEl = root.querySelector<HTMLElement>('[data-ts-area]')!;
+    const tsVsAfricaEl = root.querySelector<HTMLElement>('[data-ts-vs-africa]')!;
+    const tsBadge = root.querySelector<HTMLElement>('[data-ts-badge]')!;
+    const tsFactTitle = root.querySelector<HTMLElement>('[data-ts-fact-title]')!;
+    const tsFact = root.querySelector<HTMLElement>('[data-ts-fact]')!;
+    const tsTissotBtn = root.querySelector<HTMLButtonElement>('[data-ts-tissot]')!;
+
+    const tsState = {
+      countryId: 'greenland',
+      lon: -42,
+      lat: 72,
+      dragging: false,
+      dragOffsetLon: 0,
+      dragOffsetLat: 0,
+      tissot: false,
+      animId: 0,
+    };
+
+    const getCountry = () =>
+      TRUE_SIZE_COUNTRIES.find((c) => c.id === tsState.countryId) || TRUE_SIZE_COUNTRIES[0];
+
+    const tsPad = { x: 16, y: 12, w: 728, h: 416 };
+    const tsYMax = mercatorY(MAX_MERCATOR_LAT);
+    const tsLonLatToXY = (lon: number, lat: number): [number, number] => {
+      const clampedLat = clamp(lat, -MAX_MERCATOR_LAT, MAX_MERCATOR_LAT);
+      const u = lon / 180;
+      const v = mercatorY(clampedLat) / tsYMax;
+      return [tsPad.x + ((u + 1) / 2) * tsPad.w, tsPad.y + ((1 - v) / 2) * tsPad.h];
+    };
+    const tsXYToLonLat = (x: number, y: number): LonLat => {
+      const u = ((x - tsPad.x) / tsPad.w) * 2 - 1;
+      const v = 1 - ((y - tsPad.y) / tsPad.h) * 2;
+      const lon = clamp(u * 180, -165, 165);
+      const lat = clamp(inverseMercatorLat(v * tsYMax), -72, 76);
+      return [lon, lat];
+    };
+
+    const AFRICA_AREA = 30_370_000;
+
+    const renderTrueSize = () => {
+      const { ctx, w: W, h: H } = tsSetup;
+      const country = getCountry();
+
+      // Fondo oceánico
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#072238');
+      bg.addColorStop(0.5, '#0a3347');
+      bg.addColorStop(1, '#072238');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(tsPad.x, tsPad.y, tsPad.w, tsPad.h);
+      ctx.clip();
+
+      // Retícula geográfica
+      ctx.lineWidth = 1;
+      for (let lat = -60; lat <= 75; lat += 15) {
+        const [, y] = tsLonLatToXY(0, lat);
+        const isEq = lat === 0;
+        const isMajor = lat % 30 === 0;
+        ctx.strokeStyle = isEq
+          ? 'rgba(163, 230, 53, 0.58)'
+          : isMajor
+          ? 'rgba(148, 163, 184, 0.18)'
+          : 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = isEq ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.moveTo(tsPad.x, y);
+        ctx.lineTo(tsPad.x + tsPad.w, y);
+        ctx.stroke();
+
+        if (isMajor) {
+          ctx.fillStyle = isEq ? 'rgba(190, 242, 100, 0.9)' : 'rgba(148, 163, 184, 0.55)';
+          ctx.font = '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(isEq ? 'Ecuador 0°' : `${Math.abs(lat)}° ${lat > 0 ? 'N' : 'S'}`, tsPad.x + 6, y - 4);
+        }
+      }
+      for (let lon = -150; lon <= 150; lon += 30) {
+        const [x] = tsLonLatToXY(lon, 0);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, tsPad.y);
+        ctx.lineTo(x, tsPad.y + tsPad.h);
+        ctx.stroke();
+      }
+
+      // Continentes base
+      for (const poly of WORLD_CONTINENTS) {
+        drawProjectedPolygon(ctx, poly, tsLonLatToXY);
+        ctx.fillStyle = 'rgba(16, 62, 54, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(132, 204, 22, 0.34)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Círculos de Tissot opcionales
+      if (tsState.tissot) {
+        for (const lat of [-60, -30, 0, 30, 55, 72]) {
+          for (let lon = -150; lon <= 150; lon += 60) {
+            const ring = sphericalCirclePolygon(lon, lat, 4.8, 30);
+            const unwrapped = ring.map(([rlon, rlat]) => {
+              const d = ((((rlon - lon + 540) % 360) + 360) % 360) - 180;
+              return [lon + d, rlat] as LonLat;
+            });
+            drawProjectedPolygon(ctx, unwrapped, tsLonLatToXY);
+            ctx.fillStyle = 'rgba(251, 113, 133, 0.28)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(253, 164, 175, 0.82)';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Silueta fantasma en posición original
+      drawProjectedPolygon(ctx, country.polygon, tsLonLatToXY);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fill();
+      ctx.restore();
+
+      // País arrastrado y reubicado esféricamente con tamaño real en la nueva latitud
+      const movedPoly = relocatePolygonOnSphere(
+        country.polygon,
+        country.centerLon,
+        country.centerLat,
+        tsState.lon,
+        tsState.lat,
+      );
+      drawProjectedPolygon(ctx, movedPoly, tsLonLatToXY);
+      ctx.save();
+      ctx.shadowColor = country.color;
+      ctx.shadowBlur = tsState.dragging ? 20 : 12;
+      ctx.fillStyle = country.fill;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Punto de agarre en el centroide actual
+      const [cx, cy] = tsLonLatToXY(tsState.lon, tsState.lat);
+      ctx.fillStyle = '#04120b';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = country.color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Etiqueta junto al país movido
+      const areaNow = mercatorAreaScale(tsState.lat);
+      drawCanvasPill(
+        ctx,
+        W,
+        H,
+        cx,
+        cy > H * 0.78 ? cy - 28 : cy + 28,
+        `${country.emoji} ${country.name} · ×${fmt(areaNow, 1)} en área`,
+        country.color,
+        '#f8fafc',
+      );
+
+      // Pista inferior cuando aún está en su posición original
+      const movedDist = Math.hypot(tsState.lon - country.centerLon, tsState.lat - country.centerLat);
+      if (movedDist < 2) {
+        drawCanvasPill(
+          ctx,
+          W,
+          H,
+          W * 0.5,
+          H - 28,
+          '👆 Arrastra el país hacia el Ecuador (o pulsa «Llevar al Ecuador») para ver su tamaño real',
+          'rgba(163, 230, 53, 0.7)',
+          '#ecfccb',
+        );
+      }
+
+      ctx.restore();
+
+      // Actualizar métricas
+      const ratioAfrica = AFRICA_AREA / country.areaKm2;
+      tsLatEl.textContent = fmtLat(tsState.lat);
+      tsInflateEl.textContent = `×${fmt(areaNow, 2)}`;
+      tsAreaEl.textContent = `${fmt(country.areaKm2 / 1_000_000, 2)} M km²`;
+      tsVsAfricaEl.textContent =
+        country.id === 'africa'
+          ? 'Referencia (1×)'
+          : `${fmt(ratioAfrica, 1)} veces menor`;
+      tsBadge.textContent = `${country.emoji} ${country.name} · ${fmtLat(tsState.lat)} · Área ×${fmt(areaNow, 1)}`;
+      tsFactTitle.textContent = `Dato real de ${country.name}`;
+      tsFact.textContent = country.fact;
+    };
+
+    const animateTrueSizeTo = (targetLon: number, targetLat: number) => {
+      cancelAnimationFrame(tsState.animId);
+      const sLon = tsState.lon;
+      const sLat = tsState.lat;
+      const start = performance.now();
+      const dur = 680;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / dur);
+        const e = 1 - (1 - t) ** 3;
+        tsState.lon = sLon + (targetLon - sLon) * e;
+        tsState.lat = sLat + (targetLat - sLat) * e;
+        renderTrueSize();
+        if (t < 1) tsState.animId = requestAnimationFrame(step);
+      };
+      tsState.animId = requestAnimationFrame(step);
+    };
+
+    tsSetup.canvas.addEventListener('pointerdown', (ev) => {
+      cancelAnimationFrame(tsState.animId);
+      const { x, y } = getCanvasPos(ev, tsSetup.canvas, tsSetup.w, tsSetup.h);
+      const [lon, lat] = tsXYToLonLat(x, y);
+      tsState.dragging = true;
+      tsSetup.canvas.classList.add('is-dragging');
+      tsSetup.canvas.setPointerCapture(ev.pointerId);
+      // Si el usuario clica lejos del centroide, lo llevamos al punto clicado suavemente
+      if (Math.hypot(lon - tsState.lon, lat - tsState.lat) < 28) {
+        tsState.dragOffsetLon = tsState.lon - lon;
+        tsState.dragOffsetLat = tsState.lat - lat;
+      } else {
+        tsState.dragOffsetLon = 0;
+        tsState.dragOffsetLat = 0;
+        tsState.lon = lon;
+        tsState.lat = lat;
+      }
+      renderTrueSize();
+    });
+
+    tsSetup.canvas.addEventListener('pointermove', (ev) => {
+      if (!tsState.dragging) return;
+      const { x, y } = getCanvasPos(ev, tsSetup.canvas, tsSetup.w, tsSetup.h);
+      const [lon, lat] = tsXYToLonLat(x, y);
+      tsState.lon = clamp(lon + tsState.dragOffsetLon, -165, 165);
+      tsState.lat = clamp(lat + tsState.dragOffsetLat, -72, 76);
+      renderTrueSize();
+    });
+
+    const endTsDrag = () => {
+      tsState.dragging = false;
+      tsSetup.canvas.classList.remove('is-dragging');
+    };
+    tsSetup.canvas.addEventListener('pointerup', endTsDrag);
+    tsSetup.canvas.addEventListener('pointercancel', endTsDrag);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-country-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.countryBtn!;
+        tsState.countryId = id;
+        const c = getCountry();
+        tsState.lon = c.centerLon;
+        tsState.lat = c.centerLat;
+        root.querySelectorAll<HTMLButtonElement>('[data-country-btn]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderTrueSize();
+      });
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-ts-equator]')!.addEventListener('click', () => {
+      const c = getCountry();
+      if (c.id === 'africa') animateTrueSizeTo(-42, 72);
+      else animateTrueSizeTo(20, 0);
+    });
+    root.querySelector<HTMLButtonElement>('[data-ts-reset]')!.addEventListener('click', () => {
+      const c = getCountry();
+      animateTrueSizeTo(c.centerLon, c.centerLat);
+    });
+    tsTissotBtn.addEventListener('click', () => {
+      tsState.tissot = !tsState.tissot;
+      tsTissotBtn.classList.toggle('is-active', tsState.tissot);
+      tsTissotBtn.setAttribute('aria-pressed', String(tsState.tissot));
+      renderTrueSize();
+    });
+
+    // =========================================================================
+    // PASO 02: DE LA ESFERA AL PLANO (GLOBO 3D + PROYECCIONES)
+    // =========================================================================
+    const glSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-globe]')!, 760, 430);
+    const glLatIn = root.querySelector<HTMLInputElement>('[data-gl-lat]')!;
+    const glLatLbl = root.querySelector<HTMLElement>('[data-gl-lat-lbl]')!;
+    const glLenEl = root.querySelector<HTMLElement>('[data-gl-len]')!;
+    const glKxEl = root.querySelector<HTMLElement>('[data-gl-kx]')!;
+    const glKaEl = root.querySelector<HTMLElement>('[data-gl-ka]')!;
+    const glVerdictEl = root.querySelector<HTMLElement>('[data-gl-verdict]')!;
+    const glBadge = root.querySelector<HTMLElement>('[data-gl-badge]')!;
+
+    const glState = {
+      proj: 'mercator' as ProjectionId,
+      yaw: 12,
+      pitch: 24,
+      lat: 60,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+    };
+
+    const PROJ_META: Record<ProjectionId, { name: string; verdict: string }> = {
+      mercator: { name: 'Mercator', verdict: 'Ángulos exactos · Polos gigantes' },
+      'gall-peters': { name: 'Gall-Peters', verdict: 'Áreas exactas · Alarga los trópicos' },
+      mollweide: { name: 'Mollweide', verdict: 'Áreas exactas · Bordes curvados' },
+    };
+
+    const renderGlobeStep = () => {
+      const { ctx, w: W, h: H } = glSetup;
+      ctx.fillStyle = '#031217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Separador central
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(342, 46);
+      ctx.lineTo(342, H - 18);
+      ctx.stroke();
+
+      // Mitad izquierda: Globo 3D giratorio
+      drawGlobe3D(ctx, 174, 218, 134, glState.yaw, glState.pitch, {
+        tissot: true,
+        highlightLat: glState.lat,
+      });
+
+      // Mitad derecha: Mapa plano proyectado
+      const mx = 362;
+      const my = 72;
+      const mw = 378;
+      const mh = 286;
+      const mapToXY = (lon: number, lat: number): [number, number] => {
+        const { u, v } = projectPoint(glState.proj, lon, lat);
+        return [mx + ((u + 1) / 2) * mw, my + ((1 - v) / 2) * mh];
+      };
+
+      // Marco de fondo del mapa plano
+      ctx.save();
+      if (glState.proj === 'mollweide') {
+        ctx.beginPath();
+        ctx.ellipse(mx + mw / 2, my + mh / 2, mw / 2, mh / 2, 0, 0, Math.PI * 2);
+        ctx.clip();
+      } else {
+        ctx.beginPath();
+        ctx.rect(mx, my, mw, mh);
+        ctx.clip();
+      }
+
+      const sea = ctx.createLinearGradient(0, my, 0, my + mh);
+      sea.addColorStop(0, '#072238');
+      sea.addColorStop(0.5, '#0b354a');
+      sea.addColorStop(1, '#072238');
+      ctx.fillStyle = sea;
+      ctx.fillRect(mx, my, mw, mh);
+
+      // Graticula
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.strokeStyle = lat === 0 ? 'rgba(163, 230, 53, 0.45)' : 'rgba(148, 163, 184, 0.16)';
+        const pts: LonLat[] = [];
+        for (let lon = -180; lon <= 180; lon += 6) pts.push([lon, lat]);
+        drawProjectedPolyline(ctx, pts, mapToXY, false);
+      }
+      for (let lon = -180; lon <= 180; lon += 30) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        const pts: LonLat[] = [];
+        for (let lat = -82; lat <= 82; lat += 4) pts.push([lon, lat]);
+        drawProjectedPolyline(ctx, pts, mapToXY, false);
+      }
+
+      // Continentes
+      for (const poly of WORLD_CONTINENTS) {
+        drawProjectedPolygon(ctx, poly, mapToXY);
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.34)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(190, 242, 100, 0.55)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Círculos de Tissot proyectados
+      for (const lat of [-60, -30, 0, 30, 60]) {
+        for (let lon = -150; lon <= 150; lon += 60) {
+          const ring = sphericalCirclePolygon(lon, lat, 6.5, 24);
+          const unwrapped = ring.map(([rlon, rlat]) => {
+            const d = ((((rlon - lon + 540) % 360) + 360) % 360) - 180;
+            return [lon + d, rlat] as LonLat;
+          });
+          drawProjectedPolygon(ctx, unwrapped, mapToXY);
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.42)';
+          ctx.fill();
+          ctx.strokeStyle = '#fda4af';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      // Paralelo destacado sincronizado
+      const pPts: LonLat[] = [];
+      for (let lon = -180; lon <= 180; lon += 4) pPts.push([lon, glState.lat]);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.8;
+      drawProjectedPolyline(ctx, pPts, mapToXY, false);
+
+      ctx.restore();
+
+      // Borde exterior del mapa plano
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+      ctx.lineWidth = 1.4;
+      if (glState.proj === 'mollweide') {
+        ctx.beginPath();
+        ctx.ellipse(mx + mw / 2, my + mh / 2, mw / 2, mh / 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.strokeRect(mx, my, mw, mh);
+      }
+
+      // Etiquetas limpias
+      drawCanvasPill(ctx, W, H, 174, 392, 'Globo 3D real (círculos iguales)', '#38bdf8', '#e0f2fe');
+      const lenKm = parallelLengthKm(glState.lat);
+      const kx = mercatorLinearScale(glState.lat);
+      const ka = mercatorAreaScale(glState.lat);
+      drawCanvasPill(
+        ctx,
+        W,
+        H,
+        mx + mw / 2,
+        392,
+        glState.proj === 'mercator'
+          ? `Mercator estira el paralelo ${glState.lat}° N ×${fmt(kx, 2)}`
+          : `${PROJ_META[glState.proj].name} conserva exactamente las áreas`,
+        '#fbbf24',
+        '#fef3c7',
+      );
+
+      glLatLbl.textContent = glState.lat === 0 ? '0° (Ecuador)' : `${glState.lat}° N`;
+      glLenEl.textContent = `${fmtInt(lenKm)} km`;
+      glKxEl.textContent = `×${fmt(kx, 2)}`;
+      glKaEl.textContent = `×${fmt(ka, 2)}`;
+      glVerdictEl.textContent = PROJ_META[glState.proj].verdict;
+      glBadge.textContent = `🌐 Arrastra el globo 3D · Derecha: ${PROJ_META[glState.proj].name}`;
+    };
+
+    glSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, glSetup.canvas, glSetup.w, glSetup.h);
+      glState.dragging = true;
+      glState.lastX = x;
+      glState.lastY = y;
+      glSetup.canvas.classList.add('is-dragging');
+      glSetup.canvas.setPointerCapture(ev.pointerId);
+    });
+    glSetup.canvas.addEventListener('pointermove', (ev) => {
+      if (!glState.dragging) return;
+      const { x, y } = getCanvasPos(ev, glSetup.canvas, glSetup.w, glSetup.h);
+      glState.yaw -= (x - glState.lastX) * 0.45;
+      glState.pitch = clamp(glState.pitch + (y - glState.lastY) * 0.4, -72, 72);
+      glState.lastX = x;
+      glState.lastY = y;
+      renderGlobeStep();
+    });
+    const endGlDrag = () => {
+      glState.dragging = false;
+      glSetup.canvas.classList.remove('is-dragging');
+    };
+    glSetup.canvas.addEventListener('pointerup', endGlDrag);
+    glSetup.canvas.addEventListener('pointercancel', endGlDrag);
+
+    glLatIn.addEventListener('input', () => {
+      glState.lat = Number(glLatIn.value);
+      renderGlobeStep();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-proj-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        glState.proj = btn.dataset.projBtn as ProjectionId;
+        root.querySelectorAll<HTMLButtonElement>('[data-proj-btn]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderGlobeStep();
+      });
+    });
+
+    // =========================================================================
+    // PASO 03: ¿POR QUÉ LA USAMOS? (CARRERA LOXODROMA VS. ORTODRÓMICA)
+    // =========================================================================
+    const rtSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-routes]')!, 760, 430);
+    const rtGreatEl = root.querySelector<HTMLElement>('[data-rt-great]')!;
+    const rtRhumbEl = root.querySelector<HTMLElement>('[data-rt-rhumb]')!;
+    const rtSaveEl = root.querySelector<HTMLElement>('[data-rt-save]')!;
+    const rtBearingEl = root.querySelector<HTMLElement>('[data-rt-bearing]')!;
+    const rtBadge = root.querySelector<HTMLElement>('[data-rt-badge]')!;
+    const rtNote = root.querySelector<HTMLElement>('[data-rt-note]')!;
+    const rtRaceBtn = root.querySelector<HTMLButtonElement>('[data-rt-race]')!;
+
+    const rtMap = { x: 14, y: 52, w: 446, h: 324 };
+    const rtMapToXY = (lon: number, lat: number): [number, number] => {
+      const { u, v } = projectMercator(lon, lat);
+      return [rtMap.x + ((u + 1) / 2) * rtMap.w, rtMap.y + ((1 - v) / 2) * rtMap.h];
+    };
+    const rtXYToLonLat = (x: number, y: number): LonLat => {
+      const u = ((x - rtMap.x) / rtMap.w) * 2 - 1;
+      const v = 1 - ((y - rtMap.y) / rtMap.h) * 2;
+      return [
+        clamp(u * 180, -172, 172),
+        clamp(inverseMercatorLat(v * mercatorY(MAX_MERCATOR_LAT)), -72, 76),
+      ];
+    };
+
+    const rtState = {
+      pinA: [-3.7, 40.4] as LonLat,
+      pinB: [-74.0, 40.7] as LonLat,
+      yaw: -39,
+      pitch: 36,
+      dragMode: null as null | 'A' | 'B' | 'globe',
+      lastX: 0,
+      lastY: 0,
+      raceProgress: -1, // -1 = sin carrera, 0..1 = distancia relativa al máximo
+      raceAnimId: 0,
+    };
+
+    const compassDir = (deg: number) => {
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+      return dirs[Math.round(deg / 45) % 8];
+    };
+
+    const sampleRoute = (pts: LonLat[], frac: number): LonLat => {
+      const f = clamp(frac, 0, 1);
+      const pos = f * (pts.length - 1);
+      const i = Math.floor(pos);
+      const j = Math.min(pts.length - 1, i + 1);
+      const t = pos - i;
+      const dLon = ((((pts[j][0] - pts[i][0] + 540) % 360) + 360) % 360) - 180;
+      return [pts[i][0] + dLon * t, pts[i][1] + (pts[j][1] - pts[i][1]) * t];
+    };
+
+    const renderRoutes = () => {
+      const { ctx, w: W, h: H } = rtSetup;
+      ctx.fillStyle = '#031217';
+      ctx.fillRect(0, 0, W, H);
+
+      const great = greatCircleRoute(rtState.pinA[0], rtState.pinA[1], rtState.pinB[0], rtState.pinB[1], 72);
+      const rhumb = rhumbLineRoute(rtState.pinA[0], rtState.pinA[1], rtState.pinB[0], rtState.pinB[1], 72);
+      const dGreat = haversineDistanceKm(rtState.pinA[0], rtState.pinA[1], rtState.pinB[0], rtState.pinB[1]);
+      const rhumbData = rhumbLineInfo(rtState.pinA[0], rtState.pinA[1], rtState.pinB[0], rtState.pinB[1]);
+      const saving = Math.max(0, rhumbData.distanceKm - dGreat);
+
+      let greenPos: LonLat | null = null;
+      let yellowPos: LonLat | null = null;
+      if (rtState.raceProgress >= 0) {
+        const distCovered = rtState.raceProgress * Math.max(dGreat, rhumbData.distanceKm);
+        greenPos = sampleRoute(great, distCovered / Math.max(1, dGreat));
+        yellowPos = sampleRoute(rhumb, distCovered / Math.max(1, rhumbData.distanceKm));
+      }
+
+      // Mapa Mercator izquierdo
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rtMap.x, rtMap.y, rtMap.w, rtMap.h);
+      ctx.clip();
+
+      const sea = ctx.createLinearGradient(0, rtMap.y, 0, rtMap.y + rtMap.h);
+      sea.addColorStop(0, '#072238');
+      sea.addColorStop(0.5, '#0b354a');
+      sea.addColorStop(1, '#072238');
+      ctx.fillStyle = sea;
+      ctx.fillRect(rtMap.x, rtMap.y, rtMap.w, rtMap.h);
+
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const [, y] = rtMapToXY(0, lat);
+        ctx.strokeStyle = lat === 0 ? 'rgba(163, 230, 53, 0.42)' : 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rtMap.x, y);
+        ctx.lineTo(rtMap.x + rtMap.w, y);
+        ctx.stroke();
+      }
+      for (const poly of WORLD_CONTINENTS) {
+        drawProjectedPolygon(ctx, poly, rtMapToXY);
+        ctx.fillStyle = 'rgba(16, 62, 54, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(132, 204, 22, 0.34)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Rutas en Mercator
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([6, 4]);
+      drawProjectedPolyline(ctx, rhumb, rtMapToXY, true);
+      ctx.restore();
+
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 3;
+      drawProjectedPolyline(ctx, great, rtMapToXY, true);
+
+      // Marcadores de carrera en Mercator
+      if (yellowPos) {
+        const [yx, yy] = rtMapToXY(yellowPos[0], yellowPos[1]);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(yx, yy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1f1602'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      if (greenPos) {
+        const [gx, gy] = rtMapToXY(greenPos[0], greenPos[1]);
+        ctx.fillStyle = '#bef264';
+        ctx.beginPath(); ctx.arc(gx, gy, 6.8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#051908'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+
+      // Pines A y B arrastrables
+      const drawMapPin = (pos: LonLat, label: string, color: string) => {
+        const [px, py] = rtMapToXY(pos[0], pos[1]);
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#04120b'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#04120b';
+        ctx.font = '800 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, px, py + 0.5);
+      };
+      drawMapPin(rtState.pinA, 'A', '#38bdf8');
+      drawMapPin(rtState.pinB, 'B', '#fb7185');
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.36)';
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(rtMap.x, rtMap.y, rtMap.w, rtMap.h);
+
+      // Globo 3D derecho sincronizado
+      drawGlobe3D(ctx, 610, 214, 126, rtState.yaw, rtState.pitch, {
+        greatRoute: great,
+        rhumbRoute: rhumb,
+        pinA: rtState.pinA,
+        pinB: rtState.pinB,
+        raceGreenPos: greenPos,
+        raceYellowPos: yellowPos,
+      });
+
+      drawCanvasPill(
+        ctx, W, H, rtMap.x + rtMap.w / 2, 402,
+        'En Mercator: recta = amarilla · curva = verde (más corta)',
+        '#a3e635', '#ecfccb',
+      );
+      drawCanvasPill(
+        ctx, W, H, 610, 402,
+        'En el globo 3D: ¡la verde es recta!',
+        '#38bdf8', '#e0f2fe',
+      );
+
+      rtGreatEl.textContent = `${fmtInt(dGreat)} km`;
+      rtRhumbEl.textContent = `${fmtInt(rhumbData.distanceKm)} km`;
+      rtSaveEl.textContent = saving < 5 ? 'Casi iguales' : `${fmtInt(saving)} km menos`;
+      rtBearingEl.textContent = `${Math.round(rhumbData.bearingDeg)}° (${compassDir(rhumbData.bearingDeg)})`;
+      rtBadge.textContent = `A: ${fmtLat(rtState.pinA[1])} · B: ${fmtLat(rtState.pinB[1])} · Ahorro: ${fmtInt(saving)} km`;
+    };
+
+    rtSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x, y } = getCanvasPos(ev, rtSetup.canvas, rtSetup.w, rtSetup.h);
+      const [ax, ay] = rtMapToXY(rtState.pinA[0], rtState.pinA[1]);
+      const [bx, by] = rtMapToXY(rtState.pinB[0], rtState.pinB[1]);
+
+      if (Math.hypot(x - ax, y - ay) < 18) {
+        rtState.dragMode = 'A';
+      } else if (Math.hypot(x - bx, y - by) < 18) {
+        rtState.dragMode = 'B';
+      } else if (x > rtMap.x + rtMap.w + 8) {
+        rtState.dragMode = 'globe';
+      } else if (x >= rtMap.x && x <= rtMap.x + rtMap.w && y >= rtMap.y && y <= rtMap.y + rtMap.h) {
+        // Mover el pin más cercano si hace clic dentro del mapa
+        rtState.dragMode = Math.hypot(x - ax, y - ay) <= Math.hypot(x - bx, y - by) ? 'A' : 'B';
+        const pos = rtXYToLonLat(x, y);
+        if (rtState.dragMode === 'A') rtState.pinA = pos;
+        else rtState.pinB = pos;
+      }
+      if (rtState.dragMode) {
+        rtState.lastX = x;
+        rtState.lastY = y;
+        rtSetup.canvas.classList.add('is-dragging');
+        rtSetup.canvas.setPointerCapture(ev.pointerId);
+        renderRoutes();
+      }
+    });
+
+    rtSetup.canvas.addEventListener('pointermove', (ev) => {
+      if (!rtState.dragMode) return;
+      const { x, y } = getCanvasPos(ev, rtSetup.canvas, rtSetup.w, rtSetup.h);
+      if (rtState.dragMode === 'globe') {
+        rtState.yaw -= (x - rtState.lastX) * 0.45;
+        rtState.pitch = clamp(rtState.pitch + (y - rtState.lastY) * 0.4, -72, 72);
+        rtState.lastX = x;
+        rtState.lastY = y;
+      } else {
+        const pos = rtXYToLonLat(x, y);
+        if (rtState.dragMode === 'A') rtState.pinA = pos;
+        else rtState.pinB = pos;
+        rtState.raceProgress = -1;
+      }
+      renderRoutes();
+    });
+
+    const endRtDrag = () => {
+      rtState.dragMode = null;
+      rtSetup.canvas.classList.remove('is-dragging');
+    };
+    rtSetup.canvas.addEventListener('pointerup', endRtDrag);
+    rtSetup.canvas.addEventListener('pointercancel', endRtDrag);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-route-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = ROUTE_PRESETS.find((p) => p.id === btn.dataset.routePreset);
+        if (!preset) return;
+        cancelAnimationFrame(rtState.raceAnimId);
+        rtState.raceProgress = -1;
+        rtState.pinA = [...preset.from] as LonLat;
+        rtState.pinB = [...preset.to] as LonLat;
+        // Centrar el globo 3D en el punto medio de la ruta
+        const dLon = ((((preset.to[0] - preset.from[0] + 540) % 360) + 360) % 360) - 180;
+        rtState.yaw = preset.from[0] + dLon * 0.5;
+        rtState.pitch = clamp((preset.from[1] + preset.to[1]) * 0.5 + 14, -58, 62);
+        rtNote.textContent = preset.note;
+        root.querySelectorAll<HTMLButtonElement>('[data-route-preset]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        renderRoutes();
+      });
+    });
+
+    rtRaceBtn.addEventListener('click', () => {
+      cancelAnimationFrame(rtState.raceAnimId);
+      const start = performance.now();
+      const dur = 2800;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / dur);
+        rtState.raceProgress = t;
+        renderRoutes();
+        if (t < 1) {
+          rtState.raceAnimId = requestAnimationFrame(step);
+        }
+      };
+      rtState.raceAnimId = requestAnimationFrame(step);
+    });
+
+    // =========================================================================
+    // PASO 04: LA FÓRMULA (GRÁFICA + CUADRADO 100×100 km)
+    // =========================================================================
+    const fmSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-formula]')!, 760, 380);
+    const fmLatIn = root.querySelector<HTMLInputElement>('[data-fm-lat]')!;
+    const fmLatLbl = root.querySelector<HTMLElement>('[data-fm-lat-lbl]')!;
+    const fmKEl = root.querySelector<HTMLElement>('[data-fm-k]')!;
+    const fmK2El = root.querySelector<HTMLElement>('[data-fm-k2]')!;
+    const fmBoxEl = root.querySelector<HTMLElement>('[data-fm-box]')!;
+    const fmBadge = root.querySelector<HTMLElement>('[data-fm-badge]')!;
+
+    const fmState = { lat: 72, dragging: false };
+    const fmPlot = { x: 58, y: 60, w: 382, h: 266, maxY: 34 };
+
+    const renderFormula = () => {
+      const { ctx, w: W, h: H } = fmSetup;
+      ctx.fillStyle = '#031217';
+      ctx.fillRect(0, 0, W, H);
+
+      const xOf = (lat: number) => fmPlot.x + (lat / 80) * fmPlot.w;
+      const yOf = (val: number) => fmPlot.y + fmPlot.h - (Math.min(val, fmPlot.maxY) / fmPlot.maxY) * fmPlot.h;
+
+      // Rejilla gráfica
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (const yv of [1, 5, 10, 15, 20, 25, 30]) {
+        const y = yOf(yv);
+        ctx.beginPath();
+        ctx.moveTo(fmPlot.x, y);
+        ctx.lineTo(fmPlot.x + fmPlot.w, y);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`×${yv}`, fmPlot.x - 8, y);
+      }
+      for (const xv of [0, 20, 40, 60, 80]) {
+        const x = xOf(xv);
+        ctx.beginPath();
+        ctx.moveTo(x, fmPlot.y);
+        ctx.lineTo(x, fmPlot.y + fmPlot.h);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.68)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${xv}°`, x, fmPlot.y + fmPlot.h + 8);
+      }
+
+      // Ejes
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.4)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(fmPlot.x, fmPlot.y);
+      ctx.lineTo(fmPlot.x, fmPlot.y + fmPlot.h);
+      ctx.lineTo(fmPlot.x + fmPlot.w, fmPlot.y + fmPlot.h);
+      ctx.stroke();
+
+      // Curva lineal 1/cos(φ)
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let lat = 0; lat <= 80; lat += 1) {
+        const x = xOf(lat);
+        const y = yOf(mercatorLinearScale(lat));
+        if (lat === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Curva área 1/cos²(φ)
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let lat = 0; lat <= 80; lat += 1) {
+        const x = xOf(lat);
+        const y = yOf(mercatorAreaScale(lat));
+        if (lat === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Hitos didácticos
+      for (const m of LATITUDE_MILESTONES) {
+        const mx = xOf(m.lat);
+        const my = yOf(mercatorAreaScale(m.lat));
+        ctx.fillStyle = m.color;
+        ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Línea vertical de latitud seleccionada
+      const cx = xOf(fmState.lat);
+      const k = mercatorLinearScale(fmState.lat);
+      const k2 = mercatorAreaScale(fmState.lat);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx, fmPlot.y);
+      ctx.lineTo(cx, fmPlot.y + fmPlot.h);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(cx, yOf(k), 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(cx, yOf(k2), 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      // Leyenda arriba de la gráfica
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('● Área: 1 / cos²(φ)', fmPlot.x + 12, fmPlot.y + 12);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('● Lado: 1 / cos(φ)', fmPlot.x + 132, fmPlot.y + 12);
+
+      // Panel derecho: comparador visual de un cuadrado real de 100 × 100 km
+      const boxX = 468;
+      const boxY = 46;
+      const boxW = 272;
+      const boxH = 304;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      roundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.22)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '700 12.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Un cuadrado real de 100 × 100 km', boxX + boxW / 2, boxY + 24);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`en el ecuador vs. dibujado a ${fmState.lat}° N`, boxX + boxW / 2, boxY + 42);
+
+      const baseSize = 36;
+      const maxDraw = 186;
+      const drawnSize = Math.min(maxDraw, baseSize * k);
+      const centerX = boxX + boxW / 2;
+      const centerY = boxY + 162;
+
+      // Cuadrado estirado en Mercator
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.30)';
+      ctx.fillRect(centerX - drawnSize / 2, centerY - drawnSize / 2, drawnSize, drawnSize);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(centerX - drawnSize / 2, centerY - drawnSize / 2, drawnSize, drawnSize);
+
+      // Cuadrado real 100×100 km centrado encima
+      ctx.fillStyle = 'rgba(163, 230, 53, 0.65)';
+      ctx.fillRect(centerX - baseSize / 2, centerY - baseSize / 2, baseSize, baseSize);
+      ctx.strokeStyle = '#ecfccb';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(centerX - baseSize / 2, centerY - baseSize / 2, baseSize, baseSize);
+
+      ctx.fillStyle = '#04120b';
+      ctx.font = '800 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('REAL', centerX, centerY - 5);
+      ctx.fillText('1×1', centerX, centerY + 7);
+
+      // Etiquetas de estiramiento
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`← ancho ×${fmt(k, 2)} →`, centerX, centerY + drawnSize / 2 + 18);
+
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '800 12.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`Área en el mapa: ×${fmt(k2, 2)}`, centerX, boxY + boxH - 22);
+
+      if (baseSize * k > maxDraw) {
+        drawCanvasPill(ctx, W, H, centerX, boxY + 64, '¡No cabe ni en la caja!', '#fb7185', '#ffe4e6');
+      }
+
+      fmLatLbl.textContent = fmState.lat === 0 ? '0° (Ecuador)' : `${fmState.lat}° N`;
+      fmLatIn.value = String(fmState.lat);
+      fmKEl.textContent = `×${fmt(k, 2)}`;
+      fmK2El.textContent = `×${fmt(k2, 2)}`;
+      fmBoxEl.textContent = `${fmtInt(100 * k)} × ${fmtInt(100 * k)} km en el mapa`;
+      fmBadge.textContent = `Arrastra sobre la gráfica · φ = ${fmState.lat}° N`;
+      root.querySelectorAll<HTMLButtonElement>('[data-fm-jump]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.fmJump) === fmState.lat);
+      });
+    };
+
+    const setLatFromPlot = (x: number) => {
+      fmState.lat = Math.round(clamp(((x - fmPlot.x) / fmPlot.w) * 80, 0, 80));
+      renderFormula();
+    };
+
+    fmSetup.canvas.addEventListener('pointerdown', (ev) => {
+      const { x } = getCanvasPos(ev, fmSetup.canvas, fmSetup.w, fmSetup.h);
+      if (x >= fmPlot.x - 10 && x <= fmPlot.x + fmPlot.w + 10) {
+        fmState.dragging = true;
+        fmSetup.canvas.setPointerCapture(ev.pointerId);
+        setLatFromPlot(x);
+      }
+    });
+    fmSetup.canvas.addEventListener('pointermove', (ev) => {
+      if (!fmState.dragging) return;
+      const { x } = getCanvasPos(ev, fmSetup.canvas, fmSetup.w, fmSetup.h);
+      setLatFromPlot(x);
+    });
+    fmSetup.canvas.addEventListener('pointerup', () => { fmState.dragging = false; });
+    fmSetup.canvas.addEventListener('pointercancel', () => { fmState.dragging = false; });
+
+    fmLatIn.addEventListener('input', () => {
+      fmState.lat = Number(fmLatIn.value);
+      renderFormula();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-fm-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fmState.lat = Number(btn.dataset.fmJump) || 0;
+        renderFormula();
+      });
+    });
+
+    // Arranque inicial
+    renderTrueSize();
+    renderGlobeStep();
+    renderRoutes();
+    renderFormula();
+  }
+</script>
+
+<style>
+  .merclab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .merclab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .merclab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .merclab :global(.hl-lime) { color: #a3e635; }
+  .merclab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .merclab :global(.hl-cyan) { color: #38bdf8; }
+  .merclab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .merclab :global(.hl-amber) { color: #fbbf24; }
+  .merclab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .merclab :global(.hl-rose) { color: #fb7185; }
+
+  .merclab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .merclab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.76rem/1 var(--mono);
+    gap: 0.42rem;
+    padding: 0.58rem 0.92rem;
+    white-space: nowrap;
+  }
+  .merclab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.68rem; padding: 0.2rem 0.45rem; }
+
+  .merclab-panel { display: none; }
+  .merclab-panel.is-active { display: block; }
+
+  .merclab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .merclab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 264px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .country-grid { display: grid; gap: 0.4rem; grid-template-columns: repeat(2, 1fr); }
+  .chip-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.72rem/1.1 var(--mono);
+    gap: 0.35rem;
+    padding: 0.54rem 0.5rem;
+  }
+  .chip-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .proj-btn {
+    align-items: flex-start;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+    padding: 0.58rem 0.75rem;
+    text-align: left;
+    width: 100%;
+  }
+  .proj-btn strong { font: 700 0.78rem/1.1 var(--mono); }
+  .proj-btn small { color: var(--muted); font-size: 0.7rem; }
+  .proj-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .proj-btn.is-active small { color: rgba(7, 20, 6, 0.78); }
+
+  .milestone-list { display: flex; flex-direction: column; gap: 0.35rem; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.56rem 0.76rem;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-action-btn.is-primary { background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-raised)); border-color: var(--world-accent); color: var(--world-accent-ink); justify-content: center; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.72rem/1 var(--mono); padding: 0.24rem 0.58rem; }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .slider-pill.is-rose { background: color-mix(in srgb, #f43f5e 18%, transparent); border: 1px solid #f43f5e; color: #be123c; }
+  :global([data-theme="dark"]) .slider-pill.is-rose { color: #fb7185; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+  .lab-slider.is-rose { accent-color: #f43f5e; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .merclab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .merclab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .merclab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.88rem/1.15 var(--mono); }
+
+  .canvas-shell { align-items: center; background: #031217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-grabbable { cursor: grab; touch-action: none; }
+  .lab-canvas.is-dragging { cursor: grabbing; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 16, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  .formula-grid-2 { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.94rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
