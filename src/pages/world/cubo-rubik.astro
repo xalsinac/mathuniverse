@@ -359,6 +359,7 @@ const estados2x2Formula = renderMath(
                           data-alg-size="3"
                           data-alg-focus={step.focus}
                           data-alg-ytop={step.yellowTop ? '1' : '0'}
+                          data-alg-solved={a.fromSolved ? '1' : '0'}
                           data-alg-label={`Básico · ${a.name}`}
                         >
                           ▶ Ver en 3D
@@ -792,6 +793,9 @@ const estados2x2Formula = renderMath(
       cycleAlg: '',
       cycleCount: 0,
       autoOrbit: true,
+      activeAlgKey: '',
+      activeBaseLabel: '',
+      algReps: 0,
     };
 
     const makeDimFilter = (mode: FocusMode, size: 2 | 3) => {
@@ -883,6 +887,9 @@ const estados2x2Formula = renderMath(
       state.focus = 'all';
       state.cycleAlg = '';
       state.cycleCount = 0;
+      state.activeAlgKey = '';
+      state.activeBaseLabel = '';
+      state.algReps = 0;
       if (orderCounter) orderCounter.textContent = 'Ciclos: 0';
       state.cube = createSolvedCube(size, true);
       state.initialSnapshot = cloneCube(state.cube);
@@ -901,19 +908,41 @@ const estados2x2Formula = renderMath(
       }
     };
 
-    const loadAlgorithmCase = (alg: string, size: 2 | 3, focus: FocusMode, yellowTop: boolean, label: string) => {
+    const loadAlgorithmCase = (
+      alg: string,
+      size: 2 | 3,
+      focus: FocusMode,
+      yellowTop: boolean,
+      label: string,
+      fromSolved = false,
+    ) => {
+      const key = `${size}|${alg}|${label}`;
+      if (state.activeAlgKey === key && state.algMoves.length > 0 && state.cube.size === size) {
+        if (state.anim) return;
+        if (state.algIdx >= state.algMoves.length) state.algIdx = 0;
+        state.algReps++;
+        stageLabel.textContent = `${state.activeBaseLabel} (×${state.algReps})`;
+        btnPlayPause.textContent = '⏸ Pausa';
+        state.playing = true;
+        renderAlgStrip();
+        return;
+      }
+
       state.playing = false;
       state.anim = null;
       state.queue = [];
       const solved = createSolvedCube(size, yellowTop);
-      // Invertimos el algoritmo para dejar el cubo listo en el "antes" del caso
-      applyAlgorithm(solved, invertAlgorithm(alg));
+      // Si el algoritmo no parte de resuelto, invertimos para mostrar el "antes" del caso
+      if (!fromSolved) applyAlgorithm(solved, invertAlgorithm(alg));
       state.cube = solved;
       state.initialSnapshot = cloneCube(solved);
       state.focus = focus;
       state.algMoves = parseAlgorithm(alg);
       state.algIdx = 0;
-      stageLabel.textContent = label;
+      state.activeAlgKey = key;
+      state.activeBaseLabel = label;
+      state.algReps = 1;
+      stageLabel.textContent = `${label} (×1)`;
       btnPlayPause.textContent = '⏸ Pausa';
       updateStatusUI();
       state.playing = true;
@@ -954,8 +983,9 @@ const estados2x2Formula = renderMath(
     btnPlayPause.addEventListener('click', () => {
       if (state.algMoves.length === 0) return;
       if (state.algIdx >= state.algMoves.length) {
-        state.cube = cloneCube(state.initialSnapshot);
         state.algIdx = 0;
+        state.algReps++;
+        if (state.activeBaseLabel) stageLabel.textContent = `${state.activeBaseLabel} (×${state.algReps})`;
       }
       state.playing = !state.playing;
       btnPlayPause.textContent = state.playing ? '⏸ Pausa' : '▶ Play';
@@ -966,15 +996,18 @@ const estados2x2Formula = renderMath(
       if (state.algMoves.length === 0 || state.anim) return;
       state.playing = false;
       btnPlayPause.textContent = '▶ Play';
-      if (state.algIdx < state.algMoves.length) {
-        state.anim = {
-          move: state.algMoves[state.algIdx],
-          start: performance.now(),
-          dur: Number(speedSelect.value),
-          advanceAlg: true,
-        };
-        renderAlgStrip();
+      if (state.algIdx >= state.algMoves.length) {
+        state.algIdx = 0;
+        state.algReps++;
+        if (state.activeBaseLabel) stageLabel.textContent = `${state.activeBaseLabel} (×${state.algReps})`;
       }
+      state.anim = {
+        move: state.algMoves[state.algIdx],
+        start: performance.now(),
+        dur: Number(speedSelect.value),
+        advanceAlg: true,
+      };
+      renderAlgStrip();
     });
 
     document.getElementById('btnResetCase')?.addEventListener('click', () => {
@@ -983,6 +1016,8 @@ const estados2x2Formula = renderMath(
       state.queue = [];
       state.cube = cloneCube(state.initialSnapshot);
       state.algIdx = 0;
+      state.algReps = 0;
+      stageLabel.textContent = state.activeBaseLabel || `Cubo ${state.cube.size}×${state.cube.size} libre`;
       btnPlayPause.textContent = '▶ Play';
       updateStatusUI();
     });
@@ -998,8 +1033,9 @@ const estados2x2Formula = renderMath(
         const size = Number(btn.dataset.algSize) === 2 ? 2 : 3;
         const focus = (btn.dataset.algFocus as FocusMode) || 'all';
         const ytop = btn.dataset.algYtop !== '0';
+        const fromSolved = btn.dataset.algSolved === '1';
         const label = btn.dataset.algLabel || 'Algoritmo';
-        loadAlgorithmCase(alg, size, focus, ytop, label);
+        loadAlgorithmCase(alg, size, focus, ytop, label, fromSolved);
       });
     });
 

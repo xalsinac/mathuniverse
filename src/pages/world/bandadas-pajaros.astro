@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import BoidsFlockLab from '../../components/BoidsFlockLab.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Bandadas de pájaros y peces (Boids) — Math World | ${site.name}`}
+  description="Descubre cómo vuelan miles de pájaros (y nadan los bancos de peces) sin chocar usando solo 3 reglas vectoriales: separación, alineación y cohesión."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Bandadas (Boids)"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="boids-page">
+    <div class="boids-container">
+      <a href="/world" class="boids-back-link">← Volver a Math World</a>
+
+      <header class="boids-head">
+        <span class="boids-kicker">🐦 VIDA, NATURALEZA Y ARTE · 4.º ESO – BACH</span>
+        <h1>¿Cómo vuelan miles de pájaros a la vez sin chocar y sin tener un jefe?</h1>
+        <p class="boids-math">
+          <strong>Radiografía matemática:</strong> Vectores, centro de masas, promedios locales y el algoritmo <code>Boids</code> (pájaros y bancos de peces).
+        </p>
+      </header>
+
+      <BoidsFlockLab />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .boids-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .boids-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .boids-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .boids-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .boids-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .boids-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .boids-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .boids-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .boids-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>
