@@ -1,6 +1,7 @@
 ---
 import { resources } from '../data/resources';
 import MathGlyph from './MathGlyph.astro';
+import OrbitSunBackdrop from './OrbitSunBackdrop.astro';
 ---
 
 <section
@@ -12,9 +13,10 @@ import MathGlyph from './MathGlyph.astro';
   data-choreo-band
 >
   <span class="section-rule" aria-hidden="true"></span>
-  <div class="section-frame">
+  <div class="section-frame" style={`--active-accent:${resources[0].color}`}>
     <span class="tick tick-half tick-left" aria-hidden="true"></span>
     <span class="tick tick-half tick-right" aria-hidden="true"></span>
+    <OrbitSunBackdrop />
 
     <div class="section-eyebrow">
       <span>
@@ -139,6 +141,8 @@ import MathGlyph from './MathGlyph.astro';
       const selectedTile = tiles.find((t) => t.dataset.resource === id);
       if (selectedTile?.dataset.color) {
         root.style.setProperty('--active-accent', selectedTile.dataset.color);
+        const frame = root.closest<HTMLElement>('.section-frame');
+        frame?.style.setProperty('--active-accent', selectedTile.dataset.color);
       }
 
       tiles.forEach((tile) => {
@@ -255,6 +259,8 @@ import MathGlyph from './MathGlyph.astro';
     display: grid;
     gap: clamp(2.5rem, 6vw, 5.5rem);
     grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    position: relative;
+    z-index: 2;
   }
 
   /* Columna izquierda: ficha editorial estilo ArtCraft */

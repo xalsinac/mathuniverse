@@ -1,0 +1,568 @@
+---
+// Estación espacial en estilo Blueprint (imagen real recortada y adaptada a tema claro/oscuro)
+// con naves wireframe del mismo estilo acercándose, acoplándose y despegando en un canvas ligero.
+---
+
+<figure class="station-art" data-station-art>
+  <div class="station-stage">
+    <span class="st-corner st-tl" aria-hidden="true"></span>
+    <span class="st-corner st-tr" aria-hidden="true"></span>
+    <span class="st-corner st-bl" aria-hidden="true"></span>
+    <span class="st-corner st-br" aria-hidden="true"></span>
+
+    <span class="st-hud st-hud-tl" aria-hidden="true">SEC-02 // MU-ORBITAL</span>
+    <span class="st-hud st-hud-br" aria-hidden="true">DOCKING ACTIVE</span>
+
+    <div class="station-img-wrap" aria-hidden="true">
+      <img
+        class="station-img station-img-dark"
+        src="/images/station-blueprint-dark.png"
+        alt=""
+        width="398"
+        height="560"
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class="station-img station-img-light"
+        src="/images/station-blueprint-light.png"
+        alt=""
+        width="398"
+        height="560"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+
+    <canvas
+      class="station-ships-canvas"
+      data-station-ships
+      aria-label="Plano blueprint de la estación espacial de Math Universe con naves acercándose y despegando"
+    ></canvas>
+  </div>
+
+  <figcaption class="station-caption">
+    <span class="station-dot" aria-hidden="true"></span>
+    <span>Estación Blueprint · Tráfico modular activo</span>
+  </figcaption>
+</figure>
+
+<script>
+  const figure = document.querySelector<HTMLElement>('[data-station-art]');
+  const canvas = figure?.querySelector<HTMLCanvasElement>('[data-station-ships]');
+
+  if (figure && canvas) {
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (ctx) {
+      const W = 480;
+      const H = 435;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.aspectRatio = `${W} / ${H}`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const cubicPt = (p0: number, p1: number, p2: number, p3: number, t: number) => {
+        const mt = 1 - t;
+        return mt * mt * mt * p0 + 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t * p3;
+      };
+      const cubicTan = (p0: number, p1: number, p2: number, p3: number, t: number) => {
+        const mt = 1 - t;
+        return 3 * mt * mt * (p1 - p0) + 6 * mt * t * (p2 - p1) + 3 * t * t * (p3 - p2);
+      };
+      const easeInOutCubic = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+      // Coordenadas clave alineadas con la estación blueprint centrada
+      const mainDock = { x: W * 0.495, y: H * 0.345 };
+      const lowDock = { x: W * 0.555, y: H * 0.715 };
+
+      type ShipSpec = {
+        mode: 'approach' | 'depart';
+        shape: 'cargo' | 'delta' | 'tug' | 'probe';
+        dur: number;
+        offset: number;
+        p0: [number, number];
+        p1: [number, number];
+        p2: [number, number];
+        p3: [number, number];
+        sStart: number;
+        sEnd: number;
+      };
+
+      const SHIPS: ShipSpec[] = [
+        // 1. Carguero entrando desde arriba-izquierda hacia el anillo central
+        {
+          mode: 'approach',
+          shape: 'cargo',
+          dur: 12.5,
+          offset: 0.0,
+          p0: [-28, 82],
+          p1: [110, 88],
+          p2: [188, 128],
+          p3: [mainDock.x, mainDock.y],
+          sStart: 1.08,
+          sEnd: 0.46,
+        },
+        // 2. Mensajera delta saliendo desde el anillo central hacia arriba-derecha
+        {
+          mode: 'depart',
+          shape: 'delta',
+          dur: 10.5,
+          offset: 0.32,
+          p0: [mainDock.x, mainDock.y],
+          p1: [305, 118],
+          p2: [388, 74],
+          p3: [W + 30, 52],
+          sStart: 0.42,
+          sEnd: 1.0,
+        },
+        // 3. Remolcador entrando desde abajo-derecha hacia el puerto inferior
+        {
+          mode: 'approach',
+          shape: 'tug',
+          dur: 14.0,
+          offset: 0.56,
+          p0: [W + 26, 368],
+          p1: [396, 344],
+          p2: [332, 326],
+          p3: [lowDock.x, lowDock.y],
+          sStart: 0.96,
+          sEnd: 0.42,
+        },
+        // 4. Sonda saliendo del puerto inferior hacia abajo-izquierda
+        {
+          mode: 'depart',
+          shape: 'probe',
+          dur: 11.8,
+          offset: 0.14,
+          p0: [lowDock.x, lowDock.y],
+          p1: [196, 336],
+          p2: [112, 378],
+          p3: [-28, 404],
+          sStart: 0.4,
+          sEnd: 0.92,
+        },
+      ];
+
+      // Dibuja una nave wireframe blueprint con la misma estética técnica de la estación
+      const drawBlueprintShip = (
+        shape: ShipSpec['shape'],
+        x: number,
+        y: number,
+        angle: number,
+        scale: number,
+        alpha: number,
+        isLight: boolean,
+        braking: boolean,
+      ) => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+
+        const strokeMain = isLight ? '#1e3a8a' : '#e0f2fe';
+        const strokeSub = isLight ? 'rgba(37, 99, 235, 0.72)' : 'rgba(96, 165, 250, 0.85)';
+        const fillBody = isLight ? 'rgba(242, 240, 234, 0.76)' : 'rgba(11, 18, 32, 0.72)';
+
+        // Pequeño pulso de retropropulsor o motor principal
+        if (braking) {
+          ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.85)' : 'rgba(251, 191, 36, 0.9)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(14, -3); ctx.lineTo(22, -5.5);
+          ctx.moveTo(14, 3);  ctx.lineTo(22, 5.5);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = isLight ? 'rgba(37, 99, 235, 0.65)' : 'rgba(56, 189, 248, 0.82)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(-12, -2); ctx.lineTo(-22, 0); ctx.lineTo(-12, 2);
+          ctx.stroke();
+        }
+
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.fillStyle = fillBody;
+        ctx.strokeStyle = strokeMain;
+        ctx.lineWidth = 1.25;
+
+        if (shape === 'cargo') {
+          ctx.beginPath();
+          ctx.moveTo(16, 0);
+          ctx.lineTo(8, -5.5);
+          ctx.lineTo(-11, -5.5);
+          ctx.lineTo(-14, -3.5);
+          ctx.lineTo(-14, 3.5);
+          ctx.lineTo(-11, 5.5);
+          ctx.lineTo(8, 5.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = strokeSub;
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(-4, -5.5); ctx.lineTo(-4, 5.5);
+          ctx.moveTo(4, -5.5);  ctx.lineTo(4, 5.5);
+          ctx.moveTo(-11, 0);   ctx.lineTo(13, 0);
+          ctx.stroke();
+        } else if (shape === 'delta') {
+          ctx.beginPath();
+          ctx.moveTo(15, 0);
+          ctx.lineTo(-9, -8.5);
+          ctx.lineTo(-5.5, 0);
+          ctx.lineTo(-9, 8.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = strokeSub;
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(-5.5, 0); ctx.lineTo(12, 0);
+          ctx.moveTo(-2, -5);  ctx.lineTo(-2, 5);
+          ctx.stroke();
+        } else if (shape === 'tug') {
+          ctx.beginPath();
+          ctx.moveTo(13, -3.5);
+          ctx.lineTo(13, 3.5);
+          ctx.lineTo(5, 6.5);
+          ctx.lineTo(-10, 6.5);
+          ctx.lineTo(-12, 2.5);
+          ctx.lineTo(-12, -2.5);
+          ctx.lineTo(-10, -6.5);
+          ctx.lineTo(5, -6.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = strokeSub;
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(-10, -3); ctx.lineTo(12, -3);
+          ctx.moveTo(-10, 3);  ctx.lineTo(12, 3);
+          ctx.stroke();
+        } else {
+          // Sonda geométrica
+          ctx.beginPath();
+          ctx.moveTo(11, 0);
+          ctx.lineTo(0, -5);
+          ctx.lineTo(-10, 0);
+          ctx.lineTo(0, 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = strokeSub;
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(-10, 0); ctx.lineTo(11, 0);
+          ctx.moveTo(0, -8);  ctx.lineTo(0, 8);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      };
+
+      const render = (timeSec: number) => {
+        const isLight = document.documentElement.dataset.theme === 'light';
+        ctx.clearRect(0, 0, W, H);
+
+        // Retícula blueprint pulsante en el anillo de acoplamiento central
+        const pulse = 0.5 + 0.5 * Math.sin(timeSec * 2.2);
+        ctx.save();
+        ctx.strokeStyle = isLight
+          ? `rgba(37, 99, 235, ${0.26 + pulse * 0.25})`
+          : `rgba(125, 211, 252, ${0.28 + pulse * 0.28})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(mainDock.x, mainDock.y, 24 + pulse * 8, 12 + pulse * 4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Pequeña cruz de registro en el puerto inferior
+        ctx.strokeStyle = isLight ? 'rgba(37, 99, 235, 0.34)' : 'rgba(125, 211, 252, 0.38)';
+        ctx.beginPath();
+        ctx.moveTo(lowDock.x - 8, lowDock.y); ctx.lineTo(lowDock.x + 8, lowDock.y);
+        ctx.moveTo(lowDock.x, lowDock.y - 8); ctx.lineTo(lowDock.x, lowDock.y + 8);
+        ctx.stroke();
+        ctx.restore();
+
+        // Líneas de aproximación punteadas (telemetría blueprint)
+        ctx.save();
+        ctx.setLineDash([3, 7]);
+        ctx.lineWidth = 0.9;
+        SHIPS.forEach((sh) => {
+          ctx.strokeStyle = isLight ? 'rgba(30, 58, 138, 0.16)' : 'rgba(147, 197, 253, 0.17)';
+          ctx.beginPath();
+          ctx.moveTo(sh.p0[0], sh.p0[1]);
+          ctx.bezierCurveTo(sh.p1[0], sh.p1[1], sh.p2[0], sh.p2[1], sh.p3[0], sh.p3[1]);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Naves acercándose y despegando
+        SHIPS.forEach((sh) => {
+          const raw = ((timeSec / sh.dur) + sh.offset) % 1;
+          const p = sh.mode === 'approach' ? easeInOutCubic(raw) : raw * raw * (0.45 + 0.55 * raw);
+          const u = Math.min(0.999, Math.max(0.001, p));
+
+          const x = cubicPt(sh.p0[0], sh.p1[0], sh.p2[0], sh.p3[0], u);
+          const y = cubicPt(sh.p0[1], sh.p1[1], sh.p2[1], sh.p3[1], u);
+          const dx = cubicTan(sh.p0[0], sh.p1[0], sh.p2[0], sh.p3[0], u);
+          const dy = cubicTan(sh.p0[1], sh.p1[1], sh.p2[1], sh.p3[1], u);
+          const angle = Math.atan2(dy, dx);
+          const scale = sh.sStart + (sh.sEnd - sh.sStart) * u;
+
+          // Aparición y desvanecimiento suave en extremos/acoplamiento
+          let alpha = 1;
+          if (raw < 0.08) alpha = raw / 0.08;
+          else if (raw > 0.88) alpha = Math.max(0, (1 - raw) / 0.12);
+
+          // Estela corta blueprint detrás de cada nave
+          ctx.save();
+          ctx.strokeStyle = isLight ? `rgba(37, 99, 235, ${alpha * 0.36})` : `rgba(125, 211, 252, ${alpha * 0.42})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let k = 0; k <= 8; k++) {
+            const tu = Math.max(0, u - k * 0.022);
+            const tx = cubicPt(sh.p0[0], sh.p1[0], sh.p2[0], sh.p3[0], tu);
+            const ty = cubicPt(sh.p0[1], sh.p1[1], sh.p2[1], sh.p3[1], tu);
+            if (k === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Onda radial cuando una nave entra al puerto
+          if (sh.mode === 'approach' && raw > 0.86) {
+            const dp = (raw - 0.86) / 0.14;
+            ctx.save();
+            ctx.strokeStyle = isLight
+              ? `rgba(37, 99, 235, ${(1 - dp) * 0.55})`
+              : `rgba(125, 211, 252, ${(1 - dp) * 0.65})`;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.ellipse(sh.p3[0], sh.p3[1], 10 + dp * 26, 6 + dp * 14, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          drawBlueprintShip(sh.shape, x, y, angle, scale, alpha, isLight, sh.mode === 'approach' && raw > 0.68);
+        });
+      };
+
+      let visible = false;
+      let start = performance.now();
+      let rafId = 0;
+
+      const loop = (now: number) => {
+        if (!visible || document.hidden || reduceMotion) {
+          rafId = 0;
+          return;
+        }
+        render((now - start) / 1000);
+        rafId = requestAnimationFrame(loop);
+      };
+
+      const setRunning = (on: boolean) => {
+        visible = on;
+        figure.classList.toggle('is-paused', !on);
+        if (on && !reduceMotion && !document.hidden && !rafId) {
+          rafId = requestAnimationFrame(loop);
+        }
+      };
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => setRunning(entries.some((e) => e.isIntersecting)),
+          { threshold: 0.02 },
+        );
+        io.observe(figure);
+      } else {
+        setRunning(true);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && visible && !reduceMotion && !rafId) {
+          rafId = requestAnimationFrame(loop);
+        }
+      });
+
+      const mo = new MutationObserver(() => {
+        render(reduceMotion ? 3.8 : (performance.now() - start) / 1000);
+      });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+      render(3.8);
+    }
+  }
+</script>
+
+<style>
+  .station-art {
+    margin: clamp(1.75rem, 3vw, 2.5rem) 0 0;
+    max-width: 480px;
+    width: 100%;
+  }
+
+  .station-stage {
+    aspect-ratio: 480 / 435;
+    background-color: #0b1220;
+    background-image:
+      radial-gradient(ellipse 72% 62% at 52% 48%, rgba(37, 99, 235, 0.16), transparent 72%),
+      linear-gradient(rgba(148, 163, 184, 0.075) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.075) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    contain: layout paint;
+    overflow: hidden;
+    position: relative;
+  }
+
+  :global(:root[data-theme='light']) .station-stage {
+    background-color: #eae7df;
+    background-image:
+      radial-gradient(ellipse 72% 62% at 52% 48%, rgba(37, 99, 235, 0.07), transparent 74%),
+      linear-gradient(rgba(30, 58, 138, 0.085) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30, 58, 138, 0.085) 1px, transparent 1px);
+  }
+
+  .station-img-wrap {
+    align-items: center;
+    animation: blueprint-sway 12s ease-in-out infinite;
+    display: flex;
+    inset: 4% 8%;
+    justify-content: center;
+    pointer-events: none;
+    position: absolute;
+    transform-origin: center center;
+    will-change: transform;
+  }
+
+  .station-art.is-paused .station-img-wrap {
+    animation-play-state: paused;
+  }
+
+  .station-img {
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    user-select: none;
+    width: auto;
+  }
+
+  .station-img-light {
+    display: none;
+  }
+
+  :global(:root[data-theme='light']) .station-img-dark {
+    display: none;
+  }
+
+  :global(:root[data-theme='light']) .station-img-light {
+    display: block;
+  }
+
+  .station-ships-canvas {
+    display: block;
+    height: 100%;
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+    z-index: 2;
+  }
+
+  /* Marcas de registro blueprint y etiquetas HUD discretas */
+  .st-corner {
+    height: 10px;
+    pointer-events: none;
+    position: absolute;
+    width: 10px;
+    z-index: 3;
+  }
+
+  .st-corner::before,
+  .st-corner::after {
+    background: var(--accent-ink);
+    content: '';
+    opacity: 0.62;
+    position: absolute;
+  }
+
+  .st-tl { left: 8px; top: 8px; }
+  .st-tl::before { height: 1px; left: 0; top: 0; width: 9px; }
+  .st-tl::after { height: 9px; left: 0; top: 0; width: 1px; }
+
+  .st-tr { right: 8px; top: 8px; }
+  .st-tr::before { height: 1px; right: 0; top: 0; width: 9px; }
+  .st-tr::after { height: 9px; right: 0; top: 0; width: 1px; }
+
+  .st-bl { bottom: 8px; left: 8px; }
+  .st-bl::before { bottom: 0; height: 1px; left: 0; width: 9px; }
+  .st-bl::after { bottom: 0; height: 9px; left: 0; width: 1px; }
+
+  .st-br { bottom: 8px; right: 8px; }
+  .st-br::before { bottom: 0; height: 1px; right: 0; width: 9px; }
+  .st-br::after { bottom: 0; height: 9px; right: 0; width: 1px; }
+
+  .st-hud {
+    color: var(--muted);
+    font: 500 0.56rem/1 var(--mono);
+    letter-spacing: 0.12em;
+    opacity: 0.72;
+    pointer-events: none;
+    position: absolute;
+    text-transform: uppercase;
+    z-index: 3;
+  }
+
+  .st-hud-tl { left: 22px; top: 10px; }
+  .st-hud-br { bottom: 10px; right: 22px; }
+
+  .station-caption {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    font: 500 0.65rem/1 var(--mono);
+    gap: 0.5rem;
+    letter-spacing: 0.12em;
+    margin-top: 0.7rem;
+    text-transform: uppercase;
+  }
+
+  .station-dot {
+    animation: station-pulse 2.4s ease-in-out infinite;
+    background: var(--accent-ink);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+    display: inline-block;
+    height: 6px;
+    width: 6px;
+  }
+
+  @keyframes blueprint-sway {
+    0%, 100% {
+      transform: perspective(900px) translate3d(0, -4px, 0) rotateY(-4.5deg) rotateX(2deg);
+    }
+    50% {
+      transform: perspective(900px) translate3d(0, 5px, 0) rotateY(4.5deg) rotateX(-1.5deg);
+    }
+  }
+
+  @keyframes station-pulse {
+    0%, 100% { opacity: 0.55; transform: scale(0.92); }
+    50% { opacity: 1; transform: scale(1.18); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .station-img-wrap,
+    .station-dot {
+      animation: none;
+    }
+  }
+</style>

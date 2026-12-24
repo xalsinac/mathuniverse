@@ -1,0 +1,1937 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+// Laboratorio interactivo paso a paso: Hipotecas e interés compuesto
+// Paso 01: La bola de nieve (simple vs compuesto + hover/drag por año + comparar +1 %)
+// Paso 02: Empezar pronto (duelo Ana vs Bruno con aportación y capital final)
+// Paso 03: Tu hipoteca real (sistema francés, +1 % y +100 €/mes extra)
+// Paso 04: Regla del 72 y fórmulas (duplicaciones visuales + KaTeX)
+
+const formulaCompoundHtml = katex.renderToString(
+  'C_t = C_0 \\cdot (1 + r)^t',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaMortgageHtml = katex.renderToString(
+  'M = P \\cdot \\frac{i\\,(1+i)^n}{(1+i)^n - 1} \\quad \\left(i = \\frac{r}{12}\\right)',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="finlab" data-fin-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="finlab-tabs" role="tablist" aria-label="Pasos del laboratorio financiero">
+    <button type="button" role="tab" aria-selected="true" class="finlab-tab is-active" data-fin-tab="snowball">
+      <span class="tab-num">01</span>
+      <span class="tab-label">La bola de nieve</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="finlab-tab" data-fin-tab="duel">
+      <span class="tab-num">02</span>
+      <span class="tab-label">Empezar pronto</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="finlab-tab" data-fin-tab="mortgage">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Tu hipoteca real</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="finlab-tab" data-fin-tab="rule72">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Regla del 72</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: LA BOLA DE NIEVE ==================== -->
+  <div class="finlab-panel is-active" data-fin-panel="snowball" role="tabpanel">
+    <div class="finlab-card">
+      <div class="finlab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Simple vs. compuesto</span>
+          <h2>Los intereses que generan <span class="hl-lime">sus propios intereses</span></h2>
+          <p class="subdesc">
+            En el <strong>interés simple</strong> ganas siempre lo mismo cada año (línea recta). En el <strong>compuesto</strong>, lo que ganas se suma al bote y al año siguiente también produce intereses: nace una <strong class="hl-lime">bola de nieve</strong> que crece cada vez más rápido. Arrastra por la gráfica para inspeccionar cualquier año.
+          </p>
+        </div>
+      </div>
+
+      <section class="concept-section" aria-label="Comparación animada entre interés simple y compuesto">
+        <div class="concept-bar">
+          <div class="concept-bar-info">
+            <span class="concept-bar-label">🎬 Ejemplo vivo · 1.000 € al 10 % anual</span>
+            <strong class="concept-year-pill" data-demo-year-lbl>Año 0 de 5</strong>
+          </div>
+          <div class="concept-bar-actions">
+            <button type="button" class="concept-btn is-primary" data-demo-play aria-pressed="true">⏸️ Pausar</button>
+            <button type="button" class="concept-btn" data-demo-step>⏭️ +1 año</button>
+            <button type="button" class="concept-btn" data-demo-reset>↺ Año 0</button>
+          </div>
+        </div>
+
+        <div class="concept-grid">
+          <article class="concept-pill is-simple">
+            <div class="concept-pill-head">
+              <h3>🪙 Interés Simple</h3>
+              <span class="concept-tag is-amber">Siempre el mismo bote</span>
+            </div>
+            <div class="concept-canvas-shell">
+              <canvas
+                class="concept-canvas"
+                data-canvas-demo-simple
+                aria-label="Animación del interés simple: un bote fijo de 1.000 euros genera cada año 100 euros que salen a una hucha aparte"
+              ></canvas>
+            </div>
+            <div class="concept-eq is-amber" data-demo-simple-eq>Inicio: 1.000 € listos para trabajar al 10 % anual.</div>
+            <p class="concept-desc">
+              El interés sale a una <strong>hucha aparte</strong> y no vuelve a trabajar. Como el bote no cambia, cada año el 10 % es siempre <strong>+100 €</strong>.
+            </p>
+          </article>
+
+          <article class="concept-pill is-compound">
+            <div class="concept-pill-head">
+              <h3>❄️ Interés Compuesto</h3>
+              <span class="concept-tag is-lime">Se reinvierte en el bote</span>
+            </div>
+            <div class="concept-canvas-shell">
+              <canvas
+                class="concept-canvas"
+                data-canvas-demo-comp
+                aria-label="Animación del interés compuesto: cada año el interés vuelve dentro del bote, haciéndolo crecer y generando intereses cada vez mayores"
+              ></canvas>
+            </div>
+            <div class="concept-eq is-lime" data-demo-comp-eq>Inicio: 1.000 € listos para trabajar al 10 % anual.</div>
+            <p class="concept-desc">
+              Cada año el interés <strong>vuelve dentro del bote</strong>. Al año siguiente el 10 % se calcula sobre un bote más grande, así que ganas <strong>cada vez más</strong>.
+            </p>
+          </article>
+        </div>
+
+        <div class="playground-divider">
+          <span>🎛️ Ahora juega tú con cantidades reales y hasta 40 años</span>
+        </div>
+      </section>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de la bola de nieve">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Dinero inicial</span>
+              <strong class="slider-pill is-cyan" data-sb-prin-lbl>5.000 €</strong>
+            </div>
+            <input type="range" min="1000" max="50000" step="1000" value="5000" class="lab-slider is-cyan" data-sb-prin aria-label="Capital inicial en euros" />
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Interés anual</span>
+              <strong class="slider-pill is-amber" data-sb-rate-lbl>7 %</strong>
+            </div>
+            <input type="range" min="1" max="12" step="0.5" value="7" class="lab-slider is-amber" data-sb-rate aria-label="Interés anual en porcentaje" />
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Tiempo</span>
+              <strong class="slider-pill is-lime" data-sb-years-lbl>30 años</strong>
+            </div>
+            <input type="range" min="5" max="40" step="1" value="30" class="lab-slider is-lime" data-sb-years aria-label="Número de años" />
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-btn" data-sb-plus1 aria-pressed="false">⚡ Comparar con +1 % extra</button>
+            <small class="sb-hint">Actívalo para ver cuánto cambia el final si solo sube un punto el interés.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Con interés simple</span>
+                <strong class="hl-amber" data-sb-simple>15.500 €</strong>
+              </div>
+              <div class="m-card">
+                <span>Con interés compuesto</span>
+                <strong class="hl-lime" data-sb-comp>38.061 €</strong>
+              </div>
+              <div class="m-card">
+                <span>Regalo de la bola de nieve</span>
+                <strong class="hl-cyan" data-sb-bonus>+22.561 €</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-clickable"
+            data-canvas-snowball
+            aria-label="Gráfica de barras apiladas comparando el capital inicial, el interés simple y el efecto bola de nieve del interés compuesto"
+          ></canvas>
+          <div class="canvas-badge-tl" data-sb-badge>Mueve el ratón por las barras para inspeccionar cada año</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El secreto está en los últimos años</strong>
+        <p>
+          Al principio el compuesto y el simple casi se tocan: los primeros 5 años parecen «aburridos». Pero a partir del año 15 la zona <strong>verde</strong> (intereses ganados sobre intereses anteriores) se dispara y acaba siendo mucho más grande que todo el dinero que pusiste al inicio.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-fin-goto="duel">
+          Siguiente: Empezar pronto →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: EMPEZAR PRONTO (ANA VS BRUNO) ==================== -->
+  <div class="finlab-panel" data-fin-panel="duel" role="tabpanel">
+    <div class="finlab-card">
+      <div class="finlab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · El duelo Ana vs. Bruno</span>
+          <h2>¿Quién tendrá más dinero a los 60 años: ahorrar <span class="hl-lime">10 años pronto</span> o <span class="hl-cyan">30 años tarde</span>?</h2>
+          <p class="subdesc">
+            <strong>Ana</strong> ahorra solo de los 20 a los 30 años y luego <strong>no pone ni un euro más</strong>. <strong>Bruno</strong> empieza a los 30 y ahorra durante 30 años seguidos. ¡Mira quién gana a los 60!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del duelo Ana vs Bruno">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Ahorro mensual</span>
+              <strong class="slider-pill is-lime" data-dl-mo-lbl>150 €/mes</strong>
+            </div>
+            <input type="range" min="50" max="400" step="25" value="150" class="lab-slider is-lime" data-dl-mo aria-label="Ahorro mensual en euros" />
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Rentabilidad anual</span>
+              <strong class="slider-pill is-amber" data-dl-rate-lbl>7 %</strong>
+            </div>
+            <input type="range" min="2" max="10" step="0.5" value="7" class="lab-slider is-amber" data-dl-rate aria-label="Rentabilidad anual estimada" />
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Ana ahorra hasta los…</span>
+              <strong class="slider-pill is-cyan" data-dl-stop-lbl>30 años</strong>
+            </div>
+            <input type="range" min="25" max="40" step="1" value="30" class="lab-slider is-cyan" data-dl-stop aria-label="Edad en la que Ana deja de aportar" />
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>🟢 Ana (aportó / final)</span>
+                <strong class="hl-lime" data-dl-ana>18.000 € → 197.450 €</strong>
+              </div>
+              <div class="m-card">
+                <span>🔵 Bruno (aportó / final)</span>
+                <strong class="hl-cyan" data-dl-bruno>54.000 € → 181.800 €</strong>
+              </div>
+              <div class="m-card">
+                <span>Veredicto a los 60</span>
+                <strong class="hl-amber" data-dl-win>🏆 ¡Gana Ana poniendo 1/3!</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-duel
+            aria-label="Comparativa de ahorro de los 20 a los 60 años entre Ana y Bruno"
+          ></canvas>
+          <div class="canvas-badge-tl" data-dl-badge>Ana: 10 años aportando · Bruno: 30 años aportando</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El tiempo pesa más que la cantidad</strong>
+        <p>
+          Al <code>7 %</code> anual, Ana solo pone <strong>18.000 €</strong> de su bolsillo (la tercera parte que Bruno), pero sus primeros euros tienen <strong>40 años</strong> para multiplicarse. Prueba a bajar la rentabilidad al <code>3 %</code> para ver qué ocurre cuando el interés es pequeño.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-fin-goto="snowball">← La bola de nieve</button>
+        <button type="button" class="step-nav-btn is-next" data-fin-goto="mortgage">
+          Siguiente: Tu hipoteca real →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: TU HIPOTECA REAL ==================== -->
+  <div class="finlab-panel" data-fin-panel="mortgage" role="tabpanel">
+    <div class="finlab-card">
+      <div class="finlab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · El interés compuesto trabajando en tu contra</span>
+          <h2>Así se reparte cada cuota de tu hipoteca: <span class="hl-rose">banco</span> vs. <span class="hl-lime">tu casa</span></h2>
+          <p class="subdesc">
+            En casi toda España se usa el <strong>sistema francés</strong>: pagas la misma cuota todos los meses, pero al principio casi todo son <strong>intereses para el banco</strong> y poco a poco crece la parte que devuelve tu casa. ¡Juega con <strong>+1 %</strong> y con <strong>+100 €/mes extra</strong>!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de la hipoteca">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Dinero pedido (hipoteca)</span>
+              <strong class="slider-pill is-cyan" data-mg-prin-lbl>200.000 €</strong>
+            </div>
+            <input type="range" min="60000" max="400000" step="10000" value="200000" class="lab-slider is-cyan" data-mg-prin aria-label="Importe de la hipoteca en euros" />
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Interés anual</span>
+              <strong class="slider-pill is-amber" data-mg-rate-lbl>3,5 %</strong>
+            </div>
+            <input type="range" min="1" max="7" step="0.1" value="3.5" class="lab-slider is-amber" data-mg-rate aria-label="Tipo de interés anual de la hipoteca" />
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Plazo</span>
+              <strong class="slider-pill is-lime" data-mg-years-lbl>30 años</strong>
+            </div>
+            <input type="range" min="10" max="35" step="1" value="30" class="lab-slider is-lime" data-mg-years aria-label="Plazo en años de la hipoteca" />
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Experimenta en 1 clic</span>
+            <button type="button" class="sb-action-btn is-rose" data-mg-plus1 aria-pressed="false">⚡ Subir +1 % (ver el susto)</button>
+            <button type="button" class="sb-action-btn is-cyan" data-mg-extra aria-pressed="false">🚀 Poner +100 €/mes extra</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Cuota mensual</span>
+                <strong class="hl-cyan" data-mg-monthly>898 €/mes</strong>
+              </div>
+              <div class="m-card">
+                <span>Intereses totales al banco</span>
+                <strong class="hl-rose" data-mg-int>123.312 €</strong>
+              </div>
+              <div class="m-card">
+                <span>Total que devuelves</span>
+                <strong class="hl-lime" data-mg-total>323.312 €</strong>
+              </div>
+              <div class="m-card">
+                <span>Impacto del experimento</span>
+                <strong class="hl-amber" data-mg-delta>Sin extras activos</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-mortgage
+            aria-label="Desglose anual de intereses y capital en una hipoteca francesa y barra comparativa del coste total"
+          ></canvas>
+          <div class="canvas-badge-tl" data-mg-badge>Sistema francés · Cuota fija todos los meses</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué recortar años o añadir 100 €/mes ahorra tantísimo?</strong>
+        <p>
+          Porque cada euro extra que amortizas hoy <strong>deja de generar intereses durante todos los años que quedan</strong>. En una hipoteca de <code>200.000 €</code> al <code>3,5 %</code> a 30 años, añadir <code>100 €/mes</code> recorta casi <strong>5 años</strong> de deuda y te ahorra más de <strong>24.000 €</strong> en intereses.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-fin-goto="duel">← Empezar pronto</button>
+        <button type="button" class="step-nav-btn is-next" data-fin-goto="rule72">
+          Siguiente: Regla del 72 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: REGLA DEL 72 Y FÓRMULA ==================== -->
+  <div class="finlab-panel" data-fin-panel="rule72" role="tabpanel">
+    <div class="finlab-card">
+      <div class="finlab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Truco mental + las fórmulas</span>
+          <h2>La <span class="hl-lime">Regla del 72</span>: calcula en 2 segundos cuándo se duplica el dinero</h2>
+          <p class="subdesc">
+            Divide <strong>72 entre el porcentaje de interés anual</strong> y sabrás aproximadamente en cuántos años se multiplica por 2 (tanto si ahorras como si te endeudas o sube la inflación).
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de la Regla del 72">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Porcentaje anual (r)</span>
+              <strong class="slider-pill is-lime" data-r72-rate-lbl>7 %</strong>
+            </div>
+            <input type="range" min="1" max="24" step="0.5" value="7" class="lab-slider is-lime" data-r72-rate aria-label="Tasa anual en porcentaje" />
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Casos reales</span>
+            <button type="button" class="sb-btn" data-r72-preset="2">🛒 Inflación (2 %)</button>
+            <button type="button" class="sb-btn" data-r72-preset="4">🏠 Hipoteca (4 %)</button>
+            <button type="button" class="sb-btn is-active" data-r72-preset="7">📈 Bolsa histórica (7 %)</button>
+            <button type="button" class="sb-btn" data-r72-preset="18">💳 Tarjeta de crédito (18 %)</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Regla del 72 (mental)</span>
+                <strong class="hl-lime" data-r72-approx>10,3 años</strong>
+              </div>
+              <div class="m-card">
+                <span>Fórmula exacta (logaritmo)</span>
+                <strong class="hl-cyan" data-r72-exact>10,2 años</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-rule72
+            aria-label="Línea de tiempo visual mostrando cuándo se duplica el dinero a 2x, 4x y 8x con la Regla del 72"
+          ></canvas>
+          <div class="canvas-badge-tl" data-r72-badge>72 ÷ 7 ≈ 10,3 años para duplicarse</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">Fórmula del interés compuesto</span>
+          <div class="df-math" set:html={formulaCompoundHtml} />
+          <small>Es una <strong>progresión geométrica</strong> de razón <code>(1 + r)</code>. Si tomas logaritmos para saber cuándo <code>C_t = 2·C_0</code>, sale <code>t = ln(2)/ln(1+r) ≈ 0,72/r</code>.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Cuota mensual de una hipoteca francesa</span>
+          <div class="df-math" set:html={formulaMortgageHtml} />
+          <small>Donde <code>P</code> es el capital prestado, <code>i = r/12</code> el interés mensual y <code>n</code> el total de meses (<code>360</code> para 30 años).</small>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-fin-goto="mortgage">← Tu hipoteca real</button>
+        <a href="/world" class="step-nav-btn is-next" style="text-decoration:none;">Explorar más en Math World →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    compoundSeries,
+    savingsDuelSeries,
+    mortgageSchedule,
+    doublingTimeExact,
+    ruleOf72Years,
+  } from '../lib/financeMath';
+
+  const root = document.querySelector<HTMLElement>('[data-fin-lab]');
+  if (root) {
+    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+    const fmtEur = (n: number) => `${Math.round(n).toLocaleString('es-ES')} €`;
+    const fmt = (n: number, d = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    const setupHiDpi = (canvas: HTMLCanvasElement, w: number, h: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.aspectRatio = `${w} / ${h}`;
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w, h };
+    };
+
+    const getCanvasPos = (ev: PointerEvent, canvas: HTMLCanvasElement, w: number, h: number) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((ev.clientX - r.left) / r.width) * w,
+        y: ((ev.clientY - r.top) / r.height) * h,
+      };
+    };
+
+    const roundRectPath = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+    ) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    const drawCanvasPill = (
+      ctx: CanvasRenderingContext2D,
+      W: number,
+      H: number,
+      cx: number,
+      cy: number,
+      text: string,
+      borderColor: string,
+      textColor: string,
+    ) => {
+      ctx.save();
+      ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      const padX = 11;
+      const pillH = 24;
+      const maxW = W - 28;
+      const textW = Math.min(maxW - padX * 2, ctx.measureText(text).width);
+      const pillW = Math.min(maxW, textW + padX * 2);
+      const ccx = clamp(cx, 14 + pillW / 2, W - 14 - pillW / 2);
+      const ccy = clamp(cy, 46, H - 16);
+      ctx.fillStyle = 'rgba(4, 15, 18, 0.94)';
+      roundRectPath(ctx, ccx - pillW / 2, ccy - pillH / 2, pillW, pillH, pillH / 2);
+      ctx.fill();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.4;
+      roundRectPath(ctx, ccx - pillW / 2, ccy - pillH / 2, pillW, pillH, pillH / 2);
+      ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, ccx, ccy + 0.5, maxW - padX * 2);
+      ctx.restore();
+    };
+
+    // =========================================================================
+    // PESTAÑAS
+    // =========================================================================
+    let activeTab = 'snowball';
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-fin-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-fin-panel]'));
+    const showTab = (id: string) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.finTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.finPanel === id));
+      if (id === 'snowball') {
+        renderDemoAll();
+        renderSnowball();
+      }
+      if (id === 'duel') renderDuel();
+      if (id === 'mortgage') renderMortgage();
+      if (id === 'rule72') renderRule72();
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.finTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-fin-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        showTab(b.dataset.finGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // =========================================================================
+    // PASO 01-A: ARTEFACTOS ANIMADOS SIMPLE VS. COMPUESTO
+    // =========================================================================
+    const demoSimpSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-demo-simple]')!, 360, 215);
+    const demoCompSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-demo-comp]')!, 360, 215);
+    const demoYearLbl = root.querySelector<HTMLElement>('[data-demo-year-lbl]')!;
+    const demoPlayBtn = root.querySelector<HTMLButtonElement>('[data-demo-play]')!;
+    const demoStepBtn = root.querySelector<HTMLButtonElement>('[data-demo-step]')!;
+    const demoResetBtn = root.querySelector<HTMLButtonElement>('[data-demo-reset]')!;
+    const demoSimpEq = root.querySelector<HTMLElement>('[data-demo-simple-eq]')!;
+    const demoCompEq = root.querySelector<HTMLElement>('[data-demo-comp-eq]')!;
+
+    const DEMO_BASE = 1000;
+    const DEMO_MAX_YEARS = 5;
+    const compTotals = [1000, 1100, 1210, 1331, 1464.1, 1610.51];
+    const compGains = [0, 100, 110, 121, 133.1, 146.41];
+    const compLayerHeights = [0, 12, 13.5, 15, 16.5, 18.2];
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const demo = {
+      completedYear: prefersReducedMotion ? 3 : 0,
+      animYear: 0,
+      phase: 0,
+      holdTimer: 0.75,
+      playing: !prefersReducedMotion,
+      stepOnce: false,
+    };
+
+    const easeInOutCubic = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+    const drawDemoTopPill = (
+      ctx: CanvasRenderingContext2D,
+      W: number,
+      text: string,
+      borderColor: string,
+      textColor: string,
+    ) => {
+      ctx.save();
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      const padX = 11;
+      const pillH = 22;
+      const textW = ctx.measureText(text).width;
+      const pillW = Math.min(W - 24, textW + padX * 2);
+      const x = (W - pillW) / 2;
+      const y = 9;
+      ctx.fillStyle = 'rgba(4, 15, 18, 0.94)';
+      roundRectPath(ctx, x, y, pillW, pillH, pillH / 2);
+      ctx.fill();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.3;
+      roundRectPath(ctx, x, y, pillW, pillH, pillH / 2);
+      ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, W / 2, y + pillH / 2 + 0.5);
+      ctx.restore();
+    };
+
+    const drawArrowHead = (
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      angle: number,
+      size: number,
+      color: string,
+    ) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-size, -size * 0.58);
+      ctx.lineTo(-size, size * 0.58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const quadPt = (p0: number, p1: number, p2: number, t: number) =>
+      (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2;
+
+    const cubicPt = (p0: number, p1: number, p2: number, p3: number, t: number) => {
+      const mt = 1 - t;
+      return mt * mt * mt * p0 + 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t * p3;
+    };
+
+    const syncDemoPlayBtn = () => {
+      demoPlayBtn.textContent = demo.playing ? '⏸️ Pausar' : '▶️ Reproducir';
+      demoPlayBtn.setAttribute('aria-pressed', String(demo.playing));
+      demoPlayBtn.classList.toggle('is-primary', demo.playing);
+    };
+
+    const drawDemoSimple = () => {
+      const { ctx, w: W, h: H } = demoSimpSetup;
+      const floorY = 180;
+      const settled = demo.completedYear;
+      const activeYear = demo.animYear > 0 ? demo.animYear : settled;
+      const flying = demo.animYear > 0;
+      const t = flying ? easeInOutCubic(demo.phase) : 0;
+
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Línea de suelo
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(16, floorY);
+      ctx.lineTo(W - 16, floorY);
+      ctx.stroke();
+
+      // Píldora superior de estado
+      const totalShown = DEMO_BASE + settled * 100;
+      drawDemoTopPill(
+        ctx, W,
+        `Año ${activeYear} · Total: ${fmtEur(totalShown)}`,
+        'rgba(245, 158, 11, 0.65)',
+        '#fde68a',
+      );
+
+      // Bote fijo izquierdo (siempre 1.000 €)
+      const potX = 28;
+      const potW = 96;
+      const potH = 68;
+      const potY = floorY - potH;
+      const pulse = flying && t < 0.3 ? Math.sin((t / 0.3) * Math.PI) : 0;
+
+      ctx.save();
+      if (pulse > 0) {
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 14 * pulse;
+      }
+      ctx.fillStyle = pulse > 0 ? 'rgba(56, 189, 248, 0.3)' : 'rgba(56, 189, 248, 0.18)';
+      roundRectPath(ctx, potX, potY, potW, potH, 11);
+      ctx.fill();
+      ctx.strokeStyle = pulse > 0 ? '#7dd3fc' : '#38bdf8';
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, potX, potY, potW, potH, 11);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('1.000 €', potX + potW / 2, potY + potH / 2 - 8);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Bote fijo', potX + potW / 2, potY + potH / 2 + 12);
+
+      // Etiqueta suelo izquierda
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Siempre igual', potX + potW / 2, floorY + 15);
+
+      // Hucha aparte derecha
+      const stackX = 226;
+      const stackW = 102;
+      const stackTop = 74;
+      const blockH = 18;
+      const blockGap = 2;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.38)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      roundRectPath(ctx, stackX, stackTop, stackW, floorY - stackTop, 10);
+      ctx.stroke();
+      ctx.restore();
+
+      // Bloques acumulados (+100 € idénticos)
+      for (let i = 0; i < settled; i++) {
+        const by = floorY - 3 - (i + 1) * blockH - i * blockGap;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.88)';
+        roundRectPath(ctx, stackX + 5, by, stackW - 10, blockH, 5);
+        ctx.fill();
+        ctx.fillStyle = '#1c1103';
+        ctx.font = '800 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+100 €', stackX + stackW / 2, by + blockH / 2 + 0.5);
+      }
+
+      if (settled === 0 && !flying) {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.5)';
+        ctx.font = '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Vacía', stackX + stackW / 2, floorY - 26);
+      }
+
+      // Etiqueta suelo derecha
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Hucha aparte (+${settled * 100} €)`, stackX + stackW / 2, floorY + 15);
+
+      // Arco punteado de salida
+      const nextIdx = flying ? demo.animYear - 1 : Math.min(settled, DEMO_MAX_YEARS - 1);
+      const targetCenterY = floorY - 3 - nextIdx * (blockH + blockGap) - blockH / 2;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(potX + potW + 2, potY + 20);
+      ctx.quadraticCurveTo(175, 58, stackX - 4, Math.min(targetCenterY, 130));
+      ctx.stroke();
+      ctx.restore();
+      const endY = Math.min(targetCenterY, 130);
+      drawArrowHead(ctx, stackX - 2, endY, Math.atan2(endY - 58, stackX - 2 - 175), 7, '#f59e0b');
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('10 % → fuera', 175, 76);
+
+      // Moneda volando (+100 €)
+      if (flying) {
+        const cx = quadPt(potX + potW - 10, 175, stackX + stackW / 2, t);
+        const cy = quadPt(potY + 18, 50, targetCenterY, t);
+        const alpha = t > 0.88 ? clamp((1 - t) / 0.12, 0.15, 1) : 1;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#fbbf24';
+        roundRectPath(ctx, cx - 26, cy - 11, 52, 22, 11);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.3;
+        roundRectPath(ctx, cx - 26, cy - 11, 52, 22, 11);
+        ctx.stroke();
+        ctx.fillStyle = '#1c1103';
+        ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+100 €', cx, cy + 0.5);
+        ctx.restore();
+      }
+    };
+
+    const drawDemoCompound = () => {
+      const { ctx, w: W, h: H } = demoCompSetup;
+      const floorY = 180;
+      const settled = demo.completedYear;
+      const activeYear = demo.animYear > 0 ? demo.animYear : settled;
+      const flying = demo.animYear > 0;
+      const t = flying ? easeInOutCubic(demo.phase) : 0;
+
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Línea de suelo
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(16, floorY);
+      ctx.lineTo(W - 16, floorY);
+      ctx.stroke();
+
+      // Píldora superior de estado
+      drawDemoTopPill(
+        ctx, W,
+        `Año ${activeYear} · Bote: ${fmtEur(compTotals[settled])}`,
+        'rgba(132, 204, 22, 0.72)',
+        '#ecfccb',
+      );
+
+      // Bote creciente izquierdo (base + intereses reinvertidos juntos)
+      const potX = 30;
+      const potW = 106;
+      const baseH = 52;
+      const baseY = floorY - baseH;
+      let layersH = 0;
+      for (let i = 1; i <= settled; i++) layersH += compLayerHeights[i];
+      const potH = baseH + layersH;
+      const potY = floorY - potH;
+      const potMidY = potY + potH / 2;
+
+      // Base inicial (cian)
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      roundRectPath(ctx, potX, baseY, potW, baseH, settled > 0 ? 4 : 11);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 13.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('1.000 €', potX + potW / 2, baseY + baseH / 2 - 7);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '700 8.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Base inicial', potX + potW / 2, baseY + baseH / 2 + 10);
+
+      // Capas reinvertidas (lima) apiladas dentro del MISMO bote
+      let cursorY = baseY;
+      for (let i = 1; i <= settled; i++) {
+        const lh = compLayerHeights[i];
+        cursorY -= lh;
+        const bright = i === settled;
+        ctx.fillStyle = bright ? 'rgba(163, 230, 53, 0.92)' : 'rgba(132, 204, 22, 0.76)';
+        ctx.fillRect(potX + 2, cursorY + 1, potW - 4, lh - 1.5);
+        ctx.fillStyle = '#071406';
+        ctx.font = '800 9px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`+${Math.round(compGains[i])} €`, potX + potW / 2, cursorY + lh / 2 + 0.5);
+      }
+
+      // Contorno único que envuelve TODO el bote (base + capas)
+      const landGlow = flying && t > 0.85 ? Math.sin(((t - 0.85) / 0.15) * Math.PI) : 0;
+      ctx.save();
+      if (landGlow > 0) {
+        ctx.shadowColor = '#a3e635';
+        ctx.shadowBlur = 16 * landGlow;
+      }
+      ctx.strokeStyle = settled > 0 || landGlow > 0 ? '#a3e635' : '#38bdf8';
+      ctx.lineWidth = 2.2;
+      roundRectPath(ctx, potX, potY, potW, potH, 11);
+      ctx.stroke();
+      ctx.restore();
+
+      // Etiqueta suelo izquierda
+      ctx.fillStyle = '#a3e635';
+      ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(settled > 0 ? 'Bote que trabaja (¡crece!)' : 'Bote que trabaja', potX + potW / 2, floorY + 15);
+
+      // Tarjeta compacta derecha con el cálculo del paso
+      const cardX = 224;
+      const cardY = 60;
+      const cardW = 118;
+      const cardH = 112;
+      const workingBase = flying ? compTotals[demo.animYear - 1] : compTotals[settled];
+      const currentGain = flying ? compGains[demo.animYear] : compGains[settled];
+
+      ctx.fillStyle = 'rgba(12, 29, 20, 0.9)';
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 12);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.38)';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 12);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 9px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('BASE ACTUAL', cardX + cardW / 2, cardY + 21);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(fmtEur(workingBase), cardX + cardW / 2, cardY + 39);
+
+      ctx.fillStyle = '#a3e635';
+      ctx.font = '700 9px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('× 10 % INTERÉS', cardX + cardW / 2, cardY + 61);
+      ctx.fillStyle = '#bef264';
+      ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(currentGain > 0 ? `+${fmtEur(currentGain)}` : '+100 € / año', cardX + cardW / 2, cardY + 79);
+
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cardX + 14, cardY + 93);
+      ctx.lineTo(cardX + cardW - 14, cardY + 93);
+      ctx.stroke();
+
+      ctx.fillStyle = '#d9f99d';
+      ctx.font = '700 8.8px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('↩ Vuelve al bote', cardX + cardW / 2, cardY + 104);
+
+      // Lazo punteado de reinversión que SALE por la derecha y VUELVE arriba
+      const p0x = potX + potW + 2;
+      const p0y = Math.max(88, Math.min(144, potMidY));
+      const p1x = 204;
+      const p1y = Math.max(84, p0y - 4);
+      const p2x = 188;
+      const p2y = Math.max(38, potY - 26);
+      const p3x = potX + potW / 2;
+      const p3y = potY - 5;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.62)';
+      ctx.lineWidth = 1.7;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(p0x, p0y);
+      ctx.bezierCurveTo(p1x, p1y, p2x, p2y, p3x, p3y);
+      ctx.stroke();
+      ctx.restore();
+      drawArrowHead(ctx, p3x, p3y + 2, Math.atan2(p3y - p2y, p3x - p2x), 7.5, '#a3e635');
+
+      ctx.fillStyle = '#bef264';
+      ctx.font = '700 9px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('↩ Se reinvierte', 178, Math.max(46, potY - 11));
+
+      // Moneda volando por el lazo de reinversión (crece cada año)
+      if (flying) {
+        const cx = cubicPt(p0x, p1x, p2x, p3x, t);
+        const cy = cubicPt(p0y, p1y, p2y, p3y, t);
+        const pillW = 48 + demo.animYear * 2;
+        const alpha = t > 0.9 ? clamp((1 - t) / 0.1, 0.2, 1) : 1;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = '#a3e635';
+        ctx.shadowBlur = 13;
+        ctx.fillStyle = '#a3e635';
+        roundRectPath(ctx, cx - pillW / 2, cy - 11, pillW, 22, 11);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ecfccb';
+        ctx.lineWidth = 1.3;
+        roundRectPath(ctx, cx - pillW / 2, cy - 11, pillW, 22, 11);
+        ctx.stroke();
+        ctx.fillStyle = '#071406';
+        ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`+${Math.round(compGains[demo.animYear])} €`, cx, cy + 0.5);
+        ctx.restore();
+      }
+    };
+
+    const updateDemoReadouts = () => {
+      const y = demo.animYear > 0 ? demo.animYear : demo.completedYear;
+      demoYearLbl.textContent = `Año ${y} de ${DEMO_MAX_YEARS}`;
+      if (y === 0) {
+        demoSimpEq.textContent = 'Inicio: 1.000 € listos para trabajar al 10 % anual.';
+        demoCompEq.textContent = 'Inicio: 1.000 € listos para trabajar al 10 % anual.';
+      } else {
+        demoSimpEq.textContent = `Año ${y}: 1.000 € × 10 % = +100 € (siempre igual) → Total ${fmtEur(DEMO_BASE + y * 100)}`;
+        demoCompEq.textContent = `Año ${y}: ${fmtEur(compTotals[y - 1])} × 10 % = +${fmtEur(compGains[y])} → Nuevo bote ${fmtEur(compTotals[y])}`;
+      }
+    };
+
+    const renderDemoAll = () => {
+      drawDemoSimple();
+      drawDemoCompound();
+      updateDemoReadouts();
+    };
+
+    demoPlayBtn.addEventListener('click', () => {
+      demo.playing = !demo.playing;
+      demo.stepOnce = false;
+      syncDemoPlayBtn();
+    });
+
+    demoStepBtn.addEventListener('click', () => {
+      demo.playing = false;
+      syncDemoPlayBtn();
+      if (demo.animYear > 0) {
+        demo.completedYear = demo.animYear;
+        demo.animYear = 0;
+        demo.phase = 0;
+      }
+      if (demo.completedYear >= DEMO_MAX_YEARS) {
+        demo.completedYear = 0;
+      }
+      demo.animYear = demo.completedYear + 1;
+      demo.phase = 0;
+      demo.stepOnce = true;
+      renderDemoAll();
+    });
+
+    demoResetBtn.addEventListener('click', () => {
+      demo.completedYear = 0;
+      demo.animYear = 0;
+      demo.phase = 0;
+      demo.stepOnce = false;
+      demo.holdTimer = 0.55;
+      renderDemoAll();
+    });
+
+    let lastDemoTime = performance.now();
+    const tickDemo = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastDemoTime) / 1000));
+      lastDemoTime = now;
+
+      if (activeTab === 'snowball' && !document.hidden && (demo.playing || demo.stepOnce)) {
+        if (demo.animYear > 0) {
+          demo.phase += dt / 1.35;
+          if (demo.phase >= 1) {
+            demo.completedYear = demo.animYear;
+            demo.animYear = 0;
+            demo.phase = 0;
+            demo.holdTimer = demo.completedYear >= DEMO_MAX_YEARS ? 2.4 : 0.85;
+            if (demo.stepOnce) demo.stepOnce = false;
+          }
+          renderDemoAll();
+        } else {
+          demo.holdTimer -= dt;
+          if (demo.holdTimer <= 0 && demo.playing) {
+            if (demo.completedYear >= DEMO_MAX_YEARS) {
+              demo.completedYear = 0;
+              demo.holdTimer = 0.65;
+              renderDemoAll();
+            } else {
+              demo.animYear = demo.completedYear + 1;
+              demo.phase = 0;
+              renderDemoAll();
+            }
+          }
+        }
+      }
+
+      requestAnimationFrame(tickDemo);
+    };
+
+    syncDemoPlayBtn();
+    requestAnimationFrame(tickDemo);
+
+    // =========================================================================
+    // PASO 01: LA BOLA DE NIEVE
+    // =========================================================================
+    const sbSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-snowball]')!, 760, 430);
+    const sbPrinIn = root.querySelector<HTMLInputElement>('[data-sb-prin]')!;
+    const sbRateIn = root.querySelector<HTMLInputElement>('[data-sb-rate]')!;
+    const sbYearsIn = root.querySelector<HTMLInputElement>('[data-sb-years]')!;
+    const sbPrinLbl = root.querySelector<HTMLElement>('[data-sb-prin-lbl]')!;
+    const sbRateLbl = root.querySelector<HTMLElement>('[data-sb-rate-lbl]')!;
+    const sbYearsLbl = root.querySelector<HTMLElement>('[data-sb-years-lbl]')!;
+    const sbPlus1Btn = root.querySelector<HTMLButtonElement>('[data-sb-plus1]')!;
+    const sbSimpleEl = root.querySelector<HTMLElement>('[data-sb-simple]')!;
+    const sbCompEl = root.querySelector<HTMLElement>('[data-sb-comp]')!;
+    const sbBonusEl = root.querySelector<HTMLElement>('[data-sb-bonus]')!;
+
+    const sbState = { principal: 5000, rate: 7, years: 30, plus1: false, hoverYear: -1 };
+    const sbPlot = { x: 70, y: 66, w: 662, h: 312 };
+
+    const renderSnowball = () => {
+      const series = compoundSeries(sbState.principal, sbState.rate, sbState.years);
+      const seriesPlus = sbState.plus1
+        ? compoundSeries(sbState.principal, sbState.rate + 1, sbState.years)
+        : null;
+
+      const maxVal = Math.max(
+        series[series.length - 1].compound,
+        seriesPlus ? seriesPlus[seriesPlus.length - 1].compound : 0,
+      ) * 1.1;
+
+      const { ctx, w: W, h: H } = sbSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const yOf = (val: number) => sbPlot.y + sbPlot.h - (val / maxVal) * sbPlot.h;
+      const barSlot = sbPlot.w / (sbState.years + 1);
+      const barW = Math.max(4, barSlot - 2.5);
+
+      // Rejilla horizontal
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      for (let k = 0; k <= 4; k++) {
+        const val = (maxVal * k) / 4;
+        const y = yOf(val);
+        ctx.beginPath(); ctx.moveTo(sbPlot.x, y); ctx.lineTo(sbPlot.x + sbPlot.w, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val >= 1000 ? `${Math.round(val / 1000)}k €` : `${Math.round(val)} €`, sbPlot.x - 8, y);
+      }
+
+      // Barras apiladas año a año
+      series.forEach((pt, idx) => {
+        const x = sbPlot.x + idx * barSlot + (barSlot - barW) / 2;
+        const isHov = idx === sbState.hoverYear;
+
+        const yBase = yOf(0);
+        const yPrin = yOf(sbState.principal);
+        const ySimp = yOf(pt.simple);
+        const yComp = yOf(pt.compound);
+
+        // 1. Capital inicial (cian)
+        ctx.fillStyle = isHov ? '#7dd3fc' : 'rgba(56, 189, 248, 0.72)';
+        ctx.fillRect(x, yPrin, barW, yBase - yPrin);
+        // 2. Interés simple (ámbar)
+        ctx.fillStyle = isHov ? '#fde047' : 'rgba(245, 158, 11, 0.78)';
+        ctx.fillRect(x, ySimp, barW, yPrin - ySimp);
+        // 3. Bola de nieve (verde lima)
+        if (pt.snowballBonus > 0) {
+          ctx.fillStyle = isHov ? '#bef264' : '#84cc16';
+          ctx.fillRect(x, yComp, barW, ySimp - yComp);
+        }
+
+        if (idx === 0 || idx === sbState.years || idx % Math.max(5, Math.ceil(sbState.years / 6)) === 0) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`Año ${idx}`, x + barW / 2, sbPlot.y + sbPlot.h + 8);
+        }
+      });
+
+      // Curva comparativa +1 % si está activa
+      if (seriesPlus) {
+        ctx.save();
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        seriesPlus.forEach((pt, idx) => {
+          const x = sbPlot.x + idx * barSlot + barSlot / 2;
+          const y = yOf(pt.compound);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        const extraEnd = seriesPlus[seriesPlus.length - 1].compound - series[series.length - 1].compound;
+        drawCanvasPill(
+          ctx, W, H, sbPlot.x + sbPlot.w - 135, sbPlot.y + 18,
+          `Con +1 % (${fmt(sbState.rate + 1, 1)} %): +${fmtEur(extraEnd)} más`,
+          '#e879f9', '#fae8ff',
+        );
+      }
+
+      // Leyenda superior derecha/izquierda
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#38bdf8'; ctx.fillText('● Tu dinero inicial', sbPlot.x, 48);
+      ctx.fillStyle = '#f59e0b'; ctx.fillText('● Interés simple', sbPlot.x + 128, 48);
+      ctx.fillStyle = '#a3e635'; ctx.fillText('● Bola de nieve (interés sobre interés)', sbPlot.x + 242, 48);
+
+      // Cápsula al pasar por un año
+      if (sbState.hoverYear >= 0 && sbState.hoverYear <= sbState.years) {
+        const pt = series[sbState.hoverYear];
+        const hx = sbPlot.x + sbState.hoverYear * barSlot + barSlot / 2;
+        drawCanvasPill(
+          ctx, W, H, hx, yOf(pt.compound) - 18,
+          `Año ${pt.year}: Compuesto ${fmtEur(pt.compound)} · Simple ${fmtEur(pt.simple)}`,
+          '#a3e635', '#ecfccb',
+        );
+      }
+
+      const last = series[series.length - 1];
+      sbPrinLbl.textContent = fmtEur(sbState.principal);
+      sbRateLbl.textContent = `${fmt(sbState.rate, sbState.rate % 1 === 0 ? 0 : 1)} %`;
+      sbYearsLbl.textContent = `${sbState.years} años`;
+      sbSimpleEl.textContent = fmtEur(last.simple);
+      sbCompEl.textContent = fmtEur(last.compound);
+      sbBonusEl.textContent = `+${fmtEur(last.snowballBonus)}`;
+    };
+
+    const pickSbYear = (ev: PointerEvent) => {
+      const { x } = getCanvasPos(ev, sbSetup.canvas, sbSetup.w, sbSetup.h);
+      if (x >= sbPlot.x && x <= sbPlot.x + sbPlot.w) {
+        sbState.hoverYear = clamp(Math.floor(((x - sbPlot.x) / sbPlot.w) * (sbState.years + 1)), 0, sbState.years);
+        renderSnowball();
+      }
+    };
+    sbSetup.canvas.addEventListener('pointermove', pickSbYear);
+    sbSetup.canvas.addEventListener('pointerdown', pickSbYear);
+    sbSetup.canvas.addEventListener('pointerleave', () => { sbState.hoverYear = -1; renderSnowball(); });
+
+    sbPrinIn.addEventListener('input', () => { sbState.principal = Number(sbPrinIn.value); renderSnowball(); });
+    sbRateIn.addEventListener('input', () => { sbState.rate = Number(sbRateIn.value); renderSnowball(); });
+    sbYearsIn.addEventListener('input', () => {
+      sbState.years = Number(sbYearsIn.value);
+      if (sbState.hoverYear > sbState.years) sbState.hoverYear = -1;
+      renderSnowball();
+    });
+    sbPlus1Btn.addEventListener('click', () => {
+      sbState.plus1 = !sbState.plus1;
+      sbPlus1Btn.classList.toggle('is-active', sbState.plus1);
+      sbPlus1Btn.setAttribute('aria-pressed', String(sbState.plus1));
+      renderSnowball();
+    });
+
+    // =========================================================================
+    // PASO 02: DUELO ANA VS BRUNO
+    // =========================================================================
+    const dlSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-duel]')!, 760, 440);
+    const dlMoIn = root.querySelector<HTMLInputElement>('[data-dl-mo]')!;
+    const dlRateIn = root.querySelector<HTMLInputElement>('[data-dl-rate]')!;
+    const dlStopIn = root.querySelector<HTMLInputElement>('[data-dl-stop]')!;
+    const dlMoLbl = root.querySelector<HTMLElement>('[data-dl-mo-lbl]')!;
+    const dlRateLbl = root.querySelector<HTMLElement>('[data-dl-rate-lbl]')!;
+    const dlStopLbl = root.querySelector<HTMLElement>('[data-dl-stop-lbl]')!;
+    const dlAnaEl = root.querySelector<HTMLElement>('[data-dl-ana]')!;
+    const dlBrunoEl = root.querySelector<HTMLElement>('[data-dl-bruno]')!;
+    const dlWinEl = root.querySelector<HTMLElement>('[data-dl-win]')!;
+    const dlBadge = root.querySelector<HTMLElement>('[data-dl-badge]')!;
+
+    const dlState = { monthly: 150, rate: 7, stopAge: 30 };
+
+    const renderDuel = () => {
+      const duel = savingsDuelSeries(dlState.monthly, dlState.rate, dlState.stopAge, 60);
+      const { ctx, w: W, h: H } = dlSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const gx = 68;
+      const gy = 68;
+      const gw = 468;
+      const gh = 310;
+      const maxBal = Math.max(duel.anaFinal, duel.brunoFinal, 1000) * 1.12;
+      const xOf = (age: number) => gx + ((age - 20) / 40) * gw;
+      const yOf = (val: number) => gy + gh - (val / maxBal) * gh;
+
+      // Franja de aportación de Ana vs Bruno
+      const stopX = xOf(dlState.stopAge);
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.08)';
+      ctx.fillRect(gx, gy, stopX - gx, gh);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
+      ctx.fillRect(stopX, gy, gx + gw - stopX, gh);
+
+      // Rejilla
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      for (let k = 0; k <= 4; k++) {
+        const val = (maxBal * k) / 4;
+        const y = yOf(val);
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.round(val / 1000)}k €`, gx - 8, y);
+      }
+
+      for (const age of [20, 30, 40, 50, 60]) {
+        const x = xOf(age);
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${age} años`, x, gy + gh + 10);
+      }
+
+      // Curva Ana
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      duel.points.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(xOf(pt.age), yOf(pt.anaBalance));
+        else ctx.lineTo(xOf(pt.age), yOf(pt.anaBalance));
+      });
+      ctx.stroke();
+
+      // Curva Bruno
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      duel.points.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(xOf(pt.age), yOf(pt.brunoBalance));
+        else ctx.lineTo(xOf(pt.age), yOf(pt.brunoBalance));
+      });
+      ctx.stroke();
+
+      // Línea vertical de cambio
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(stopX, gy); ctx.lineTo(stopX, gy + gh); ctx.stroke();
+      ctx.restore();
+
+      // Puntos finales
+      ctx.fillStyle = '#a3e635';
+      ctx.beginPath(); ctx.arc(xOf(60), yOf(duel.anaFinal), 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(xOf(60), yOf(duel.brunoFinal), 6, 0, Math.PI * 2); ctx.fill();
+
+      // Panel derecho: comparación de bolsillo vs resultado final
+      const px = 556;
+      const pw = 184;
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      roundRectPath(ctx, px, gy, pw, gh, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.22)';
+      roundRectPath(ctx, px, gy, pw, gh, 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '800 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('A los 60 años', px + pw / 2, gy + 24);
+
+      const drawDuelBar = (bx: number, label: string, contrib: number, total: number, color: string) => {
+        const base = gy + gh - 42;
+        const maxH = 200;
+        const totH = Math.max(8, (total / maxBal) * maxH);
+        const conH = Math.max(4, (contrib / maxBal) * maxH);
+
+        // Intereses ganados (parte alta brillante)
+        ctx.fillStyle = color;
+        roundRectPath(ctx, bx, base - totH, 48, totH, 6);
+        ctx.fill();
+
+        // Aportado de su bolsillo (parte baja oscura)
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.fillRect(bx, base - conH, 48, conH);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, base - conH, 48, conH);
+
+        ctx.fillStyle = color;
+        ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, bx + 24, base + 18);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`${Math.round(total / 1000)}k €`, bx + 24, base - totH - 10);
+      };
+
+      drawDuelBar(px + 28, 'ANA', duel.anaContributed, duel.anaFinal, '#a3e635');
+      drawDuelBar(px + 108, 'BRUNO', duel.brunoContributed, duel.brunoFinal, '#38bdf8');
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Oscuro = de su bolsillo', px + pw / 2, gy + gh - 8);
+
+      // Etiquetas zona superior
+      ctx.textAlign = 'left';
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillStyle = '#a3e635';
+      ctx.fillText(`● Ana aporta (${dlState.stopAge - 20} años)`, gx, 48);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`● Bruno aporta (${60 - dlState.stopAge} años)`, gx + 165, 48);
+
+      dlMoLbl.textContent = `${dlState.monthly} €/mes`;
+      dlRateLbl.textContent = `${fmt(dlState.rate, dlState.rate % 1 === 0 ? 0 : 1)} %`;
+      dlStopLbl.textContent = `${dlState.stopAge} años`;
+      dlAnaEl.textContent = `${fmtEur(duel.anaContributed)} → ${fmtEur(duel.anaFinal)}`;
+      dlBrunoEl.textContent = `${fmtEur(duel.brunoContributed)} → ${fmtEur(duel.brunoFinal)}`;
+      dlWinEl.textContent =
+        duel.anaFinal >= duel.brunoFinal
+          ? '🏆 ¡Gana Ana aportando mucho menos!'
+          : `Gana Bruno (+${fmtEur(duel.brunoFinal - duel.anaFinal)})`;
+      dlBadge.textContent = `Ana: ${dlState.stopAge - 20} años aportando · Bruno: ${60 - dlState.stopAge} años aportando`;
+    };
+
+    dlMoIn.addEventListener('input', () => { dlState.monthly = Number(dlMoIn.value); renderDuel(); });
+    dlRateIn.addEventListener('input', () => { dlState.rate = Number(dlRateIn.value); renderDuel(); });
+    dlStopIn.addEventListener('input', () => { dlState.stopAge = Number(dlStopIn.value); renderDuel(); });
+
+    // =========================================================================
+    // PASO 03: TU HIPOTECA REAL
+    // =========================================================================
+    const mgSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-mortgage]')!, 760, 460);
+    const mgPrinIn = root.querySelector<HTMLInputElement>('[data-mg-prin]')!;
+    const mgRateIn = root.querySelector<HTMLInputElement>('[data-mg-rate]')!;
+    const mgYearsIn = root.querySelector<HTMLInputElement>('[data-mg-years]')!;
+    const mgPrinLbl = root.querySelector<HTMLElement>('[data-mg-prin-lbl]')!;
+    const mgRateLbl = root.querySelector<HTMLElement>('[data-mg-rate-lbl]')!;
+    const mgYearsLbl = root.querySelector<HTMLElement>('[data-mg-years-lbl]')!;
+    const mgPlus1Btn = root.querySelector<HTMLButtonElement>('[data-mg-plus1]')!;
+    const mgExtraBtn = root.querySelector<HTMLButtonElement>('[data-mg-extra]')!;
+    const mgMonthlyEl = root.querySelector<HTMLElement>('[data-mg-monthly]')!;
+    const mgIntEl = root.querySelector<HTMLElement>('[data-mg-int]')!;
+    const mgTotalEl = root.querySelector<HTMLElement>('[data-mg-total]')!;
+    const mgDeltaEl = root.querySelector<HTMLElement>('[data-mg-delta]')!;
+
+    const mgState = { principal: 200000, rate: 3.5, years: 30, plus1: false, extra100: false };
+
+    const renderMortgage = () => {
+      const effRate = mgState.rate + (mgState.plus1 ? 1 : 0);
+      const effExtra = mgState.extra100 ? 100 : 0;
+
+      const base = mortgageSchedule(mgState.principal, mgState.rate, mgState.years, 0);
+      const cur = mortgageSchedule(mgState.principal, effRate, mgState.years, effExtra);
+
+      const { ctx, w: W, h: H } = mgSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Parte superior: barras anuales (capital verde + intereses rojo)
+      const gx = 68;
+      const gy = 68;
+      const gw = 664;
+      const gh = 228;
+      const maxYearPay = Math.max(...cur.yearly.map((r) => r.interestPaid + r.principalPaid), 1000) * 1.1;
+      const slot = gw / Math.max(1, cur.yearly.length);
+      const bw = Math.max(4, slot - 3);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      for (let k = 0; k <= 3; k++) {
+        const val = (maxYearPay * k) / 3;
+        const y = gy + gh - (val / maxYearPay) * gh;
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.round(val / 1000)}k €`, gx - 8, y);
+      }
+
+      cur.yearly.forEach((row, idx) => {
+        const x = gx + idx * slot + (slot - bw) / 2;
+        const totH = ((row.interestPaid + row.principalPaid) / maxYearPay) * gh;
+        const prinH = (row.principalPaid / maxYearPay) * gh;
+        const intH = totH - prinH;
+
+        ctx.fillStyle = '#84cc16';
+        ctx.fillRect(x, gy + gh - prinH, bw, prinH);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(x, gy + gh - prinH - intH, bw, intH);
+
+        if (idx === 0 || idx === cur.yearly.length - 1 || row.year % 5 === 0) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`A${row.year}`, x + bw / 2, gy + gh + 6);
+        }
+      });
+
+      ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fb7185'; ctx.fillText('● Intereses (para el banco)', gx, 48);
+      ctx.fillStyle = '#84cc16'; ctx.fillText('● Capital (tu casa)', gx + 184, 48);
+
+      // Parte inferior: barra horizontal total casa vs intereses
+      const bx = 36;
+      const by = 338;
+      const boxW = W - 72;
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      roundRectPath(ctx, bx, by, boxW, 98, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+      roundRectPath(ctx, bx, by, boxW, 98, 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`En total devolverás ${fmtEur(cur.totalPaid)} (${Math.round(cur.actualMonths / 12 * 10) / 10} años)`, bx + 16, by + 24);
+
+      const barX = bx + 16;
+      const barW = boxW - 32;
+      const barY = by + 44;
+      const barH = 26;
+      const prinW = (mgState.principal / Math.max(1, cur.totalPaid)) * barW;
+
+      ctx.fillStyle = '#84cc16';
+      roundRectPath(ctx, barX, barY, prinW, barH, 6);
+      ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      roundRectPath(ctx, barX + prinW + 2, barY, Math.max(0, barW - prinW - 2), barH, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#04120b';
+      ctx.font = '800 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Casa: ${fmtEur(mgState.principal)}`, barX + prinW / 2, barY + barH / 2 + 0.5);
+
+      if (barW - prinW > 95) {
+        ctx.fillStyle = '#fff1f2';
+        ctx.fillText(`Banco: ${fmtEur(cur.totalInterest)}`, barX + prinW + (barW - prinW) / 2, barY + barH / 2 + 0.5);
+      }
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `El ${fmt(cur.interestPctOfTotal, 1)} % de cada euro pagado se va en intereses`,
+        bx + boxW / 2,
+        by + 84,
+      );
+
+      // Métricas laterales
+      mgPrinLbl.textContent = fmtEur(mgState.principal);
+      mgRateLbl.textContent = `${fmt(effRate, 1)} %`;
+      mgYearsLbl.textContent = `${mgState.years} años`;
+      mgMonthlyEl.textContent = `${fmtEur(cur.baseMonthly + effExtra)}/mes`;
+      mgIntEl.textContent = fmtEur(cur.totalInterest);
+      mgTotalEl.textContent = fmtEur(cur.totalPaid);
+
+      const diffInt = cur.totalInterest - base.totalInterest;
+      const diffYears = (base.actualMonths - cur.actualMonths) / 12;
+      if (!mgState.plus1 && !mgState.extra100) {
+        mgDeltaEl.textContent = 'Sin extras activos';
+        mgDeltaEl.className = 'hl-amber';
+      } else if (diffInt > 0) {
+        mgDeltaEl.textContent = `+${fmtEur(diffInt)} más de intereses`;
+        mgDeltaEl.className = 'hl-rose';
+      } else {
+        mgDeltaEl.textContent = `Ahorras ${fmtEur(-diffInt)} (${fmt(diffYears, 1)} años antes)`;
+        mgDeltaEl.className = 'hl-lime';
+      }
+    };
+
+    mgPrinIn.addEventListener('input', () => { mgState.principal = Number(mgPrinIn.value); renderMortgage(); });
+    mgRateIn.addEventListener('input', () => { mgState.rate = Number(mgRateIn.value); renderMortgage(); });
+    mgYearsIn.addEventListener('input', () => { mgState.years = Number(mgYearsIn.value); renderMortgage(); });
+    mgPlus1Btn.addEventListener('click', () => {
+      mgState.plus1 = !mgState.plus1;
+      mgPlus1Btn.classList.toggle('is-active', mgState.plus1);
+      mgPlus1Btn.setAttribute('aria-pressed', String(mgState.plus1));
+      renderMortgage();
+    });
+    mgExtraBtn.addEventListener('click', () => {
+      mgState.extra100 = !mgState.extra100;
+      mgExtraBtn.classList.toggle('is-active', mgState.extra100);
+      mgExtraBtn.setAttribute('aria-pressed', String(mgState.extra100));
+      renderMortgage();
+    });
+
+    // =========================================================================
+    // PASO 04: REGLA DEL 72
+    // =========================================================================
+    const rSetup = setupHiDpi(root.querySelector<HTMLCanvasElement>('[data-canvas-rule72]')!, 760, 380);
+    const rRateIn = root.querySelector<HTMLInputElement>('[data-r72-rate]')!;
+    const rRateLbl = root.querySelector<HTMLElement>('[data-r72-rate-lbl]')!;
+    const rApproxEl = root.querySelector<HTMLElement>('[data-r72-approx]')!;
+    const rExactEl = root.querySelector<HTMLElement>('[data-r72-exact]')!;
+    const rBadge = root.querySelector<HTMLElement>('[data-r72-badge]')!;
+
+    let rRate = 7;
+
+    const renderRule72 = () => {
+      const approx = ruleOf72Years(rRate);
+      const exact = doublingTimeExact(rRate);
+
+      const { ctx, w: W, h: H } = rSetup;
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const milestones = [
+        { mult: 1, label: '1× (Inicio)', color: '#38bdf8' },
+        { mult: 2, label: '2× (Doble)', color: '#a3e635' },
+        { mult: 4, label: '4× (Cuádruple)', color: '#fbbf24' },
+        { mult: 8, label: '8× (¡Óctuple!)', color: '#fb7185' },
+      ];
+
+      const yLine = 264;
+      const xStart = 88;
+      const xEnd = W - 88;
+      const span = xEnd - xStart;
+
+      // Eje horizontal de años
+      ctx.strokeStyle = 'rgba(226,232,240,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(xStart, yLine); ctx.lineTo(xEnd, yLine); ctx.stroke();
+
+      // Barras crecientes ×2 cada salto
+      milestones.forEach((m, idx) => {
+        const cx = xStart + (idx / 3) * span;
+        const barH = (m.mult / 8) * 165;
+        const bw = 64;
+        ctx.fillStyle = m.color;
+        roundRectPath(ctx, cx - bw / 2, yLine - barH - 4, bw, barH, 10);
+        ctx.fill();
+
+        ctx.fillStyle = '#04120b';
+        ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${m.mult}×`, cx, yLine - Math.max(18, barH / 2) - 4);
+
+        ctx.fillStyle = m.color;
+        ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(m.label, cx, yLine + 24);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(idx === 0 ? 'Año 0' : `Año ${fmt(exact * idx, 1)}`, cx, yLine + 44);
+      });
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 12.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `Al ${fmt(rRate, rRate % 1 === 0 ? 0 : 1)} % anual, tu dinero se duplica cada ${fmt(approx, 1)} años (exacto: ${fmt(exact, 1)} años)`,
+        W / 2,
+        H - 22,
+      );
+
+      rRateLbl.textContent = `${fmt(rRate, rRate % 1 === 0 ? 0 : 1)} %`;
+      rRateIn.value = String(rRate);
+      rApproxEl.textContent = `${fmt(approx, 1)} años`;
+      rExactEl.textContent = `${fmt(exact, 1)} años`;
+      rBadge.textContent = `72 ÷ ${fmt(rRate, rRate % 1 === 0 ? 0 : 1)} ≈ ${fmt(approx, 1)} años para duplicarse`;
+      root.querySelectorAll<HTMLButtonElement>('[data-r72-preset]').forEach((b) =>
+        b.classList.toggle('is-active', Number(b.dataset.r72Preset) === rRate),
+      );
+    };
+
+    rRateIn.addEventListener('input', () => { rRate = Number(rRateIn.value); renderRule72(); });
+    root.querySelectorAll<HTMLButtonElement>('[data-r72-preset]').forEach((b) => {
+      b.addEventListener('click', () => { rRate = Number(b.dataset.r72Preset) || 7; renderRule72(); });
+    });
+
+    // Arranque inicial
+    renderDemoAll();
+    renderSnowball();
+    renderDuel();
+    renderMortgage();
+    renderRule72();
+  }
+</script>
+
+<style>
+  .finlab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .finlab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .finlab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .finlab :global(.hl-lime) { color: #a3e635; }
+  .finlab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .finlab :global(.hl-cyan) { color: #38bdf8; }
+  .finlab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .finlab :global(.hl-amber) { color: #fbbf24; }
+  .finlab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .finlab :global(.hl-rose) { color: #fb7185; }
+
+  .finlab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .finlab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.4rem;
+    padding: 0.56rem 0.9rem;
+    white-space: nowrap;
+  }
+  .finlab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.66rem; padding: 0.18rem 0.42rem; }
+
+  .finlab-panel { display: none; }
+  .finlab-panel.is-active { display: block; }
+
+  .finlab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .finlab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 264px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.73rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.56rem 0.74rem;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-action-btn.is-rose { background: color-mix(in srgb, #f43f5e 16%, var(--bg-raised)); border-color: #f43f5e; color: #be123c; justify-content: center; }
+  :global([data-theme="dark"]) .sb-action-btn.is-rose { color: #fda4af; }
+  .sb-action-btn.is-rose.is-active { background: #f43f5e; border-color: #f43f5e; color: #fff; }
+  .sb-action-btn.is-cyan { background: color-mix(in srgb, #38bdf8 16%, var(--bg-raised)); border-color: #38bdf8; color: #0369a1; justify-content: center; }
+  :global([data-theme="dark"]) .sb-action-btn.is-cyan { color: #7dd3fc; }
+  .sb-action-btn.is-cyan.is-active { background: #38bdf8; border-color: #38bdf8; color: #041824; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.7rem/1 var(--mono); padding: 0.24rem 0.56rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-cyan { background: color-mix(in srgb, #38bdf8 18%, transparent); border: 1px solid #38bdf8; color: #0369a1; }
+  :global([data-theme="dark"]) .slider-pill.is-cyan { color: #7dd3fc; }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-cyan { accent-color: #38bdf8; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .finlab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .finlab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .finlab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.85rem/1.15 var(--mono); }
+
+  .canvas-shell { align-items: center; background: #041217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-clickable { cursor: crosshair; touch-action: none; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 22, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  .formula-grid-2 { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.94rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .concept-section { display: flex; flex-direction: column; gap: 0.8rem; }
+  .concept-bar {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: space-between;
+    padding: 0.55rem 0.85rem;
+  }
+  .concept-bar-info { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .concept-bar-label { color: var(--ink-strong); font: 700 0.76rem/1.2 var(--mono); }
+  .concept-year-pill {
+    background: color-mix(in srgb, var(--world-accent) 18%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 45%, var(--line));
+    border-radius: 999px;
+    color: var(--world-accent-ink);
+    font: 800 0.7rem/1 var(--mono);
+    padding: 0.28rem 0.6rem;
+  }
+  .concept-bar-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .concept-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.71rem/1 var(--mono);
+    padding: 0.45rem 0.78rem;
+  }
+  .concept-btn.is-primary {
+    background: var(--world-accent);
+    border-color: var(--world-accent);
+    color: #071406;
+  }
+
+  .concept-grid { display: grid; gap: 0.9rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .concept-pill {
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.95rem 1rem;
+  }
+  .concept-pill.is-simple {
+    background: linear-gradient(180deg, color-mix(in srgb, #f59e0b 10%, var(--bg-raised)), var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, #f59e0b 34%, var(--line));
+    border-top: 3px solid #f59e0b;
+  }
+  .concept-pill.is-compound {
+    background: linear-gradient(180deg, color-mix(in srgb, #84cc16 12%, var(--bg-raised)), var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, #84cc16 40%, var(--line));
+    border-top: 3px solid #84cc16;
+  }
+  :global([data-theme="dark"]) .concept-pill.is-simple {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.1), rgba(10, 18, 22, 0.85));
+    border-color: rgba(245, 158, 11, 0.36);
+    border-top-color: #fbbf24;
+  }
+  :global([data-theme="dark"]) .concept-pill.is-compound {
+    background: linear-gradient(180deg, rgba(132, 204, 22, 0.12), rgba(10, 20, 18, 0.85));
+    border-color: rgba(132, 204, 22, 0.42);
+    border-top-color: #a3e635;
+  }
+  .concept-pill-head { align-items: center; display: flex; flex-wrap: wrap; gap: 0.45rem; justify-content: space-between; }
+  .concept-pill-head h3 { color: var(--ink-strong); font-size: 1rem; margin: 0; }
+  .concept-tag { border-radius: 999px; font: 700 0.65rem/1 var(--mono); padding: 0.25rem 0.56rem; white-space: nowrap; }
+  .concept-tag.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid rgba(245, 158, 11, 0.45); color: #b45309; }
+  .concept-tag.is-lime { background: color-mix(in srgb, #84cc16 20%, transparent); border: 1px solid rgba(132, 204, 22, 0.5); color: var(--world-accent-ink); }
+  :global([data-theme="dark"]) .concept-tag.is-amber { color: #fbbf24; }
+  :global([data-theme="dark"]) .concept-tag.is-lime { color: #bef264; }
+
+  .concept-canvas-shell {
+    background: #041217;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .concept-pill.is-simple .concept-canvas-shell { border-color: rgba(245, 158, 11, 0.34); }
+  .concept-pill.is-compound .concept-canvas-shell { border-color: rgba(132, 204, 22, 0.38); }
+  .concept-canvas { display: block; height: auto; width: 100%; }
+
+  .concept-eq {
+    border-radius: 10px;
+    font: 700 0.72rem/1.35 var(--mono);
+    padding: 0.48rem 0.68rem;
+  }
+  .concept-eq.is-amber {
+    background: color-mix(in srgb, #f59e0b 12%, var(--bg-raised));
+    border: 1px solid rgba(245, 158, 11, 0.36);
+    color: #92400e;
+  }
+  .concept-eq.is-lime {
+    background: color-mix(in srgb, #84cc16 14%, var(--bg-raised));
+    border: 1px solid rgba(132, 204, 22, 0.4);
+    color: #365314;
+  }
+  :global([data-theme="dark"]) .concept-eq.is-amber { color: #fde68a; }
+  :global([data-theme="dark"]) .concept-eq.is-lime { color: #d9f99d; }
+
+  .concept-desc { color: var(--muted); font-size: 0.84rem; line-height: 1.5; margin: 0; }
+  .concept-desc strong { color: var(--ink-strong); }
+
+  .playground-divider {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+    margin: 0.3rem 0 0.1rem;
+  }
+  .playground-divider::before,
+  .playground-divider::after {
+    background: var(--line);
+    content: '';
+    flex: 1;
+    height: 1px;
+  }
+  .playground-divider span {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font: 700 0.69rem/1 var(--mono);
+    padding: 0.35rem 0.8rem;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 960px) {
+    .concept-grid, .lab-stage, .formula-grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
