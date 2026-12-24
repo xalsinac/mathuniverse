@@ -186,8 +186,8 @@ export const worldExperiences: WorldExperience[] = [
       'Visualiza la diferencia real entre pagar durante 20 o 30 años y descubre por qué empezar a ahorrar pronto multiplica el resultado.',
     hiddenMath: 'Progresiones geométricas y exponenciales',
     level: '4.º ESO – BACH',
-    href: null,
-    status: 'soon',
+    href: '/world/hipotecas-interes',
+    status: 'live',
     tags: ['hipoteca', 'interés compuesto', 'dinero', 'finanzas', 'exponenciales', 'ahorro'],
   },
   {
@@ -556,6 +556,28 @@ export const WORLD_BRIDGE_LINKS: Record<string, WorldBridgeLink[]> = {
       title: 'Combinatoria y permutaciones',
       href: 'https://mathlab-phi.vercel.app/estadistica/probabilidad_combinatoria.html',
       external: true,
+    },
+  ],
+  'hipotecas-interes': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Matemática financiera e interés compuesto',
+      href: 'https://mathlab-phi.vercel.app/algebra/financiera.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Sucesiones y progresiones geométricas',
+      href: 'https://mathlab-phi.vercel.app/algebra/sucesiones.html',
+      external: true,
+    },
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Serie geométrica y paradoja de Zenón',
+      href: '/academy/calculo/serie-geometrica-zenon',
     },
   ],
 };
