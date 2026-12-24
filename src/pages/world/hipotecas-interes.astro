@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import FinanceLab from '../../components/FinanceLab.astro';
+import WorldCrystalBridge from '../../components/WorldCrystalBridge.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Hipotecas e interés compuesto — Math World | ${site.name}`}
+  description="Descubre de forma visual por qué el interés compuesto hace bola de nieve, el duelo Ana vs Bruno, cómo funciona una hipoteca real (+1 %) y la Regla del 72."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Hipotecas e interés"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="fin-page">
+    <div class="fin-container">
+      <a href="/world" class="fin-back-link">← Volver a Math World</a>
+
+      <header class="fin-head">
+        <span class="fin-kicker">💶 DINERO, FINANZAS Y EXPONENCIALES · 4.º ESO – BACH</span>
+        <h1>¿Por qué una hipoteca o un ahorro cambia tanto por un 1 % de interés?</h1>
+        <p class="fin-math">
+          <strong>Radiografía matemática:</strong> Progresiones geométricas, crecimiento exponencial <code>(1 + r)^t</code>, amortización francesa y la <strong>Regla del 72</strong>.
+        </p>
+      </header>
+
+      <FinanceLab />
+      <WorldCrystalBridge experienceId="hipotecas-interes" />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .fin-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .fin-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .fin-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .fin-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .fin-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .fin-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .fin-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .fin-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .fin-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>
