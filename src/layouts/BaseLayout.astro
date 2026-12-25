@@ -328,6 +328,12 @@ const canonical = new URL(Astro.url.pathname, site.url).toString();
         }
       }
     </style>
+
+    <!-- Vercel Web Analytics (sin cookies ni dependencias extra; se activa en Vercel → Analytics) -->
+    <script is:inline>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script is:inline defer src="/_vercel/insights/script.js"></script>
   </head>
   <body><slot /></body>
 </html>
