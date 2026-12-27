@@ -12,7 +12,6 @@ import { site } from '../config/site';
 <BaseLayout title={`${site.name} — Matemáticas para explorar`}>
   <SiteHeader
     activePage="home"
-    statusText="En construcción"
     ctaHref="#recursos"
     ctaLabel="Explorar Apps"
   />
@@ -39,6 +38,10 @@ import { site } from '../config/site';
             explorando a tu ritmo.
           </p>
           <p class="signature">Soy <strong>Xavier Alsina</strong>, profesor de matemáticas.</p>
+          <a class="hero-gps-btn" href="/rutas">
+            <span>¿Qué quieres aprender hoy?</span>
+            <span class="hero-gps-arrow" aria-hidden="true">→</span>
+          </a>
           <a class="hero-link" href="#recursos">Explorar el universo <span>↓</span></a>
         </div>
       </div>
@@ -619,6 +622,59 @@ import { site } from '../config/site';
     color: var(--accent-ink);
   }
 
+  .hero-gps-btn {
+    align-items: center;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, #2563eb 24%, var(--bg-raised)) 0%,
+      color-mix(in srgb, #0ea5e9 18%, var(--bg-raised)) 100%
+    );
+    border: 1px solid color-mix(in srgb, #60a5fa 62%, var(--line));
+    border-radius: 999px;
+    box-shadow:
+      0 10px 26px -12px rgba(37, 99, 235, 0.58),
+      inset 0 1px 0 rgba(191, 219, 254, 0.24);
+    color: var(--ink-strong);
+    display: inline-flex;
+    font: 700 0.84rem/1 var(--sans);
+    gap: 0.6rem;
+    margin-top: 1.45rem;
+    padding: 0.74rem 1.3rem;
+    pointer-events: auto;
+    text-decoration: none;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    width: fit-content;
+  }
+
+  .hero-gps-btn:hover {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, #2563eb 34%, var(--bg-raised)) 0%,
+      color-mix(in srgb, #0ea5e9 26%, var(--bg-raised)) 100%
+    );
+    border-color: #60a5fa;
+    box-shadow:
+      0 14px 34px -10px rgba(59, 130, 246, 0.78),
+      inset 0 1px 0 rgba(219, 234, 254, 0.36);
+    transform: translateY(-2px);
+  }
+
+  .hero-gps-arrow {
+    color: #2563eb;
+    font-weight: 800;
+    transition: transform 0.2s ease;
+  }
+
+  :global([data-theme="dark"]) .hero-gps-arrow {
+    color: #93c5fd;
+  }
+
+  .hero-gps-btn:hover .hero-gps-arrow {
+    transform: translateX(3px);
+  }
+
   .hero-link {
     align-items: center;
     border-bottom: 1px solid var(--accent-ink);
@@ -627,7 +683,7 @@ import { site } from '../config/site';
     font: 500 0.7rem var(--mono);
     justify-content: space-between;
     letter-spacing: 0.1em;
-    margin-top: 2.8rem;
+    margin-top: 1.2rem;
     padding-bottom: 0.6rem;
     pointer-events: auto;
     text-decoration: none;

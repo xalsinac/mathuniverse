@@ -1,0 +1,458 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import GaloisSymmetryLab from '../../components/GaloisSymmetryLab.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Évariste Galois y la noche antes del duelo — Math Stories | ${site.name}`}
+  description="La crónica de la carta testamentaria de Évariste Galois en mayo de 1832: juega con las simetrías de S₃, descubre por qué el grado 5 rompe la máquina de fórmulas y separa la historia de la leyenda."
+>
+  <SiteHeader
+    activePage="stories"
+    statusText="10 · Math Stories / Crónica de portada"
+    ctaHref="/stories"
+    ctaLabel="← Math Stories"
+  />
+
+  <!-- Barra superior de progreso de lectura -->
+  <div class="gd-progress-wrap" aria-hidden="true">
+    <div class="gd-progress-bar" data-gd-progress></div>
+  </div>
+
+  <main class="gd-page">
+    <article class="gd-article">
+      <div class="gd-container">
+        <a href="/stories" class="gd-back">← Volver a Math Stories</a>
+
+        <!-- CABECERA EDITORIAL -->
+        <header class="gd-masthead">
+          <div class="gd-rubric-line">
+            <span class="gd-rubric">I · Crónica de portada</span>
+            <span aria-hidden="true">·</span>
+            <span>París · 30 de mayo de 1832</span>
+            <span aria-hidden="true">·</span>
+            <span>5 min de lectura</span>
+          </div>
+          <h1 class="gd-title">Évariste Galois y la noche antes del duelo</h1>
+          <p class="gd-deck">
+            Con veinte años y pocas horas antes de enfrentarse a una pistola al amanecer, Galois dejó en los márgenes de una carta el nacimiento de la teoría de grupos.
+          </p>
+        </header>
+
+        <!-- LÁMINA PRINCIPAL -->
+        <figure class="gd-plate">
+          <div class="gd-plate-frame">
+            <img
+              src="/images/galois-carta-1832.jpg"
+              alt="Carta manuscrita de Évariste Galois a Auguste Chevalier en París, mayo de 1832, con ecuaciones algebraicas y la frase «Je n'ai pas le temps» en el margen"
+              width="1200"
+              height="900"
+              loading="eager"
+              decoding="async"
+              class="gd-hero-img"
+            />
+          </div>
+          <figcaption class="gd-plate-cap">
+            Lámina · Carta testamentaria de Évariste Galois a Auguste Chevalier (París, 29 de mayo de 1832), con ecuaciones algebraicas y el famoso «Je n'ai pas le temps» en el margen.
+          </figcaption>
+        </figure>
+
+        <!-- APERTURA -->
+        <div class="gd-prose">
+          <p class="gd-dropcap">
+            En la madrugada del 29 al 30 de mayo de 1832, en una habitación modesta del sur de París, la pluma de <strong>Évariste Galois</strong> corría sobre el papel más deprisa que su propio pulso. Al amanecer le esperaba un duelo a pistola por motivos aún discutidos. Con apenas <strong>veinte años</strong>, sabía que quizá no volvería a ver el mediodía, así que dedicó sus últimas horas a escribir a su amigo <strong>Auguste Chevalier</strong> una carta urgente donde resumía las ideas que había perseguido desde adolescente.
+          </p>
+          <p>
+            Aquel documento no pretendía solo responder a una pregunta clásica que traía de cabeza a Europa desde hacía tres siglos —<em>¿por qué existe fórmula general para ecuaciones de grado 2, 3 y 4, pero no para grado 5?</em>—. Para resolverla, Galois inventó un idioma enteramente nuevo: la <strong>teoría de grupos</strong>.
+          </p>
+        </div>
+
+        <!-- SECCIÓN I: LABORATORIO INTERACTIVO -->
+        <section class="gd-sec gd-sec-wide">
+          <div class="gd-prose">
+            <h2><span class="gd-sec-num">I.</span> La jugada maestra: dejar de despejar y mirar las simetrías</h2>
+            <p>
+              Durante siglos, los algebristas intentaron encontrar una fórmula de grado 5 despejando a la fuerza bruta. Galois giró la cámara: <strong>dejó de mirar los números por separado y miró cómo se pueden intercambiar sus soluciones sin que la ecuación se entere</strong>. Compruébalo con este triángulo de raíces.
+            </p>
+          </div>
+          <div class="gd-lab-wrap">
+            <GaloisSymmetryLab />
+          </div>
+        </section>
+
+        <!-- CUERPO EDITORIAL -->
+        <div class="gd-prose">
+          <section class="gd-sec">
+            <h2><span class="gd-sec-num">II.</span> Un genio impaciente en el París revolucionario</h2>
+            <p>
+              La vida de Galois fue una sucesión casi increíble de puertas cerradas. Se presentó dos veces al examen de ingreso de la prestigiosa <strong>École Polytechnique</strong> y suspendió ambas —en una ocasión, según cuenta la anécdota, exasperado por la forma elemental en que le examinaban.
+            </p>
+            <p>
+              Tampoco tuvo mejor suerte en la Academia de Ciencias: sus memorias quedaron archivadas, se extraviaron o recibieron informes fríos. En 1831, el prestigioso matemático <strong>Siméon Denis Poisson</strong> le devolvió su trabajo principal con una nota demoledora: sus argumentos no eran suficientemente claros y resultaban «incomprensibles». Al mismo tiempo, el clima político de París tras la revolución de 1830 convirtió a aquel estudiante republicano apasionado en un objetivo policial: pasó varios meses en la prisión de Sainte-Pélagie.
+            </p>
+          </section>
+
+          <section class="gd-sec">
+            <h2><span class="gd-sec-num">III.</span> Lo que realmente escribió en el margen (historia frente a leyenda)</h2>
+            <p>
+              La imagen del joven genio inventando la teoría de grupos entera en una sola noche febril es muy romántica, pero conviene ajustarla a lo que muestran sus manuscritos reales:
+            </p>
+
+            <div class="gd-cols-2">
+              <div class="gd-info-card">
+                <span class="gd-card-tag">Mito vs. archivo</span>
+                <h3>No lo inventó todo en una sola noche</h3>
+                <p>
+                  Galois llevaba <strong>años trabajando</strong> en las permutaciones de raíces y ya había enviado versiones previas a la Academia. La noche del 29 de mayo no partió de cero: <strong>condensó, ordenó y corrigió contra reloj</strong> su obra entera para que no se perdiera si moría al amanecer.
+                </p>
+              </div>
+              <div class="gd-info-card is-gold">
+                <span class="gd-card-tag">La frase del margen</span>
+                <h3>«Je n'ai pas le temps»</h3>
+                <p>
+                  Sí escribió esa nota angustiada (<em>«no tengo tiempo»</em>) junto a teoremas que dejó esbozados sin demostrar. Al cerrar la carta, rogó a Chevalier que la enviara a <strong>Jacobi y Gauss</strong> para que juzgaran públicamente «no la verdad, sino la importancia de estos teoremas».
+                </p>
+              </div>
+            </div>
+
+            <blockquote class="gd-quote">
+              «Pido públicamente a Jacobi o a Gauss que den su opinión, no sobre la verdad, sino sobre la importancia de estos teoremas.»
+              <cite>— Évariste Galois, carta a Auguste Chevalier (29 de mayo de 1832)</cite>
+            </blockquote>
+          </section>
+
+          <section class="gd-sec">
+            <h2><span class="gd-sec-num">IV.</span> De un cajón olvidado al cubo de Rubik y la física moderna</h2>
+            <p>
+              Galois resultó herido en el abdomen durante el duelo del 30 de mayo y murió al día siguiente, el 31 de mayo de 1832, con veinte años. Durante más de una década, sus papeles permanecieron en un cajón esperando a alguien capaz de leerlos con paciencia.
+            </p>
+            <p>
+              Ese momento llegó en <strong>1846</strong>, cuando <strong>Joseph Liouville</strong> estudió las memorias, comprendió su enorme alcance y las publicó en su revista matemática. Desde entonces, la teoría de grupos dejó de ser un truco para ecuaciones de grado 5 y se convirtió en el lenguaje universal de la simetría: explica cómo se resuelve un <strong>cubo de Rubik</strong>, cómo se ordenan los átomos en un cristal, cómo funcionan la criptografía moderna y qué partículas fundamentales existen en el universo.
+            </p>
+          </section>
+
+          <!-- PUENTES VERIFICADOS -->
+          <footer class="gd-footer">
+            <span class="gd-footer-kicker">Seguir explorando en Math Universe</span>
+            <div class="gd-bridges">
+              <a href="/academy/algebra/formula-cuadratica" class="gd-bridge-card">
+                <small>Math Academy · Grado 2</small>
+                <strong>De dónde sale la fórmula cuadrática →</strong>
+                <span>El caso más sencillo (S₂): por qué basta una raíz cuadrada para despejar x.</span>
+              </a>
+              <a href="/world/cubo-rubik" class="gd-bridge-card">
+                <small>Math World · Grupos en tus manos</small>
+                <strong>El cubo de Rubik y las simetrías →</strong>
+                <span>Comprueba en 3D por qué el orden de los giros importa (igual que en S₃).</span>
+              </a>
+              <a href="/academy/teoremas/teorema-fundamental-algebra" class="gd-bridge-card">
+                <small>Math Academy · Polinomios</small>
+                <strong>Teorema fundamental del álgebra →</strong>
+                <span>Por qué todo polinomio de grado n tiene exactamente n raíces en los complejos.</span>
+              </a>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </article>
+  </main>
+</BaseLayout>
+
+<script>
+  const progBar = document.querySelector<HTMLElement>('[data-gd-progress]');
+  if (progBar) {
+    const updateProg = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+      progBar.style.width = `${pct}%`;
+    };
+    window.addEventListener('scroll', updateProg, { passive: true });
+    updateProg();
+  }
+</script>
+
+<style>
+  .gd-progress-wrap {
+    height: 3px;
+    left: 0;
+    pointer-events: none;
+    position: fixed;
+    right: 0;
+    top: 0;
+    z-index: 60;
+  }
+
+  .gd-progress-bar {
+    background: linear-gradient(90deg, #be123c, #f59e0b);
+    height: 100%;
+    transition: width 0.08s linear;
+    width: 0%;
+  }
+
+  .gd-page {
+    --st-accent: #be123c;
+    --st-gold: #b45309;
+    --st-rule: color-mix(in srgb, var(--ink) 16%, transparent);
+    padding: 2.2rem 0 5rem;
+  }
+
+  :global([data-theme="dark"]) .gd-page {
+    --st-accent: #fb7185;
+    --st-gold: #fbbf24;
+  }
+
+  .gd-container {
+    margin: 0 auto;
+    max-width: 960px;
+    padding: 0 1.25rem;
+  }
+
+  .gd-back {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1.4rem;
+    text-decoration: none;
+  }
+
+  .gd-back:hover { color: var(--st-accent); }
+
+  .gd-masthead {
+    border-bottom: 1px solid var(--st-rule);
+    margin-bottom: 1.65rem;
+    padding-bottom: 1.45rem;
+  }
+
+  .gd-rubric-line {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font: 700 0.68rem/1 var(--mono);
+    gap: 0.5rem;
+    letter-spacing: 0.07em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .gd-rubric { color: var(--st-accent); }
+
+  .gd-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(2.15rem, 4.8vw, 3.35rem);
+    font-weight: 400;
+    line-height: 1.04;
+    margin: 0 0 0.7rem;
+  }
+
+  .gd-deck {
+    color: var(--st-gold);
+    font-family: var(--serif);
+    font-size: clamp(1.12rem, 1.8vw, 1.35rem);
+    font-style: italic;
+    line-height: 1.4;
+    margin: 0;
+    max-width: 66ch;
+  }
+
+  .gd-plate { margin: 0 0 2.2rem; }
+
+  .gd-plate-frame {
+    aspect-ratio: 4 / 3;
+    background: #1a120d;
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 6px;
+    margin: 0 auto;
+    max-width: 780px;
+    overflow: hidden;
+  }
+
+  .gd-hero-img {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
+
+  .gd-plate-cap {
+    color: var(--muted);
+    font: 500 0.72rem/1.4 var(--mono);
+    margin: 0.55rem auto 0;
+    max-width: 780px;
+  }
+
+  .gd-prose {
+    margin: 0 auto;
+    max-width: 72ch;
+  }
+
+  .gd-prose p {
+    color: var(--ink);
+    font-size: 1.04rem;
+    line-height: 1.72;
+    margin: 0 0 1.05rem;
+  }
+
+  .gd-prose strong { color: var(--ink-strong); }
+
+  .gd-dropcap::first-letter {
+    color: var(--st-accent);
+    float: left;
+    font-family: var(--serif);
+    font-size: 3.6rem;
+    line-height: 0.8;
+    margin: 0.08rem 0.28rem 0 0;
+  }
+
+  .gd-sec {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.2rem;
+    padding-top: 1.7rem;
+  }
+
+  .gd-sec-wide { margin-top: 1.4rem; }
+  .gd-lab-wrap { margin-top: 1.25rem; }
+
+  .gd-sec h2 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0 0 0.9rem;
+  }
+
+  .gd-sec-num {
+    color: var(--st-accent);
+    font-style: italic;
+    margin-right: 0.35rem;
+  }
+
+  .gd-cols-2 {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1.1rem;
+  }
+
+  .gd-info-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-top: 3px solid var(--st-accent);
+    border-radius: 11px;
+    padding: 1rem 1.05rem;
+  }
+
+  .gd-info-card.is-gold { border-top-color: var(--st-gold); }
+
+  .gd-card-tag {
+    color: var(--st-gold);
+    display: block;
+    font: 800 0.63rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+  }
+
+  .gd-info-card h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.26rem;
+    font-weight: 400;
+    margin: 0 0 0.42rem;
+  }
+
+  .gd-info-card p {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.54;
+    margin: 0;
+  }
+
+  .gd-quote {
+    border-left: 3px solid var(--st-gold);
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.22rem, 2vw, 1.48rem);
+    font-style: italic;
+    line-height: 1.45;
+    margin: 1.45rem 0 0.2rem;
+    padding: 0.35rem 0 0.35rem 1.2rem;
+  }
+
+  .gd-quote cite {
+    color: var(--muted);
+    display: block;
+    font: 600 0.68rem/1.3 var(--mono);
+    font-style: normal;
+    margin-top: 0.5rem;
+  }
+
+  .gd-footer {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.5rem;
+    padding-top: 1.6rem;
+  }
+
+  .gd-footer-kicker {
+    color: var(--st-gold);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .gd-bridges {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gd-bridge-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 12px;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    text-decoration: none;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .gd-bridge-card:hover {
+    border-color: var(--st-accent);
+    transform: translateY(-2px);
+  }
+
+  .gd-bridge-card small {
+    color: var(--st-accent);
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .gd-bridge-card strong {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 0.94rem;
+  }
+
+  .gd-bridge-card span {
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.42;
+  }
+
+  @media (max-width: 760px) {
+    .gd-cols-2,
+    .gd-bridges {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

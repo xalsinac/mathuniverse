@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import NoiseCancelLab from '../../components/NoiseCancelLab.astro';
+import WorldCrystalBridge from '../../components/WorldCrystalBridge.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Cancelación activa de ruido — Math World | ${site.name}`}
+  description="Escucha y visualiza cómo los auriculares con cancelación activa borran el ruido usando ondas opuestas, fasores, retardo DSP e interferencia destructiva."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / Cancelación de ruido"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="anc-page">
+    <div class="anc-container">
+      <a href="/world" class="anc-back-link">← Volver a Math World</a>
+
+      <header class="anc-head">
+        <span class="anc-kicker">🎧 DIGITAL, ONDAS Y TRIGONOMETRÍA · 4.º ESO – 1.º BACH</span>
+        <h1>¿Cómo borran el ruido del avión unos auriculares con cancelación activa?</h1>
+        <p class="anc-math">
+          <strong>Radiografía matemática:</strong> Superposición de ondas <code>sin(ωt) + sin(ωt + φ)</code>, contrafase <code>φ = 180°</code>, fasores giratorios y límite de retardo <code>f &lt; 1/(6·Δt)</code>.
+        </p>
+      </header>
+
+      <NoiseCancelLab />
+      <WorldCrystalBridge experienceId="cancelacion-ruido" />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .anc-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .anc-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .anc-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .anc-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .anc-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .anc-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .anc-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .anc-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .anc-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>

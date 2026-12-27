@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { site } from '../config/site';
 
-const routes = ['', '/gym', '/craft', '/herramientas', '/selectividad'];
+const routes = ['', '/rutas', '/world', '/stories', '/gym', '/craft', '/herramientas', '/selectividad'];
 
 export const GET: APIRoute = () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

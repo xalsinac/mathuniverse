@@ -1,0 +1,1015 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`¿Por qué llamamos «x» a lo desconocido? — Math Stories | ${site.name}`}
+  description="De «la cosa» de Bagdad a los tipos de plomo de una imprenta holandesa en 1637: la historia real, el famoso mito de Toledo, una máquina del tiempo de ecuaciones y un reto interactivo."
+>
+  <SiteHeader
+    activePage="stories"
+    statusText="10 · Math Stories / Historia de un símbolo"
+    ctaHref="/stories"
+    ctaLabel="← Math Stories"
+  />
+
+  <!-- Barra superior de progreso de lectura -->
+  <div class="ox-progress-wrap" aria-hidden="true">
+    <div class="ox-progress-bar" data-ox-progress></div>
+  </div>
+
+  <main class="ox-page" data-ox-root>
+    <article class="ox-article">
+      <div class="ox-container">
+        <a href="/stories" class="ox-back">← Volver a Math Stories</a>
+
+        <!-- CABECERA EDITORIAL -->
+        <header class="ox-masthead">
+          <div class="ox-rubric-line">
+            <span class="ox-rubric">III · Historia de un símbolo</span>
+            <span aria-hidden="true">·</span>
+            <span>s. IX – 1637</span>
+            <span aria-hidden="true">·</span>
+            <span>4 min de lectura</span>
+          </div>
+          <h1 class="ox-title">¿Por qué llamamos «x» a lo desconocido?</h1>
+          <p class="ox-deck">
+            De «la cosa» de Bagdad a los tipos de plomo de una imprenta holandesa: la verdadera historia (y el famoso mito) detrás de la letra más misteriosa de las matemáticas.
+          </p>
+        </header>
+
+        <!-- LÁMINA DE GRABADO ARCHIVÍSTICO (4 ETAPAS) -->
+        <figure class="ox-plate">
+          <svg
+            viewBox="0 0 820 250"
+            class="ox-plate-svg"
+            role="img"
+            aria-label="Evolución de la incógnita: 820 Bagdad al-shay, 1494 Venecia co., 1591 Tours A E I y 1637 Leiden x y z"
+          >
+            <defs>
+              <linearGradient id="ox-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1e0a12" />
+                <stop offset="55%" stop-color="#14080e" />
+                <stop offset="100%" stop-color="#1a0c12" />
+              </linearGradient>
+              <radialGradient id="ox-halo" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <rect width="820" height="250" fill="url(#ox-bg)" />
+            <rect x="12" y="12" width="796" height="226" fill="none" stroke="#fbbf24" stroke-opacity="0.24" stroke-width="1" />
+            <rect x="18" y="18" width="784" height="214" fill="none" stroke="#fb7185" stroke-opacity="0.16" stroke-width="0.8" />
+
+            <!-- Línea cronológica horizontal -->
+            <line x1="115" y1="118" x2="705" y2="118" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="4 5" />
+
+            <!-- Medallón 1: 820 Bagdad -->
+            <circle cx="115" cy="118" r="64" fill="url(#ox-halo)" />
+            <circle cx="115" cy="118" r="54" fill="#180a10" stroke="#fb7185" stroke-opacity="0.58" stroke-width="1.5" />
+            <circle cx="115" cy="118" r="47" fill="none" stroke="#fbbf24" stroke-opacity="0.3" stroke-width="0.8" stroke-dasharray="3 3" />
+            <text x="115" y="96" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" letter-spacing="1.2" fill="#fda4af">820 · BAGDAD</text>
+            <text x="115" y="123" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="22" fill="#fff1f2">al-shay'</text>
+            <text x="115" y="142" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#fde68a" fill-opacity="0.8">«la cosa»</text>
+            <text x="115" y="196" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" fill="#fecdd3" fill-opacity="0.7">Al-Juarismi</text>
+
+            <!-- Medallón 2: 1494 Venecia -->
+            <circle cx="312" cy="118" r="54" fill="#180a10" stroke="#fbbf24" stroke-opacity="0.62" stroke-width="1.5" />
+            <circle cx="312" cy="118" r="47" fill="none" stroke="#fde68a" stroke-opacity="0.28" stroke-width="0.8" stroke-dasharray="3 3" />
+            <text x="312" y="96" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" letter-spacing="1.2" fill="#fde68a">1494 · VENECIA</text>
+            <text x="312" y="123" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="27" fill="#fff1f2">co.</text>
+            <text x="312" y="142" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#fda4af">cosa (abreviado)</text>
+            <text x="312" y="196" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" fill="#fecdd3" fill-opacity="0.7">Luca Pacioli</text>
+
+            <!-- Medallón 3: 1591 Tours -->
+            <circle cx="508" cy="118" r="54" fill="#180a10" stroke="#fb7185" stroke-opacity="0.58" stroke-width="1.5" />
+            <circle cx="508" cy="118" r="47" fill="none" stroke="#fbbf24" stroke-opacity="0.3" stroke-width="0.8" stroke-dasharray="3 3" />
+            <text x="508" y="96" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" letter-spacing="1.2" fill="#fda4af">1591 · TOURS</text>
+            <text x="508" y="123" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="23" fill="#fff1f2">A, E, I</text>
+            <text x="508" y="142" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#fde68a" fill-opacity="0.8">vocales</text>
+            <text x="508" y="196" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" fill="#fecdd3" fill-opacity="0.7">François Viète</text>
+
+            <!-- Medallón 4: 1637 Leiden (protagonista) -->
+            <circle cx="705" cy="118" r="68" fill="url(#ox-halo)" />
+            <circle cx="705" cy="118" r="57" fill="#230b14" stroke="#fbbf24" stroke-opacity="0.9" stroke-width="2" />
+            <circle cx="705" cy="118" r="50" fill="none" stroke="#fb7185" stroke-opacity="0.48" stroke-width="0.9" stroke-dasharray="2 3" />
+            <text x="705" y="95" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" letter-spacing="1.2" fill="#fde68a">1637 · LEIDEN</text>
+            <text x="705" y="125" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="29" fill="#fde68a">x, y, z</text>
+            <text x="705" y="144" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#fecdd3">la incógnita moderna</text>
+            <text x="705" y="196" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" fill="#fde68a">René Descartes</text>
+
+            <!-- Flechas discretas entre medallones -->
+            <polygon points="239,118 231,113 231,123" fill="#fbbf24" fill-opacity="0.75" />
+            <polygon points="435,118 427,113 427,123" fill="#fbbf24" fill-opacity="0.75" />
+            <polygon points="627,118 619,113 619,123" fill="#fbbf24" fill-opacity="0.75" />
+          </svg>
+          <figcaption class="ox-plate-cap">
+            Lámina · Ocho siglos de viaje hasta que una imprenta de Leiden fijó la «x» como símbolo universal de lo desconocido.
+          </figcaption>
+        </figure>
+
+        <!-- CUERPO EDITORIAL -->
+        <div class="ox-prose">
+          <p class="ox-dropcap">
+            Casi nadie pregunta por qué las tres letras más usadas para buscar un misterio en clase no son <em>a</em>, <em>b</em> y <em>c</em>, ni tampoco <em>m</em> o <em>n</em>, sino precisamente <strong>x, y, z</strong>. Detrás de esa costumbre escondida en millones de pizarras se mezclan una palabra árabe medieval, un rumor de traducción muy famoso y un detalle sorprendentemente práctico dentro de una imprenta del siglo XVII.
+          </p>
+
+          <section class="ox-sec">
+            <h2><span class="ox-sec-num">I.</span> El misterio de «la cosa» (y qué parte es mito)</h2>
+            <p>
+              Hacia el año 820, en Bagdad, el matemático <strong>Al-Juarismi</strong> escribió el libro que dio nombre al álgebra. No usaba letras ni símbolos: lo explicaba todo con frases. Y a la cantidad desconocida la llamaba sencillamente <strong><em>al-shay'</em></strong> —literalmente, <strong>«la cosa»</strong>.
+            </p>
+            <p>
+              Cuando sus obras llegaron a Europa, los traductores latinos vertieron <em>al-shay'</em> como <strong><em>res</em></strong> («cosa»), y los matemáticos italianos del Renacimiento la llamaron <strong><em>cosa</em></strong>. Tanto se popularizó que durante dos siglos a los algebristas se los conoció en Europa como <em>«los cosistas»</em>.
+            </p>
+
+            <div class="ox-myth-box">
+              <span class="ox-myth-tag">⚠ Nota de rigor histórico</span>
+              <h3>¿Y la famosa historia del castellano antiguo y Toledo?</h3>
+              <p>
+                Seguramente hayas oído en una charla viral que en Toledo se tradujo <em>shay'</em> al castellano antiguo usando la letra <strong>«x»</strong> (que entonces sonaba como una <em>sh</em>, igual que en <em>Quixote</em> o <em>México</em>) y que de ahí nació la <em>x</em> de las ecuaciones.
+              </p>
+              <p>
+                Es una historia preciosa, pero los historiadores de las matemáticas advierten que <strong>no existe prueba documental directa</strong> de ese salto en las traducciones toledanas: la versión más aceptada señala que la letra <em>x</em> se impuso mucho más tarde gracias a <strong>René Descartes</strong> en 1637.
+              </p>
+            </div>
+          </section>
+
+          <!-- ARTEFACTO INTERACTIVO 1: MÁQUINA DEL TIEMPO -->
+          <section class="ox-sec ox-interactive-sec">
+            <h2><span class="ox-sec-num">II.</span> Máquina del tiempo: una ecuación en cuatro épocas</h2>
+            <p>
+              Fíjate en una de las ecuaciones más célebres de la historia: la que resolvió Al-Juarismi hacia el año 820. Pulsa cada época para ver cómo fue cambiando de disfraz hasta convertirse en la línea que hoy escribes en segundos:
+            </p>
+
+            <div class="ox-timemachine" data-ox-tm>
+              <div class="ox-era-tabs" role="tablist" aria-label="Elegir época histórica">
+                <button type="button" class="ox-etab is-active" role="tab" aria-selected="true" data-eq-era="820">
+                  <strong>820</strong>
+                  <small>Bagdad</small>
+                </button>
+                <button type="button" class="ox-etab" role="tab" aria-selected="false" data-eq-era="1494">
+                  <strong>1494</strong>
+                  <small>Venecia</small>
+                </button>
+                <button type="button" class="ox-etab" role="tab" aria-selected="false" data-eq-era="1591">
+                  <strong>1591</strong>
+                  <small>Tours</small>
+                </button>
+                <button type="button" class="ox-etab" role="tab" aria-selected="false" data-eq-era="1637">
+                  <strong>1637</strong>
+                  <small>Leiden</small>
+                </button>
+              </div>
+
+              <div class="ox-era-card">
+                <div class="ox-era-meta">
+                  <span class="ox-era-author" data-er-author>Al-Juarismi · Álgebra retórica</span>
+                  <span class="ox-era-badge" data-er-modern>Hoy: x² + 10x = 39</span>
+                </div>
+
+                <div class="ox-era-display" data-er-eq>
+                  «Un tesoro y diez raíces de ese tesoro equivalen a treinta y nueve dírhams.»
+                </div>
+
+                <div class="ox-era-gloss" data-er-gloss>
+                  <span class="ox-gchip is-gold">tesoro = x²</span>
+                  <span class="ox-gchip is-rose">raíz (cosa) = x</span>
+                  <span class="ox-gchip is-muted">equivalen = =</span>
+                </div>
+
+                <p class="ox-era-note" data-er-note>
+                  Sin un solo símbolo: todo se escribía con palabras completas. Resolver problemas exigía una memoria prodigiosa.
+                </p>
+
+                <div class="ox-sol-row">
+                  <button type="button" class="ox-sol-btn" data-er-sol-btn aria-expanded="false">
+                    Ver la solución de hace 1.200 años →
+                  </button>
+                  <div class="ox-sol-box" data-er-sol-box hidden>
+                    La solución positiva es <strong>x = 3</strong>: comprobamos <strong>3² + 10·3 = 9 + 30 = 39</strong>. <em>(Al-Juarismi la hallaba completando un cuadrado geométrico dibujado en la arena.)</em>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="ox-sec">
+            <h2><span class="ox-sec-num">III.</span> 1637: Descartes y la caja de plomo del impresor</h2>
+            <p>
+              Todo cambió en la ciudad holandesa de Leiden en 1637. <strong>René Descartes</strong> publicó <em>La Géométrie</em> y propuso una regla elegantísima que seguimos usando sin pensar:
+            </p>
+            <p>
+              Las <strong>primeras letras del alfabeto</strong> (<em>a, b, c</em>) representarían las cantidades <strong>conocidas</strong>; las <strong>últimas letras</strong> (<em>z, y, x</em>), las <strong>incógnitas</strong>.
+            </p>
+            <p>
+              Pero ¿por qué ganó <em>x</em> en vez de <em>z</em> o <em>y</em>? Según el relato más repetido por los tipógrafos, en francés la letra <strong>«x»</strong> se usa mucho menos que otras letras en la escritura corriente, de modo que el impresor de Descartes <strong>tenía la caja de tipos de plomo repleta de «x» sin gastar</strong> y le propuso usarla como incógnita principal para no quedarse sin «y» ni «z» al componer las páginas.
+            </p>
+
+            <blockquote class="ox-quote">
+              «La letra que hoy nos parece sinónimo de misterio nació, en buena medida, por una cuestión de inventario en una imprenta del siglo XVII.»
+            </blockquote>
+
+            <div class="ox-pop-grid">
+              <div class="ox-pop-card">
+                <span class="ox-pop-tag">Física · 1895</span>
+                <h3>Rayos X</h3>
+                <p>Wilhelm Röntgen descubrió una radiación desconocida y, como en las ecuaciones de clase, la bautizó «X» por pura honestidad científica.</p>
+              </div>
+              <div class="ox-pop-card">
+                <span class="ox-pop-tag">Cultura pop</span>
+                <h3>Expediente X · Factor X</h3>
+                <p>El cine, la televisión y la prensa heredaron la letra como etiqueta universal para lo enigmático, secreto o difícil de clasificar.</p>
+              </div>
+              <div class="ox-pop-card">
+                <span class="ox-pop-tag">Aventura</span>
+                <h3>La X en el mapa</h3>
+                <p>Desde las novelas de piratas hasta los esquemas de ingeniería, una simple cruz marca el punto exacto donde está lo que buscas.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ARTEFACTO INTERACTIVO 2: MINI-RETO -->
+          <section class="ox-sec ox-interactive-sec">
+            <div class="ox-quiz-head">
+              <h2><span class="ox-sec-num">IV.</span> Mini-reto: Descifra 3 ecuaciones antiguas</h2>
+              <span class="ox-quiz-score" data-ox-score>0 / 3</span>
+            </div>
+
+            <div class="ox-quiz-list">
+              <div class="ox-quiz-item" data-xquiz-item data-answer="a">
+                <span class="ox-q-era">1494 · Renacimiento italiano (Luca Pacioli)</span>
+                <p class="ox-q-expr">1 co. p̃ 5 eq. 12</p>
+                <div class="ox-q-btns">
+                  <button type="button" class="ox-q-btn" data-xq-choice="a">x + 5 = 12</button>
+                  <button type="button" class="ox-q-btn" data-xq-choice="b">x² + 5 = 12</button>
+                </div>
+                <p class="ox-q-fb" data-xq-fb hidden>
+                  <strong>¡Correcto!</strong> <em>co.</em> es <em>cosa</em> (nuestra <code>x</code>), <em>p̃</em> abreviaba <em>più</em> (más) y <em>eq.</em> significaba igual. Resultado: <strong>x = 7</strong>.
+                </p>
+              </div>
+
+              <div class="ox-quiz-item" data-xquiz-item data-answer="a">
+                <span class="ox-q-era">820 · Álgebra retórica (Bagdad)</span>
+                <p class="ox-q-expr">«Tres cosas equivalen a veintiuno»</p>
+                <div class="ox-q-btns">
+                  <button type="button" class="ox-q-btn" data-xq-choice="a">3x = 21</button>
+                  <button type="button" class="ox-q-btn" data-xq-choice="b">x³ = 21</button>
+                </div>
+                <p class="ox-q-fb" data-xq-fb hidden>
+                  <strong>¡Exacto!</strong> «Tres cosas» son tres veces la incógnita (<code>3x</code>), no una potencia. Resultado: <strong>x = 7</strong>.
+                </p>
+              </div>
+
+              <div class="ox-quiz-item" data-xquiz-item data-answer="a">
+                <span class="ox-q-era">1637 · Notación de Descartes (Leiden)</span>
+                <p class="ox-q-expr">xx − 4x ∝ 12</p>
+                <div class="ox-q-btns">
+                  <button type="button" class="ox-q-btn" data-xq-choice="a">x² − 4x = 12</button>
+                  <button type="button" class="ox-q-btn" data-xq-choice="b">2x − 4x = 12</button>
+                </div>
+                <p class="ox-q-fb" data-xq-fb hidden>
+                  <strong>¡Clavado!</strong> Descartes aún solía escribir <code>xx</code> en lugar de <code>x²</code> y usaba un símbolo parecido a <code>∝</code> para la igualdad. (Una solución es <strong>x = 6</strong>.)
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- CIERRE Y PUENTES -->
+          <footer class="ox-footer">
+            <span class="ox-footer-kicker">Seguir explorando en Math Universe</span>
+            <div class="ox-bridges">
+              <a
+                href="https://mathlab-phi.vercel.app/algebra/balanzaecuaciones.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ox-bridge-card"
+              >
+                <small>Math Lab · Práctica visual</small>
+                <strong>Ecuaciones: La Balanza ↗</strong>
+                <span>Despeja la «x» manteniendo ambos platillos en equilibrio paso a paso.</span>
+              </a>
+              <a href="/academy/algebra/identidades-notables" class="ox-bridge-card">
+                <small>Math Academy · Álgebra</small>
+                <strong>Identidades notables →</strong>
+                <span>Mira cómo la geometría del cuadrado explica (a + b)² y (a − b)².</span>
+              </a>
+              <a href="/stories/mito-nobel" class="ox-bridge-card">
+                <small>Math Stories · Anterior</small>
+                <strong>¿Existe un Nobel de Matemáticas? →</strong>
+                <span>Desmontamos la otra gran leyenda urbana de las matemáticas.</span>
+              </a>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </article>
+  </main>
+</BaseLayout>
+
+<script>
+  interface EraEntry {
+    author: string;
+    modern: string;
+    eq: string;
+    note: string;
+    chips: Array<{ cls: string; text: string }>;
+  }
+
+  const ERAS: Record<string, EraEntry> = {
+    '820': {
+      author: 'Al-Juarismi · Álgebra retórica',
+      modern: 'Hoy: x² + 10x = 39',
+      eq: '«Un tesoro y diez raíces de ese tesoro equivalen a treinta y nueve dírhams.»',
+      note: 'Sin un solo símbolo: todo se escribía con palabras completas. Resolver problemas exigía una memoria prodigiosa.',
+      chips: [
+        { cls: 'is-gold', text: 'tesoro = x²' },
+        { cls: 'is-rose', text: 'raíz (cosa) = x' },
+        { cls: 'is-muted', text: 'equivalen = =' },
+      ],
+    },
+    '1494': {
+      author: 'Luca Pacioli · Álgebra sincopada',
+      modern: 'Hoy: x² + 10x = 39',
+      eq: '1 ce. p̃ 10 co. eq. 39',
+      note: 'Los matemáticos italianos empezaron a abreviar palabras frecuentes para escribir más deprisa: «ce.» (censo, el cuadrado), «co.» (cosa) y «p̃» (più, más).',
+      chips: [
+        { cls: 'is-gold', text: 'ce. (censo) = x²' },
+        { cls: 'is-rose', text: 'co. (cosa) = x' },
+        { cls: 'is-muted', text: 'p̃ = + · eq. = =' },
+      ],
+    },
+    '1591': {
+      author: 'François Viète · Álgebra de vocales',
+      modern: 'Hoy: x² + 10x = 39',
+      eq: 'A quadratus + 10 in A æquatur 39',
+      note: 'Gran salto conceptual: Viète usó vocales (A, E, I…) para las incógnitas y consonantes (B, C, D…) para los números conocidos.',
+      chips: [
+        { cls: 'is-gold', text: 'A quadratus = x²' },
+        { cls: 'is-rose', text: 'A = x' },
+        { cls: 'is-muted', text: 'æquatur = =' },
+      ],
+    },
+    '1637': {
+      author: 'René Descartes · La Géométrie',
+      modern: 'Hoy: x² + 10x = 39',
+      eq: 'xx + 10x ∝ 39',
+      note: 'Aquí nace la convención moderna: a, b, c para lo conocido y x, y, z para lo desconocido. Solo faltaba generalizar el exponente x² y el signo = de Recorde.',
+      chips: [
+        { cls: 'is-gold', text: 'xx = x²' },
+        { cls: 'is-rose', text: 'x = incógnita' },
+        { cls: 'is-muted', text: '∝ = =' },
+      ],
+    },
+  };
+
+  const progBar = document.querySelector<HTMLElement>('[data-ox-progress]');
+  if (progBar) {
+    const updateProg = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+      progBar.style.width = `${pct}%`;
+    };
+    window.addEventListener('scroll', updateProg, { passive: true });
+    updateProg();
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-ox-root]');
+  if (root) {
+    // Máquina del tiempo
+    const eraBtns = root.querySelectorAll<HTMLButtonElement>('[data-eq-era]');
+    const erAuthor = root.querySelector<HTMLElement>('[data-er-author]')!;
+    const erModern = root.querySelector<HTMLElement>('[data-er-modern]')!;
+    const erEq = root.querySelector<HTMLElement>('[data-er-eq]')!;
+    const erGloss = root.querySelector<HTMLElement>('[data-er-gloss]')!;
+    const erNote = root.querySelector<HTMLElement>('[data-er-note]')!;
+    const solBtn = root.querySelector<HTMLButtonElement>('[data-er-sol-btn]')!;
+    const solBox = root.querySelector<HTMLElement>('[data-er-sol-box]')!;
+
+    eraBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.eqEra || '820';
+        const d = ERAS[key];
+        if (!d) return;
+        eraBtns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        erAuthor.textContent = d.author;
+        erModern.textContent = d.modern;
+        erEq.textContent = d.eq;
+        erNote.textContent = d.note;
+        erGloss.textContent = '';
+        d.chips.forEach((c) => {
+          const span = document.createElement('span');
+          span.className = `ox-gchip ${c.cls}`;
+          span.textContent = c.text;
+          erGloss.appendChild(span);
+        });
+      });
+    });
+
+    solBtn.addEventListener('click', () => {
+      const opening = solBox.hidden;
+      solBox.hidden = !opening;
+      solBtn.setAttribute('aria-expanded', String(opening));
+      solBtn.textContent = opening
+        ? 'Ocultar solución'
+        : 'Ver la solución de hace 1.200 años →';
+    });
+
+    // Mini-reto
+    const quizItems = root.querySelectorAll<HTMLElement>('[data-xquiz-item]');
+    const scoreEl = root.querySelector<HTMLElement>('[data-ox-score]')!;
+    const results = new Map<Element, boolean>();
+
+    quizItems.forEach((item) => {
+      const answer = item.dataset.answer || 'a';
+      const fb = item.querySelector<HTMLElement>('[data-xq-fb]')!;
+      const btns = item.querySelectorAll<HTMLButtonElement>('[data-xq-choice]');
+
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = btn.dataset.xqChoice || '';
+          const ok = picked === answer;
+          results.set(item, ok);
+
+          btns.forEach((b) => {
+            b.classList.remove('is-right', 'is-wrong');
+            if (b === btn) b.classList.add(ok ? 'is-right' : 'is-wrong');
+          });
+          item.classList.toggle('is-correct', ok);
+          item.classList.toggle('is-incorrect', !ok);
+          fb.hidden = false;
+
+          const rightCount = Array.from(results.values()).filter(Boolean).length;
+          scoreEl.textContent = `${rightCount} / ${quizItems.length}`;
+        });
+      });
+    });
+  }
+</script>
+
+<style>
+  .ox-progress-wrap {
+    height: 3px;
+    left: 0;
+    pointer-events: none;
+    position: fixed;
+    right: 0;
+    top: 0;
+    z-index: 60;
+  }
+
+  .ox-progress-bar {
+    background: linear-gradient(90deg, #be123c, #f59e0b);
+    height: 100%;
+    transition: width 0.08s linear;
+    width: 0%;
+  }
+
+  .ox-page {
+    --st-accent: #be123c;
+    --st-gold: #b45309;
+    --st-rule: color-mix(in srgb, var(--ink) 16%, transparent);
+    padding: 2.2rem 0 5rem;
+  }
+
+  :global([data-theme="dark"]) .ox-page {
+    --st-accent: #fb7185;
+    --st-gold: #fbbf24;
+  }
+
+  .ox-container {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 0 1.25rem;
+  }
+
+  .ox-back {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1.4rem;
+    text-decoration: none;
+  }
+
+  .ox-back:hover {
+    color: var(--st-accent);
+  }
+
+  .ox-masthead {
+    border-bottom: 1px solid var(--st-rule);
+    margin-bottom: 1.65rem;
+    padding-bottom: 1.45rem;
+  }
+
+  .ox-rubric-line {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font: 700 0.68rem/1 var(--mono);
+    gap: 0.5rem;
+    letter-spacing: 0.07em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .ox-rubric {
+    color: var(--st-accent);
+  }
+
+  .ox-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(2.15rem, 4.8vw, 3.35rem);
+    font-weight: 400;
+    line-height: 1.04;
+    margin: 0 0 0.7rem;
+  }
+
+  .ox-deck {
+    color: var(--st-gold);
+    font-family: var(--serif);
+    font-size: clamp(1.12rem, 1.8vw, 1.35rem);
+    font-style: italic;
+    line-height: 1.4;
+    margin: 0;
+    max-width: 64ch;
+  }
+
+  .ox-plate {
+    margin: 0 0 2.2rem;
+  }
+
+  .ox-plate-svg {
+    border: 1px solid var(--st-rule);
+    display: block;
+    height: auto;
+    width: 100%;
+  }
+
+  .ox-plate-cap {
+    color: var(--muted);
+    font: 500 0.72rem/1.4 var(--mono);
+    margin-top: 0.5rem;
+  }
+
+  /* COLUMNA EDITORIAL */
+  .ox-prose {
+    margin: 0 auto;
+    max-width: 72ch;
+  }
+
+  .ox-prose p {
+    color: var(--ink);
+    font-size: 1.04rem;
+    line-height: 1.72;
+    margin: 0 0 1.05rem;
+  }
+
+  .ox-prose strong {
+    color: var(--ink-strong);
+  }
+
+  .ox-dropcap::first-letter {
+    color: var(--st-accent);
+    float: left;
+    font-family: var(--serif);
+    font-size: 3.6rem;
+    line-height: 0.8;
+    margin: 0.08rem 0.28rem 0 0;
+  }
+
+  .ox-sec {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.2rem;
+    padding-top: 1.7rem;
+  }
+
+  .ox-sec h2 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0 0 0.9rem;
+  }
+
+  .ox-sec-num {
+    color: var(--st-accent);
+    font-style: italic;
+    margin-right: 0.35rem;
+  }
+
+  .ox-myth-box {
+    background: color-mix(in srgb, var(--st-gold) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--st-gold) 38%, var(--st-rule));
+    border-left: 4px solid var(--st-gold);
+    border-radius: 12px;
+    margin-top: 1.15rem;
+    padding: 1rem 1.15rem;
+  }
+
+  .ox-myth-tag {
+    color: var(--st-gold);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.07em;
+    margin-bottom: 0.45rem;
+    text-transform: uppercase;
+  }
+
+  .ox-myth-box h3 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .ox-myth-box p {
+    font-size: 0.92rem;
+    line-height: 1.58;
+    margin: 0 0 0.55rem;
+  }
+
+  .ox-myth-box p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* MÁQUINA DEL TIEMPO */
+  .ox-timemachine {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-top: 1rem;
+  }
+
+  .ox-era-tabs {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ox-etab {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+    padding: 0.68rem 0.8rem;
+    text-align: left;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .ox-etab strong {
+    color: var(--ink-strong);
+    font-family: var(--mono);
+    font-size: 0.98rem;
+  }
+
+  .ox-etab small {
+    color: var(--muted);
+    font: 600 0.68rem/1 var(--mono);
+  }
+
+  .ox-etab.is-active {
+    background: color-mix(in srgb, var(--st-accent) 12%, var(--bg-raised));
+    border-color: var(--st-accent);
+  }
+
+  .ox-era-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-left: 4px solid var(--st-accent);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.88rem;
+    padding: 1.2rem 1.25rem;
+  }
+
+  .ox-era-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .ox-era-author {
+    color: var(--st-accent);
+    font: 700 0.7rem/1 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .ox-era-badge {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-strong);
+    font: 700 0.7rem/1 var(--mono);
+    padding: 0.28rem 0.65rem;
+  }
+
+  .ox-era-display {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+    font-style: italic;
+    line-height: 1.38;
+    padding: 1rem 1.15rem;
+    text-align: center;
+  }
+
+  .ox-era-gloss {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .ox-page :global(.ox-gchip) {
+    border-radius: 999px;
+    font: 700 0.68rem/1 var(--mono);
+    padding: 0.3rem 0.62rem;
+  }
+
+  .ox-page :global(.ox-gchip.is-gold) {
+    background: color-mix(in srgb, #f59e0b 16%, transparent);
+    border: 1px solid color-mix(in srgb, #f59e0b 48%, var(--line));
+    color: var(--st-gold);
+  }
+
+  .ox-page :global(.ox-gchip.is-rose) {
+    background: color-mix(in srgb, #be123c 15%, transparent);
+    border: 1px solid color-mix(in srgb, #be123c 45%, var(--line));
+    color: var(--st-accent);
+  }
+
+  .ox-page :global(.ox-gchip.is-muted) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .ox-era-note {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.54;
+    margin: 0;
+  }
+
+  .ox-sol-row {
+    border-top: 1px dashed var(--st-rule);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding-top: 0.72rem;
+  }
+
+  .ox-sol-btn {
+    align-self: flex-start;
+    background: transparent;
+    border: 1px solid var(--st-gold);
+    border-radius: 999px;
+    color: var(--st-gold);
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.46rem 0.85rem;
+  }
+
+  .ox-sol-box {
+    color: var(--ink);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .ox-quote {
+    border-left: 3px solid var(--st-gold);
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.22rem, 2vw, 1.48rem);
+    font-style: italic;
+    line-height: 1.45;
+    margin: 1.35rem 0 1.45rem;
+    padding: 0.35rem 0 0.35rem 1.2rem;
+  }
+
+  .ox-pop-grid {
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ox-pop-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 10px;
+    padding: 0.92rem 1rem;
+  }
+
+  .ox-pop-tag {
+    color: var(--st-gold);
+    display: block;
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .ox-pop-card h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.26rem;
+    font-weight: 400;
+    margin: 0 0 0.28rem;
+  }
+
+  .ox-pop-card p {
+    color: var(--muted);
+    font-size: 0.83rem;
+    line-height: 1.48;
+    margin: 0;
+  }
+
+  /* MINI-RETO */
+  .ox-quiz-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: space-between;
+    margin-bottom: 0.8rem;
+  }
+
+  .ox-quiz-head h2 {
+    margin: 0;
+  }
+
+  .ox-quiz-score {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 999px;
+    color: var(--st-gold);
+    font: 800 0.74rem/1 var(--mono);
+    padding: 0.38rem 0.76rem;
+  }
+
+  .ox-quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .ox-quiz-item {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.95rem 1.05rem;
+  }
+
+  .ox-quiz-item.is-correct {
+    border-color: rgba(16, 185, 129, 0.55);
+  }
+
+  .ox-quiz-item.is-incorrect {
+    border-color: rgba(244, 63, 94, 0.55);
+  }
+
+  .ox-q-era {
+    color: var(--st-accent);
+    font: 700 0.64rem/1 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .ox-q-expr {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.24rem;
+    font-style: italic;
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  .ox-q-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .ox-q-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.78rem/1 var(--mono);
+    padding: 0.5rem 0.95rem;
+  }
+
+  .ox-q-btn.is-right {
+    background: #10b981;
+    border-color: #10b981;
+    color: #052e16;
+  }
+
+  .ox-q-btn.is-wrong {
+    background: #f43f5e;
+    border-color: #f43f5e;
+    color: #fff1f2;
+  }
+
+  .ox-q-fb {
+    border-top: 1px dashed var(--st-rule);
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.48;
+    margin: 0;
+    padding-top: 0.55rem;
+  }
+
+  /* PUENTES FINALES */
+  .ox-footer {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.5rem;
+    padding-top: 1.6rem;
+  }
+
+  .ox-footer-kicker {
+    color: var(--st-gold);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .ox-bridges {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ox-bridge-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 12px;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    text-decoration: none;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .ox-bridge-card:hover {
+    border-color: var(--st-accent);
+    transform: translateY(-2px);
+  }
+
+  .ox-bridge-card small {
+    color: var(--st-accent);
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .ox-bridge-card strong {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 0.94rem;
+  }
+
+  .ox-bridge-card span {
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.42;
+  }
+
+  @media (max-width: 760px) {
+    .ox-era-tabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ox-pop-grid,
+    .ox-bridges {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

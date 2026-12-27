@@ -812,10 +812,11 @@ const branchCounts = gymWorksheets.reduce((acc, w) => {
       renderArchive();
     });
 
-    // Soporte para URL params (?level=3eso, ?branch=algebra)
+    // Soporte para URL params (?level=3eso, ?branch=algebra, ?q=ecuacion)
     const urlParams = new URLSearchParams(window.location.search);
     const paramLvl = urlParams.get('level');
     const paramBr = urlParams.get('branch');
+    const paramQ = urlParams.get('q');
     if (paramLvl) {
       activeLevel = paramLvl;
       document.querySelectorAll<HTMLElement>('[data-level-btn]').forEach((b) => {
@@ -827,6 +828,10 @@ const branchCounts = gymWorksheets.reduce((acc, w) => {
       document.querySelectorAll<HTMLElement>('[data-branch-btn]').forEach((b) => {
         b.classList.toggle('is-active', b.dataset.branchBtn === activeBranch);
       });
+    }
+    if (paramQ) {
+      searchQuery = paramQ;
+      if (searchInp) searchInp.value = paramQ;
     }
 
     renderArchive();

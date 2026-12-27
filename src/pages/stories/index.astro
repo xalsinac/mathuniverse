@@ -1,0 +1,1380 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import StoriesManuscriptHero from '../../components/StoriesManuscriptHero.astro';
+import KonigsbergMapPlate from '../../components/KonigsbergMapPlate.astro';
+import PiRacePlate from '../../components/PiRacePlate.astro';
+import HypatiaConicPlate from '../../components/HypatiaConicPlate.astro';
+import AdaEnginePlate from '../../components/AdaEnginePlate.astro';
+import RamanujanTaxiPlate from '../../components/RamanujanTaxiPlate.astro';
+import { site } from '../../config/site';
+import {
+  STORY_SECTIONS,
+  mathStories,
+  type MathStory,
+  type StoryArtworkId,
+} from '../../data/stories';
+
+const featuredStory = mathStories.find((s) => s.featured) || mathStories[0];
+const bioRows = mathStories.filter((s) => s.section === 'biografias' && s.id !== featuredStory.id);
+const hitosStories = mathStories.filter((s) => s.section === 'hitos');
+const brevesStories = mathStories.filter((s) => s.section === 'breves');
+const timelineStories = [...mathStories].sort((a, b) => a.sortYear - b.sortYear);
+const romanList = ['I', 'II', 'III', 'IV', 'V'];
+
+// Serializamos los datos editoriales para abrir la ficha de avance de forma segura en cliente
+const previewMap = Object.fromEntries(
+  mathStories.map((s) => [
+    s.id,
+    {
+      title: s.title,
+      subtitle: s.subtitle,
+      rubric: s.rubric,
+      yearLabel: s.yearLabel,
+      place: s.place,
+      readMinutes: s.readMinutes,
+      openingParagraph: s.openingParagraph,
+      bridge: s.bridge ?? null,
+    },
+  ]),
+);
+
+const searchBlobOf = (s: MathStory) =>
+  `${s.title} ${s.subtitle} ${s.excerpt} ${s.place} ${s.yearLabel} ${s.rubric}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+---
+
+<BaseLayout
+  title={`Math Stories — Divulgación e historia | ${site.name}`}
+  description="Revista editorial de historia de las matemáticas, biografías, grandes hitos y mitos desmontados con puentes hacia nuestros simuladores y demostraciones."
+>
+  <SiteHeader
+    activePage="stories"
+    statusText="10 · Math Stories"
+    ctaHref="/#recursos"
+    ctaLabel="Todas las Apps"
+  />
+
+  <main class="stories-page" data-stories-root>
+    <!-- 1. HERO ORIGINAL: MANUSCRITO DE TINTA, COMPÁS Y LUZ -->
+    <StoriesManuscriptHero />
+
+    <!-- 2. BARRA DE ÍNDICE DE PERIÓDICO (SIN PASTILLAS) -->
+    <div class="editorial-bar">
+      <div class="stories-container editorial-bar-inner">
+        <nav class="ed-tabs" aria-label="Filtrar secciones de Math Stories">
+          <button type="button" class="ed-tab is-active" data-st-filter="all">Todas</button>
+          {STORY_SECTIONS.map((sec) => (
+            <button type="button" class="ed-tab" data-st-filter={sec.id}>
+              {sec.roman}. {sec.title}
+            </button>
+          ))}
+        </nav>
+
+        <div class="ed-tools">
+          <input
+            type="search"
+            class="ed-search"
+            placeholder="Buscar historia, autor o año…"
+            aria-label="Buscar en Math Stories"
+            data-st-search
+          />
+          <div class="ed-view-switch" role="group" aria-label="Cambiar vista">
+            <button type="button" class="ed-view-btn is-active" data-st-view="magazine" aria-pressed="true">
+              Revista
+            </button>
+            <button type="button" class="ed-view-btn" data-st-view="timeline" aria-pressed="false">
+              Cronología
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VISTA A: REVISTA EDITORIAL ==================== -->
+    <div class="stories-magazine" data-st-pane="magazine">
+      <!-- PORTADA DE APERTURA (BROADSHEET SPREAD 2 COLUMNAS) -->
+      <section class="spread-section" id="portada" data-st-section="biografias">
+        <div class="stories-container">
+          <article
+            class={`broadsheet-lead ${featuredStory.status === 'live' ? 'is-live' : ''}`}
+            data-st-card
+            data-st-id={featuredStory.id}
+            data-st-href={featuredStory.status === 'live' ? `/stories/${featuredStory.slug}` : undefined}
+            data-st-section={featuredStory.section}
+            data-st-search={searchBlobOf(featuredStory)}
+            role="button"
+            tabindex="0"
+          >
+            <div class="bl-plate" aria-hidden="true">
+              <div class="bl-plate-frame">
+                <img
+                  src="/images/galois-carta-1832.jpg"
+                  alt="Carta manuscrita de Évariste Galois en París, mayo de 1832, con ecuaciones algebraicas y «Je n'ai pas le temps» escrito al margen"
+                  class="plate-img"
+                  width="1200"
+                  height="900"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
+              <span class="plate-caption">Lámina I · Carta manuscrita de Évariste Galois · París, mayo de 1832</span>
+            </div>
+
+            <div class="bl-copy">
+              <div class="bl-meta-line">
+                <span class="rubric-ink">{featuredStory.rubric}</span>
+                {featuredStory.status === 'live' && <span class="live-pill">Publicado</span>}
+                <span class="meta-dot-sep" aria-hidden="true">·</span>
+                <span>{featuredStory.yearLabel}</span>
+                <span class="meta-dot-sep" aria-hidden="true">·</span>
+                <span>{featuredStory.readMinutes} min</span>
+              </div>
+
+              <h2 class="bl-title">{featuredStory.title}</h2>
+              <p class="bl-subtitle">{featuredStory.subtitle}</p>
+              <p class="bl-dropcap">{featuredStory.excerpt}</p>
+
+              <div class="bl-footer">
+                <span class="read-cue">{featuredStory.status === 'live' ? 'Leer crónica completa →' : 'Leer avance editorial →'}</span>
+                {featuredStory.bridge && (
+                  <a
+                    href={featuredStory.bridge.href}
+                    class="inline-bridge"
+                    data-stop-prop
+                  >
+                    {featuredStory.bridge.orbitLabel}: {featuredStory.bridge.title} ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECCIÓN I: BIOGRAFÍAS Y VIDAS (FILAS TIPOGRÁFICAS / LEDGER ROWS) -->
+      <section class="editorial-section" id="sec-biografias" data-st-section="biografias">
+        <div class="stories-container">
+          <header class="sec-rule-head">
+            <span class="sec-roman">I</span>
+            <div>
+              <h2>Biografías y Vidas</h2>
+              <p>Personas que miraron un problema conocido y encontraron un lenguaje nuevo.</p>
+            </div>
+          </header>
+
+          <div class="ledger-list">
+            {bioRows.map((story) => (
+              <article
+                class={`ledger-row ${story.status === 'live' ? 'is-live' : ''}`}
+                data-st-card
+                data-st-id={story.id}
+                data-st-href={story.status === 'live' ? `/stories/${story.slug}` : undefined}
+                data-st-section={story.section}
+                data-st-search={searchBlobOf(story)}
+                role="button"
+                tabindex="0"
+              >
+                <div class="lr-year">
+                  <span class="lr-year-big">{story.yearLabel}</span>
+                  <span class="lr-place">{story.place}</span>
+                </div>
+
+                <div class="lr-body">
+                  <div class="note-rubric-row">
+                    <span class="rubric-ink">{story.rubric}</span>
+                    {story.status === 'live' && <span class="live-pill">Publicado</span>}
+                  </div>
+                  <h3 class="lr-title">{story.title}</h3>
+                  <p class="lr-excerpt">{story.excerpt}</p>
+                  <div class="lr-meta">
+                    <span class="read-cue">{story.status === 'live' ? 'Leer artículo →' : 'Leer avance →'}</span>
+                    <span class="lr-time">{story.status === 'live' ? `${story.readMinutes} min de lectura` : `${story.readMinutes} min · Próxima publicación`}</span>
+                    {story.bridge && (
+                      <a href={story.bridge.href} class="inline-bridge" data-stop-prop>
+                        {story.bridge.orbitLabel} ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div class="lr-thumb" aria-hidden="true">
+                  {story.artwork === 'hipatia' && (
+                    <HypatiaConicPlate variant="cover" />
+                  )}
+                  {story.artwork === 'ada' && (
+                    <AdaEnginePlate variant="cover" />
+                  )}
+                  {story.artwork === 'ramanujan' && (
+                    <RamanujanTaxiPlate variant="cover" />
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN II: HITOS, PROBLEMAS E IDEAS (COLUMNAS DE REVISTA CON FILETES VERTICALES) -->
+      <section class="editorial-section" id="sec-hitos" data-st-section="hitos">
+        <div class="stories-container">
+          <header class="sec-rule-head">
+            <span class="sec-roman">II</span>
+            <div>
+              <h2>Hitos, Problemas e Ideas</h2>
+              <p>Un polígono de 96 lados y un paseo dominical que cambiaron la ciencia.</p>
+            </div>
+          </header>
+
+          <div class="magazine-cols">
+            {hitosStories.map((story) => (
+              <article
+                class={`mag-col ${story.status === 'live' ? 'is-live' : ''}`}
+                data-st-card
+                data-st-id={story.id}
+                data-st-href={story.status === 'live' ? `/stories/${story.slug}` : undefined}
+                data-st-section={story.section}
+                data-st-search={searchBlobOf(story)}
+                role="button"
+                tabindex="0"
+              >
+                <div class="mc-plate" aria-hidden="true">
+                  {story.artwork === 'pi' && (
+                    <PiRacePlate variant="cover" />
+                  )}
+                  {story.artwork === 'konigsberg' && (
+                    <KonigsbergMapPlate variant="cover" />
+                  )}
+                </div>
+
+                <div class="mc-meta">
+                  <div class="note-rubric-row">
+                    <span class="rubric-ink">{story.rubric}</span>
+                    {story.status === 'live' && <span class="live-pill">Publicado</span>}
+                  </div>
+                  <span>{story.yearLabel} · {story.readMinutes} min</span>
+                </div>
+                <h3 class="mc-title">{story.title}</h3>
+                <p class="mc-excerpt">{story.excerpt}</p>
+                <div class="mc-foot">
+                  <span class="read-cue">{story.status === 'live' ? 'Leer artículo →' : 'Leer avance →'}</span>
+                  {story.bridge && (
+                    <a href={story.bridge.href} class="inline-bridge" data-stop-prop>
+                      {story.bridge.orbitLabel}: {story.bridge.title} ↗
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN III: MITOS Y BREVES (MARGINALIA DE CUADERNO) -->
+      <section class="editorial-section is-marginalia" id="sec-breves" data-st-section="breves">
+        <div class="stories-container">
+          <header class="sec-rule-head">
+            <span class="sec-roman">III</span>
+            <div>
+              <h2>Mitos y Breves</h2>
+              <p>Notas de cuaderno en dos minutos: curiosidades, símbolos y leyendas.</p>
+            </div>
+          </header>
+
+          <div class="marginalia-grid">
+            {brevesStories.map((story, idx) => (
+              <article
+                class={`note-entry ${story.status === 'live' ? 'is-live' : ''}`}
+                data-st-card
+                data-st-id={story.id}
+                data-st-href={story.status === 'live' ? `/stories/${story.slug}` : undefined}
+                data-st-section={story.section}
+                data-st-search={searchBlobOf(story)}
+                role="button"
+                tabindex="0"
+              >
+                <span class="note-num">{romanList[idx]}.</span>
+                <div class="note-body">
+                  <div class="note-rubric-row">
+                    <span class="rubric-ink">{story.rubric} · {story.readMinutes} min</span>
+                    {story.status === 'live' && <span class="live-pill">Publicado</span>}
+                  </div>
+                  <h3 class="note-title">{story.title}</h3>
+                  <p class="note-excerpt">{story.excerpt}</p>
+                  <span class="read-cue">{story.status === 'live' ? 'Leer artículo →' : 'Abrir nota →'}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div class="stories-empty" data-st-empty hidden>
+        <p>Ninguna historia coincide con tu búsqueda.</p>
+        <button type="button" class="empty-reset" data-st-reset>Ver toda la edición</button>
+      </div>
+    </div>
+
+    <!-- ==================== VISTA B: LÍNEA DEL TIEMPO CRONOLÓGICA ==================== -->
+    <section class="stories-timeline-sec" data-st-pane="timeline" hidden>
+      <div class="stories-container">
+        <header class="sec-rule-head">
+          <span class="sec-roman">∞</span>
+          <div>
+            <h2>Línea del tiempo</h2>
+            <p>Más de dos mil años de ideas, desde Siracusa hasta los premios modernos.</p>
+          </div>
+        </header>
+
+        <div class="timeline-spine">
+          {timelineStories.map((story, idx) => (
+            <article
+              class={`tl-item ${idx % 2 === 0 ? 'is-left' : 'is-right'} ${story.status === 'live' ? 'is-live' : ''}`}
+              data-st-card
+              data-st-id={story.id}
+              data-st-href={story.status === 'live' ? `/stories/${story.slug}` : undefined}
+              data-st-section={story.section}
+              data-st-search={searchBlobOf(story)}
+              role="button"
+              tabindex="0"
+            >
+              <span class="tl-node" aria-hidden="true"></span>
+              <div class="tl-content">
+                <div class="note-rubric-row">
+                  <span class="tl-year">{story.yearLabel} · {story.place}</span>
+                  {story.status === 'live' && <span class="live-pill">Publicado</span>}
+                </div>
+                <h3 class="tl-title">{story.title}</h3>
+                <p class="tl-excerpt">{story.subtitle}</p>
+                <span class="read-cue">{story.status === 'live' ? 'Leer artículo →' : 'Leer avance →'}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODAL DE AVANCE EDITORIAL ==================== -->
+    <div class="story-modal-backdrop" data-st-modal hidden aria-hidden="true">
+      <div
+        class="story-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="st-modal-title"
+      >
+        <button type="button" class="st-modal-close" data-st-close aria-label="Cerrar avance">✕</button>
+        <div class="st-modal-kicker">
+          <span class="rubric-ink" data-sm-rubric></span>
+          <span aria-hidden="true">·</span>
+          <span data-sm-meta></span>
+        </div>
+        <h2 id="st-modal-title" class="st-modal-title" data-sm-title></h2>
+        <p class="st-modal-sub" data-sm-sub></p>
+        <p class="st-modal-drop" data-sm-body></p>
+
+        <div class="st-modal-foot">
+          <span class="st-modal-status">En redacción · Próxima publicación completa</span>
+          <a href="#" class="st-modal-bridge" data-sm-bridge hidden></a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script define:vars={{ previewMap }}>
+    window.__MATH_STORIES_PREVIEW__ = previewMap;
+  </script>
+</BaseLayout>
+
+<script>
+  interface PreviewEntry {
+    title: string;
+    subtitle: string;
+    rubric: string;
+    yearLabel: string;
+    place: string;
+    readMinutes: number;
+    openingParagraph: string;
+    bridge: { orbitLabel: string; title: string; href: string; external?: boolean } | null;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-stories-root]');
+  const previews = (window as unknown as { __MATH_STORIES_PREVIEW__?: Record<string, PreviewEntry> }).__MATH_STORIES_PREVIEW__ || {};
+
+  if (root) {
+    const filterBtns = root.querySelectorAll<HTMLButtonElement>('[data-st-filter]');
+    const viewBtns = root.querySelectorAll<HTMLButtonElement>('[data-st-view]');
+    const searchInput = root.querySelector<HTMLInputElement>('[data-st-search]')!;
+    const magPane = root.querySelector<HTMLElement>('[data-st-pane="magazine"]')!;
+    const tlPane = root.querySelector<HTMLElement>('[data-st-pane="timeline"]')!;
+    const sections = root.querySelectorAll<HTMLElement>('.editorial-section, .spread-section');
+    const cards = root.querySelectorAll<HTMLElement>('[data-st-card]');
+    const emptyEl = root.querySelector<HTMLElement>('[data-st-empty]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-st-reset]')!;
+
+    const modalBackdrop = root.querySelector<HTMLElement>('[data-st-modal]')!;
+    const closeBtn = root.querySelector<HTMLButtonElement>('[data-st-close]')!;
+    const smRubric = root.querySelector<HTMLElement>('[data-sm-rubric]')!;
+    const smMeta = root.querySelector<HTMLElement>('[data-sm-meta]')!;
+    const smTitle = root.querySelector<HTMLElement>('[data-sm-title]')!;
+    const smSub = root.querySelector<HTMLElement>('[data-sm-sub]')!;
+    const smBody = root.querySelector<HTMLElement>('[data-sm-body]')!;
+    const smBridge = root.querySelector<HTMLAnchorElement>('[data-sm-bridge]')!;
+
+    let activeFilter = 'all';
+    let activeView: 'magazine' | 'timeline' = 'magazine';
+
+    const norm = (s: string) =>
+      s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+    const applyFilters = () => {
+      const q = norm(searchInput.value);
+      let visibleTotal = 0;
+
+      cards.forEach((card) => {
+        const matchSec = activeFilter === 'all' || card.dataset.stSection === activeFilter;
+        const matchQ = !q || (card.dataset.stSearch || '').includes(q);
+        const show = matchSec && matchQ;
+        card.hidden = !show;
+        if (show) visibleTotal++;
+      });
+
+      sections.forEach((sec) => {
+        const hasVisible = Array.from(sec.querySelectorAll<HTMLElement>('[data-st-card]')).some((c) => !c.hidden);
+        sec.hidden = !hasVisible;
+      });
+
+      emptyEl.hidden = activeView === 'timeline' || visibleTotal > 0;
+    };
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.stFilter || 'all';
+        filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        applyFilters();
+      });
+    });
+
+    viewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeView = btn.dataset.stView as 'magazine' | 'timeline';
+        viewBtns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        magPane.hidden = activeView !== 'magazine';
+        tlPane.hidden = activeView !== 'timeline';
+        applyFilters();
+      });
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+    resetBtn.addEventListener('click', () => {
+      activeFilter = 'all';
+      searchInput.value = '';
+      filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.stFilter === 'all'));
+      applyFilters();
+    });
+
+    // Enlaces internos dentro del hero (aseguran que se muestre la vista Revista)
+    root.querySelectorAll<HTMLAnchorElement>('[data-ms-jump]').forEach((link) => {
+      link.addEventListener('click', () => {
+        activeView = 'magazine';
+        viewBtns.forEach((b) => {
+          const on = b.dataset.stView === 'magazine';
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        magPane.hidden = false;
+        tlPane.hidden = true;
+        activeFilter = 'all';
+        filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.stFilter === 'all'));
+        applyFilters();
+      });
+    });
+
+    // No abrir modal al clicar directamente el enlace bridge
+    root.querySelectorAll<HTMLElement>('[data-stop-prop]').forEach((el) => {
+      el.addEventListener('click', (e) => e.stopPropagation());
+    });
+
+    const openPreview = (id: string) => {
+      const entry = previews[id];
+      if (!entry) return;
+      smRubric.textContent = entry.rubric;
+      smMeta.textContent = `${entry.yearLabel} · ${entry.place} · ${entry.readMinutes} min`;
+      smTitle.textContent = entry.title;
+      smSub.textContent = entry.subtitle;
+      smBody.textContent = entry.openingParagraph;
+      if (entry.bridge) {
+        smBridge.href = entry.bridge.href;
+        smBridge.textContent = `Ir a ${entry.bridge.orbitLabel}: ${entry.bridge.title} →`;
+        if (entry.bridge.external) {
+          smBridge.target = '_blank';
+          smBridge.rel = 'noopener noreferrer';
+        } else {
+          smBridge.removeAttribute('target');
+          smBridge.removeAttribute('rel');
+        }
+        smBridge.hidden = false;
+      } else {
+        smBridge.hidden = true;
+      }
+      modalBackdrop.hidden = false;
+      modalBackdrop.setAttribute('aria-hidden', 'false');
+    };
+
+    const closePreview = () => {
+      modalBackdrop.hidden = true;
+      modalBackdrop.setAttribute('aria-hidden', 'true');
+    };
+
+    const navigateToStory = (rawHref: string) => {
+      const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      const url = new URL(rawHref, window.location.origin);
+      url.searchParams.set('theme', theme);
+      window.location.href = `${url.pathname}${url.search}${url.hash}`;
+    };
+
+    cards.forEach((card) => {
+      card.addEventListener('click', () => {
+        if (card.dataset.stHref) {
+          navigateToStory(card.dataset.stHref);
+          return;
+        }
+        if (card.dataset.stId) openPreview(card.dataset.stId);
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (card.dataset.stHref) {
+            navigateToStory(card.dataset.stHref);
+            return;
+          }
+          if (card.dataset.stId) openPreview(card.dataset.stId);
+        }
+      });
+    });
+
+    closeBtn.addEventListener('click', closePreview);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closePreview();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modalBackdrop.hidden) closePreview();
+    });
+  }
+</script>
+
+<style>
+  .stories-page {
+    --st-accent: #be123c;
+    --st-gold: #b45309;
+    --st-rule: color-mix(in srgb, var(--ink) 16%, transparent);
+    --st-paper: color-mix(in srgb, #f59e0b 6%, var(--bg-raised));
+    min-height: 100dvh;
+    padding-bottom: 5rem;
+  }
+
+  .note-rubric-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.6rem;
+  }
+
+  .live-pill {
+    background: color-mix(in srgb, #f59e0b 18%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, #be123c 50%, #f59e0b);
+    border-radius: 999px;
+    color: var(--st-accent);
+    font: 800 0.56rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    padding: 0.24rem 0.52rem;
+    text-transform: uppercase;
+  }
+
+  :global([data-theme="dark"]) .live-pill {
+    background: color-mix(in srgb, #fb7185 16%, rgba(251, 191, 36, 0.14));
+    border-color: color-mix(in srgb, #fbbf24 58%, #fb7185);
+    color: #fde68a;
+  }
+
+  :global([data-theme="dark"]) .stories-page {
+    --st-accent: #fb7185;
+    --st-gold: #fbbf24;
+    --st-rule: rgba(254, 205, 211, 0.14);
+    --st-paper: rgba(255, 241, 242, 0.03);
+  }
+
+  .stories-container {
+    margin: 0 auto;
+    max-width: 1200px;
+    padding: 0 1.25rem;
+  }
+
+  /* BARRA DE ÍNDICE DE PERIÓDICO */
+  .editorial-bar {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    border-bottom: 1px solid var(--st-rule);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .editorial-bar-inner {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    justify-content: space-between;
+    padding-bottom: 0.72rem;
+    padding-top: 0.72rem;
+  }
+
+  .ed-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.15rem;
+  }
+
+  .ed-tab {
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    padding: 0.45rem 0;
+    text-transform: uppercase;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .ed-tab:hover,
+  .ed-tab.is-active {
+    border-bottom-color: var(--st-accent);
+    color: var(--ink-strong);
+  }
+
+  .ed-tools {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .ed-search {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--st-rule);
+    color: var(--ink-strong);
+    font: 500 0.84rem/1.2 var(--sans);
+    padding: 0.38rem 0.25rem;
+    width: 210px;
+  }
+
+  .ed-search:focus {
+    border-bottom-color: var(--st-accent);
+    outline: none;
+  }
+
+  .ed-view-switch {
+    border: 1px solid var(--st-rule);
+    display: inline-flex;
+  }
+
+  .ed-view-btn {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    padding: 0.46rem 0.72rem;
+    text-transform: uppercase;
+  }
+
+  .ed-view-btn.is-active {
+    background: var(--st-accent);
+    color: #16060b;
+  }
+
+  /* UTILIDADES EDITORIALES */
+  .rubric-ink {
+    color: var(--st-accent);
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .read-cue {
+    color: var(--st-gold);
+    font: 700 0.72rem/1 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .inline-bridge {
+    border-bottom: 1px dotted var(--st-rule);
+    color: var(--ink-soft);
+    font: 600 0.72rem/1.2 var(--mono);
+    text-decoration: none;
+  }
+
+  .inline-bridge:hover {
+    border-bottom-color: var(--st-accent);
+    color: var(--st-accent);
+  }
+
+  .plate-svg {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+
+  /* PORTADA DE APERTURA (BROADSHEET SPREAD) */
+  .spread-section {
+    border-bottom: 1px solid var(--st-rule);
+    padding: clamp(2.2rem, 4.5vw, 3.6rem) 0;
+  }
+
+  .broadsheet-lead {
+    align-items: center;
+    cursor: pointer;
+    display: grid;
+    gap: clamp(1.6rem, 4vw, 3.2rem);
+    grid-template-columns: 1.05fr 0.95fr;
+  }
+
+  .broadsheet-lead:focus-visible {
+    outline: 2px solid var(--st-accent);
+    outline-offset: 8px;
+  }
+
+  .bl-plate {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .bl-plate-frame {
+    aspect-ratio: 4 / 3;
+    background: #12090e;
+    border: 1px solid var(--st-rule);
+    overflow: hidden;
+    transition: border-color 0.22s ease, transform 0.28s ease, box-shadow 0.28s ease;
+    width: 100%;
+  }
+
+  .broadsheet-lead:hover .bl-plate-frame {
+    border-color: var(--st-accent);
+    box-shadow: 0 18px 42px -26px rgba(0, 0, 0, 0.72);
+    transform: translateY(-2px);
+  }
+
+  .plate-img {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s ease;
+    width: 100%;
+  }
+
+  .broadsheet-lead:hover .plate-img {
+    transform: scale(1.025);
+  }
+
+  .bl-plate .plate-svg {
+    border: 1px solid var(--st-rule);
+    transition: border-color 0.22s ease, transform 0.28s ease;
+  }
+
+  .broadsheet-lead:hover .bl-plate .plate-svg {
+    border-color: var(--st-accent);
+    transform: translateY(-2px);
+  }
+
+  .plate-caption {
+    color: var(--muted);
+    font: 500 0.68rem/1.3 var(--mono);
+    letter-spacing: 0.04em;
+  }
+
+  .bl-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .bl-meta-line {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font: 600 0.72rem/1 var(--mono);
+    gap: 0.5rem;
+  }
+
+  .bl-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(2.15rem, 4vw, 3.35rem);
+    font-weight: 400;
+    line-height: 1.02;
+    margin: 0;
+  }
+
+  .broadsheet-lead:hover .bl-title {
+    color: var(--st-accent);
+  }
+
+  .bl-subtitle {
+    color: var(--st-gold);
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    font-style: italic;
+    margin: 0;
+  }
+
+  .bl-dropcap {
+    color: var(--ink-soft);
+    font-size: 1rem;
+    line-height: 1.66;
+    margin: 0;
+  }
+
+  .bl-dropcap::first-letter {
+    color: var(--st-accent);
+    float: left;
+    font-family: var(--serif);
+    font-size: 3.4rem;
+    line-height: 0.82;
+    margin: 0.06rem 0.24rem 0 0;
+  }
+
+  .bl-footer {
+    align-items: center;
+    border-top: 1px solid var(--st-rule);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.4rem;
+    justify-content: space-between;
+    margin-top: 0.35rem;
+    padding-top: 0.9rem;
+  }
+
+  /* CABECERAS DE SECCIÓN CON NÚMERO ROMANO */
+  .editorial-section {
+    border-bottom: 1px solid var(--st-rule);
+    padding: clamp(2.4rem, 4.5vw, 3.5rem) 0;
+  }
+
+  .editorial-section.is-marginalia {
+    background: var(--st-paper);
+  }
+
+  .sec-rule-head {
+    align-items: baseline;
+    border-bottom: 2px solid var(--ink-strong);
+    display: flex;
+    gap: 1.1rem;
+    margin-bottom: 1.8rem;
+    padding-bottom: 0.8rem;
+  }
+
+  .sec-roman {
+    color: var(--st-accent);
+    font-family: var(--serif);
+    font-size: 2.3rem;
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .sec-rule-head h2 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    font-weight: 400;
+    line-height: 1.05;
+    margin: 0;
+  }
+
+  .sec-rule-head p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0.25rem 0 0;
+  }
+
+  /* SECCIÓN I: LEDGER ROWS (BIOGRAFÍAS) */
+  .ledger-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ledger-row {
+    align-items: center;
+    border-bottom: 1px solid var(--st-rule);
+    cursor: pointer;
+    display: grid;
+    gap: 1.4rem 2rem;
+    grid-template-columns: 140px minmax(0, 1fr) 210px;
+    padding: 1.6rem 0;
+    transition: background 0.18s ease, padding-left 0.18s ease;
+  }
+
+  .ledger-row:last-child {
+    border-bottom: 0;
+  }
+
+  .ledger-row:hover {
+    padding-left: 0.45rem;
+  }
+
+  .lr-year {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .lr-year-big {
+    color: var(--st-accent);
+    font-family: var(--serif);
+    font-size: clamp(1.9rem, 3vw, 2.45rem);
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .lr-place {
+    color: var(--muted);
+    font: 600 0.66rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .lr-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .lr-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.4rem, 2.2vw, 1.85rem);
+    font-weight: 400;
+    line-height: 1.12;
+    margin: 0;
+  }
+
+  .ledger-row:hover .lr-title {
+    color: var(--st-accent);
+  }
+
+  .lr-excerpt {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.56;
+    margin: 0;
+    max-width: 62ch;
+  }
+
+  .lr-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.1rem;
+    margin-top: 0.35rem;
+  }
+
+  .lr-time {
+    color: var(--muted);
+    font: 500 0.68rem/1 var(--mono);
+  }
+
+  .lr-thumb {
+    aspect-ratio: 220 / 150;
+    border: 1px solid var(--st-rule);
+    overflow: hidden;
+  }
+
+  /* SECCIÓN II: COLUMNAS DE REVISTA CON FILETES VERTICALES */
+  .magazine-cols {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mag-col {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.72rem;
+    padding-right: 1rem;
+  }
+
+  .mag-col + .mag-col {
+    border-left: 1px solid var(--st-rule);
+    padding-left: 2rem;
+    padding-right: 0;
+  }
+
+  .mc-plate {
+    aspect-ratio: 360 / 190;
+    border: 1px solid var(--st-rule);
+    overflow: hidden;
+  }
+
+  .mc-meta {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    font: 600 0.68rem/1 var(--mono);
+    justify-content: space-between;
+  }
+
+  .mc-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.45rem, 2.3vw, 1.9rem);
+    font-weight: 400;
+    line-height: 1.12;
+    margin: 0;
+  }
+
+  .mag-col:hover .mc-title {
+    color: var(--st-accent);
+  }
+
+  .mc-excerpt {
+    color: var(--muted);
+    flex: 1;
+    font-size: 0.92rem;
+    line-height: 1.58;
+    margin: 0;
+  }
+
+  .mc-foot {
+    align-items: center;
+    border-top: 1px solid var(--st-rule);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: space-between;
+    padding-top: 0.7rem;
+  }
+
+  /* SECCIÓN III: MARGINALIA DE CUADERNO */
+  .marginalia-grid {
+    display: grid;
+    gap: 1.8rem 2.2rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .note-entry {
+    border-top: 1px solid var(--st-rule);
+    cursor: pointer;
+    display: flex;
+    gap: 0.8rem;
+    padding-top: 1.1rem;
+  }
+
+  .note-num {
+    color: var(--st-accent);
+    font-family: var(--serif);
+    font-size: 1.8rem;
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .note-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .note-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.32rem;
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .note-entry:hover .note-title {
+    color: var(--st-accent);
+  }
+
+  .note-excerpt {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.56;
+    margin: 0;
+  }
+
+  /* VISTA CRONOLÓGICA */
+  .stories-timeline-sec {
+    padding: 2.8rem 0;
+  }
+
+  .timeline-spine {
+    display: flex;
+    flex-direction: column;
+    gap: 1.8rem;
+    margin: 2rem auto 0;
+    max-width: 860px;
+    padding: 0.5rem 0;
+    position: relative;
+  }
+
+  .timeline-spine::before {
+    background: var(--st-rule);
+    bottom: 0;
+    content: '';
+    left: 50%;
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    width: 1px;
+  }
+
+  .tl-item {
+    cursor: pointer;
+    display: flex;
+    position: relative;
+    width: 50%;
+  }
+
+  .tl-item.is-left {
+    justify-content: flex-end;
+    padding-right: 2.2rem;
+    text-align: right;
+  }
+
+  .tl-item.is-right {
+    align-self: flex-end;
+    padding-left: 2.2rem;
+    text-align: left;
+  }
+
+  .tl-node {
+    background: var(--st-accent);
+    border: 3px solid var(--bg);
+    border-radius: 50%;
+    height: 13px;
+    position: absolute;
+    top: 0.4rem;
+    width: 13px;
+  }
+
+  .tl-item.is-left .tl-node {
+    right: -6.5px;
+  }
+
+  .tl-item.is-right .tl-node {
+    left: -6.5px;
+  }
+
+  .tl-content {
+    border-bottom: 1px solid var(--st-rule);
+    padding-bottom: 1rem;
+  }
+
+  .tl-year {
+    color: var(--st-gold);
+    font: 700 0.7rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tl-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.38rem;
+    font-weight: 400;
+    line-height: 1.16;
+    margin: 0.25rem 0;
+  }
+
+  .tl-item:hover .tl-title {
+    color: var(--st-accent);
+  }
+
+  .tl-excerpt {
+    color: var(--muted);
+    font-size: 0.86rem;
+    margin: 0 0 0.45rem;
+  }
+
+  /* VACÍO */
+  .stories-empty {
+    color: var(--muted);
+    padding: 3.5rem 1.25rem;
+    text-align: center;
+  }
+
+  .empty-reset {
+    background: var(--st-accent);
+    border: 0;
+    color: #16060b;
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    margin-top: 0.75rem;
+    padding: 0.6rem 1.1rem;
+    text-transform: uppercase;
+  }
+
+  /* MODAL DE AVANCE EDITORIAL */
+  .story-modal-backdrop {
+    align-items: center;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    background: rgba(10, 4, 8, 0.76);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 1.25rem;
+    position: fixed;
+    z-index: 60;
+  }
+
+  .story-modal-backdrop[hidden],
+  .stories-page [hidden] {
+    display: none !important;
+  }
+
+  .story-modal {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-top: 4px solid var(--st-accent);
+    max-width: 640px;
+    padding: clamp(1.4rem, 3vw, 2.2rem);
+    position: relative;
+    width: 100%;
+  }
+
+  .st-modal-close {
+    background: transparent;
+    border: 1px solid var(--st-rule);
+    color: var(--muted);
+    cursor: pointer;
+    height: 32px;
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+    width: 32px;
+  }
+
+  .st-modal-kicker {
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font: 600 0.7rem/1 var(--mono);
+    gap: 0.45rem;
+    margin-bottom: 0.7rem;
+    padding-right: 2.5rem;
+  }
+
+  .st-modal-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.8rem, 3.5vw, 2.4rem);
+    font-weight: 400;
+    line-height: 1.08;
+    margin: 0 0 0.45rem;
+  }
+
+  .st-modal-sub {
+    color: var(--st-gold);
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-style: italic;
+    margin: 0 0 1rem;
+  }
+
+  .st-modal-drop {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.7;
+    margin: 0;
+  }
+
+  .st-modal-drop::first-letter {
+    color: var(--st-accent);
+    float: left;
+    font-family: var(--serif);
+    font-size: 3.1rem;
+    line-height: 0.84;
+    margin: 0.08rem 0.45rem 0 0;
+  }
+
+  .st-modal-foot {
+    align-items: center;
+    border-top: 1px solid var(--st-rule);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+  }
+
+  .st-modal-status {
+    color: var(--muted);
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .st-modal-bridge {
+    border-bottom: 1px solid var(--st-accent);
+    color: var(--st-accent);
+    font: 700 0.74rem/1.2 var(--mono);
+    padding-bottom: 0.18rem;
+    text-decoration: none;
+  }
+
+  @media (max-width: 900px) {
+    .broadsheet-lead,
+    .magazine-cols,
+    .marginalia-grid {
+      grid-template-columns: 1fr;
+    }
+    .mag-col + .mag-col {
+      border-left: 0;
+      border-top: 1px solid var(--st-rule);
+      padding-left: 0;
+      padding-top: 1.8rem;
+    }
+    .ledger-row {
+      grid-template-columns: 1fr;
+    }
+    .lr-thumb {
+      max-width: 280px;
+    }
+    .timeline-spine::before {
+      left: 12px;
+      transform: none;
+    }
+    .tl-item,
+    .tl-item.is-left,
+    .tl-item.is-right {
+      align-self: flex-start;
+      justify-content: flex-start;
+      padding-left: 2.3rem;
+      padding-right: 0;
+      text-align: left;
+      width: 100%;
+    }
+    .tl-item.is-left .tl-node,
+    .tl-item.is-right .tl-node {
+      left: 5.5px;
+      right: auto;
+    }
+  }
+</style>

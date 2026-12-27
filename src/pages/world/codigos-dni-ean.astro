@@ -39,6 +39,19 @@ import { site } from '../../config/site';
 
       <!-- PESTAÑA 1: DNI -->
       <section class="codes-panel is-active" data-code-panel="dni">
+        <div class="intro-explain-card">
+          <div class="intro-explain-head">
+            <span class="intro-pill">Primero, lo esencial</span>
+            <h2>¿Para qué sirve realmente la letra del DNI?</h2>
+          </div>
+          <p>
+            Sirve para <strong>evitar equivocaciones al escribir, dictar o teclear tu número</strong>. La letra no tiene nada que ver con tu nombre, tu provincia ni tu fecha de nacimiento: es una <strong>alarma matemática</strong> llamada <em>dígito de control</em>.
+          </p>
+          <p>
+            El truco es sencillo: <strong>cada número de 8 cifras tiene asignada una única letra</strong>, que se obtiene calculando el resto al dividir ese número entre 23. Si en un formulario te baila una cifra o escribes un <code>9</code> en vez de un <code>8</code>, al hacer la división saldrá una letra distinta y el sistema <strong>detecta el error al instante</strong> antes de confundirte con otra persona.
+          </p>
+        </div>
+
         <div class="codes-card">
           <div class="card-head">
             <div>
@@ -851,6 +864,61 @@ import { site } from '../../config/site';
   .didactic-box p {
     color: var(--muted);
     margin: 0.3rem 0 0;
+  }
+
+  .intro-explain-card {
+    background: color-mix(in srgb, var(--world-accent) 7%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-left: 4px solid var(--world-accent);
+    border-radius: 14px;
+    margin-bottom: 1rem;
+    padding: 1.1rem 1.3rem;
+  }
+
+  .intro-explain-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 0.75rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .intro-pill {
+    background: color-mix(in srgb, var(--world-accent) 18%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 40%, var(--line));
+    border-radius: 999px;
+    color: var(--world-accent-ink);
+    font: 700 0.65rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    padding: 0.32rem 0.65rem;
+    text-transform: uppercase;
+  }
+
+  .intro-explain-head h2 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.08rem, 2vw, 1.25rem);
+    margin: 0;
+  }
+
+  .intro-explain-card p {
+    color: var(--ink);
+    font-size: 0.94rem;
+    line-height: 1.62;
+    margin: 0 0 0.55rem;
+  }
+
+  .intro-explain-card p:last-child {
+    margin-bottom: 0;
+  }
+
+  .intro-explain-card code {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    border-radius: 4px;
+    color: var(--ink-strong);
+    font-family: var(--mono);
+    font-size: 0.88em;
+    padding: 0.08rem 0.3rem;
   }
 
   .codes-page :global(.muted-note) {

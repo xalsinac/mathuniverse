@@ -1,0 +1,571 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import KonigsbergMapPlate from '../../components/KonigsbergMapPlate.astro';
+import KonigsbergLab from '../../components/KonigsbergLab.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`Los 7 puentes de Königsberg — Math Stories | ${site.name}`}
+  description="Intenta cruzar los 7 puentes sin repetir ninguno, activa la Visión de Euler para convertir la ciudad en un grafo y descubre cómo un paseo dominical fundó la teoría de grafos."
+>
+  <SiteHeader
+    activePage="stories"
+    statusText="10 · Math Stories / Hitos e ideas"
+    ctaHref="/stories"
+    ctaLabel="← Math Stories"
+  />
+
+  <!-- Barra superior de progreso de lectura -->
+  <div class="pk-progress-wrap" aria-hidden="true">
+    <div class="pk-progress-bar" data-pk-progress></div>
+  </div>
+
+  <main class="pk-page">
+    <article class="pk-article">
+      <div class="pk-container">
+        <a href="/stories" class="pk-back">← Volver a Math Stories</a>
+
+        <!-- CABECERA EDITORIAL -->
+        <header class="pk-masthead">
+          <div class="pk-rubric-line">
+            <span class="pk-rubric">II · Hitos, problemas e ideas</span>
+            <span aria-hidden="true">·</span>
+            <span>Königsberg · 1736</span>
+            <span aria-hidden="true">·</span>
+            <span>5 min de lectura</span>
+          </div>
+          <h1 class="pk-title">Los 7 puentes de Königsberg: el paseo que fundó los grafos</h1>
+          <p class="pk-deck">
+            Un acertijo vecinal sobre un río helado, un suizo que borró el mapa entero y la semilla matemática que hoy mueve Google Maps e internet.
+          </p>
+        </header>
+
+        <!-- LÁMINA CARTOGRÁFICA GRABADA -->
+        <figure class="pk-plate">
+          <KonigsbergMapPlate variant="hero" />
+          <figcaption class="pk-plate-cap">
+            Lámina · Plano grabado de Königsberg en 1736 con el río Pregel, la isla Kneiphof y sus siete puentes históricos numerados del I al VII.
+          </figcaption>
+        </figure>
+
+        <!-- APERTURA -->
+        <div class="pk-prose">
+          <p class="pk-dropcap">
+            En la ciudad prusiana de Königsberg (hoy Kaliningrado), las tardes de domingo del siglo XVIII tenían una obsesión favorita: cruzar los <strong>siete puentes</strong> que unían sus dos orillas y sus dos islas pasando por cada uno <strong>una sola vez</strong>, sin repetir ninguno. Muchos lo intentaron durante años. Nadie lo consiguió. Y la pregunta llegó finalmente a oídos de un joven genio llamado <strong>Leonhard Euler</strong>.
+          </p>
+        </div>
+
+        <!-- SECCIÓN I: LABORATORIO JUGABLE (ANCHO GENEROSO) -->
+        <section class="pk-sec pk-sec-wide">
+          <div class="pk-prose">
+            <h2><span class="pk-sec-num">I.</span> Inténtalo tú antes de leer la solución</h2>
+            <p>
+              Pulsa cualquier orilla o puente para iniciar tu recorrido. Cuando te atasques en <strong>1736 · Clásico</strong>, pulsa el botón dorado <strong>«Visión de Euler: Mapa → Grafo»</strong> y luego prueba qué ocurre al añadir un 8.º puente o viajar a Kaliningrado hoy.
+            </p>
+          </div>
+          <div class="pk-lab-wrap">
+            <KonigsbergLab />
+          </div>
+        </section>
+
+        <!-- RESTO DEL ARTÍCULO EN COLUMNA EDITORIAL -->
+        <div class="pk-prose">
+          <section class="pk-sec">
+            <h2><span class="pk-sec-num">II.</span> El golpe de genio de Euler: borrar el mapa entero</h2>
+            <p>
+              En 1736, Euler no se puso a probar las miles de rutas posibles. Hizo algo mucho más radical: <strong>se dio cuenta de que el mapa no importaba</strong>. Da igual si el río gira, si un puente es de piedra o de madera, o si una isla mide doscientos metros o diez kilómetros.
+            </p>
+            <p>
+              Solo importaba <strong>quién conecta con quién</strong>. Así que redujo toda la ciudad a <strong>4 puntos</strong> (vértices) y <strong>7 líneas</strong> (aristas). Con ese dibujo minimalista acababa de inventar una rama entera de las matemáticas: la <strong>teoría de grafos</strong> (y el nacimiento de la topología).
+            </p>
+
+            <!-- Tarjeta visual: entrar y salir por parejas -->
+            <div class="pk-pair-card">
+              <span class="pk-pair-tag">La idea clave de Euler · Un minuto</span>
+              <h3>Entrar y salir va siempre por parejas</h3>
+              <p>
+                Imagina una zona intermedia que <strong>no es ni el principio ni el final</strong> de tu paseo. Cada vez que entras en ella por un puente, necesitas <strong>otro puente distinto para salir</strong>.
+              </p>
+              <div class="pk-pair-demo">
+                <div class="pk-pair-box is-even">
+                  <strong>Puentes pares (2, 4, 6…)</strong>
+                  <span>Entrada + salida · Entrada + salida → ¡Puedes pasar y salir sin quedarte atrapado!</span>
+                </div>
+                <div class="pk-pair-box is-odd">
+                  <strong>Puentes impares (1, 3, 5…)</strong>
+                  <span>Sobrará un puente suelto → esa zona <strong>solo</strong> puede ser el <strong>inicio</strong> o el <strong>final</strong>.</span>
+                </div>
+              </div>
+              <p class="pk-pair-concl">
+                Como un paseo solo tiene <strong>un principio y un final</strong>, puede haber como máximo <strong>2 zonas impares</strong>. En Königsberg había <strong>4</strong> (<code>N: 3, I: 5, S: 3, E: 3</code>). Game over matemático.
+              </p>
+            </div>
+          </section>
+
+          <section class="pk-sec">
+            <h2><span class="pk-sec-num">III.</span> La regla universal de Euler</h2>
+            <p>
+              Lo fascinante es que esta comprobación sirve para cualquier ciudad, cualquier red o el típico reto de «dibuja esta figura sin levantar el lápiz del papel»:
+            </p>
+
+            <div class="pk-rules-grid">
+              <div class="pk-rule-card is-ok">
+                <span class="pk-r-num">0 impares</span>
+                <h3>Circuito cerrado</h3>
+                <p>Puedes empezar en <strong>cualquier punto</strong>, cruzar todas las líneas y volver exactamente al sitio donde empezaste.</p>
+              </div>
+              <div class="pk-rule-card is-mid">
+                <span class="pk-r-num">2 impares</span>
+                <h3>Camino abierto</h3>
+                <p>¡Sí tiene solución! Pero es obligatorio <strong>empezar en un vértice impar</strong> y acabar en el otro impar.</p>
+              </div>
+              <div class="pk-rule-card is-bad">
+                <span class="pk-r-num">4 o más impares</span>
+                <h3>Imposible</h3>
+                <p>No importa cuánto pruebes ni qué atajo busques: siempre te quedarás atrapado con puentes sin usar.</p>
+              </div>
+            </div>
+
+            <blockquote class="pk-quote">
+              «La gran lección de Euler no fue resolver un acertijo de domingo: fue descubrir que, a veces, para ver la verdad hay que borrar casi todo el dibujo.»
+            </blockquote>
+          </section>
+
+          <section class="pk-sec">
+            <h2><span class="pk-sec-num">IV.</span> ¿Qué fue de los 7 puentes? (Kaliningrado hoy)</h2>
+            <p>
+              La historia tuvo un giro inesperado dos siglos después. Durante la Segunda Guerra Mundial (1944–1945), los bombardeos destruyeron dos de los puentes que conectaban con la isla Kneiphof —uno hacia el norte y otro hacia el sur.
+            </p>
+            <p>
+              Al pasar de <strong>7 a 5 puentes</strong>, las orillas Norte y Sur quedaron con <strong>2 puentes cada una (par)</strong>, mientras que la isla y la península este quedaron con <strong>3 cada una (impar)</strong>. ¡El célebre acertijo imposible de Euler se volvió resoluble en la vida real! Si no lo has probado aún, sube a la pestaña <strong>«Kaliningrado hoy»</strong> y complétalo en 5 pasos.
+            </p>
+          </section>
+
+          <section class="pk-sec">
+            <h2><span class="pk-sec-num">V.</span> De un paseo dominical a Google Maps e internet</h2>
+            <p>
+              Aquel truco de sustituir la realidad por puntos y rayas resultó ser uno de los lenguajes más útiles jamás inventados:
+            </p>
+            <div class="pk-apps-grid">
+              <div class="pk-app-card">
+                <span class="pk-app-tag">Navegación</span>
+                <h3>Google Maps y GPS</h3>
+                <p>Cada cruce es un vértice y cada calle una arista con su tiempo de tráfico. El algoritmo de Dijkstra busca el camino mínimo.</p>
+              </div>
+              <div class="pk-app-card">
+                <span class="pk-app-tag">Transporte</span>
+                <h3>Mapas de metro</h3>
+                <p>Las distancias reales desaparecen para que solo veas conexiones y transbordos: puro legado directo de Euler.</p>
+              </div>
+              <div class="pk-app-card">
+                <span class="pk-app-tag">Tecnología</span>
+                <h3>Internet y redes</h3>
+                <p>Servidores, webs enlazadas y amistades en redes sociales forman grafos gigantescos de millones de nodos.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- PUENTES VERIFICADOS -->
+          <footer class="pk-footer">
+            <span class="pk-footer-kicker">Seguir explorando en Math Universe</span>
+            <div class="pk-bridges">
+              <a href="/world/mapas-camino-corto" class="pk-bridge-card">
+                <small>Math World · Grafos en vivo</small>
+                <strong>Cómo calcula Google Maps la ruta →</strong>
+                <span>Experimenta con el algoritmo de Dijkstra sobre un mapa urbano con atascos.</span>
+              </a>
+              <a href="/academy/teoremas/caracteristica-euler-poliedros" class="pk-bridge-card">
+                <small>Math Academy · Otro clásico de Euler</small>
+                <strong>Fórmula de Euler en poliedros →</strong>
+                <span>Descubre por qué C − A + V = 2 es prima hermana de los grafos planos.</span>
+              </a>
+              <a href="/stories" class="pk-bridge-card">
+                <small>10 · Math Stories</small>
+                <strong>Volver a la edición →</strong>
+                <span>Descubre más biografías, hitos y mitos desmontados de la revista.</span>
+              </a>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </article>
+  </main>
+</BaseLayout>
+
+<script>
+  const progBar = document.querySelector<HTMLElement>('[data-pk-progress]');
+  if (progBar) {
+    const updateProg = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+      progBar.style.width = `${pct}%`;
+    };
+    window.addEventListener('scroll', updateProg, { passive: true });
+    updateProg();
+  }
+</script>
+
+<style>
+  .pk-progress-wrap {
+    height: 3px;
+    left: 0;
+    pointer-events: none;
+    position: fixed;
+    right: 0;
+    top: 0;
+    z-index: 60;
+  }
+
+  .pk-progress-bar {
+    background: linear-gradient(90deg, #be123c, #f59e0b);
+    height: 100%;
+    transition: width 0.08s linear;
+    width: 0%;
+  }
+
+  .pk-page {
+    --st-accent: #be123c;
+    --st-gold: #b45309;
+    --st-rule: color-mix(in srgb, var(--ink) 16%, transparent);
+    padding: 2.2rem 0 5rem;
+  }
+
+  :global([data-theme="dark"]) .pk-page {
+    --st-accent: #fb7185;
+    --st-gold: #fbbf24;
+  }
+
+  .pk-container {
+    margin: 0 auto;
+    max-width: 960px;
+    padding: 0 1.25rem;
+  }
+
+  .pk-back {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1.4rem;
+    text-decoration: none;
+  }
+
+  .pk-back:hover {
+    color: var(--st-accent);
+  }
+
+  .pk-masthead {
+    border-bottom: 1px solid var(--st-rule);
+    margin-bottom: 1.65rem;
+    padding-bottom: 1.45rem;
+  }
+
+  .pk-rubric-line {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font: 700 0.68rem/1 var(--mono);
+    gap: 0.5rem;
+    letter-spacing: 0.07em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .pk-rubric {
+    color: var(--st-accent);
+  }
+
+  .pk-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(2.15rem, 4.8vw, 3.35rem);
+    font-weight: 400;
+    line-height: 1.04;
+    margin: 0 0 0.7rem;
+  }
+
+  .pk-deck {
+    color: var(--st-gold);
+    font-family: var(--serif);
+    font-size: clamp(1.12rem, 1.8vw, 1.35rem);
+    font-style: italic;
+    line-height: 1.4;
+    margin: 0;
+    max-width: 66ch;
+  }
+
+  .pk-plate {
+    margin: 0 0 2.2rem;
+  }
+
+  .pk-plate-cap {
+    color: var(--muted);
+    font: 500 0.72rem/1.4 var(--mono);
+    margin-top: 0.55rem;
+  }
+
+  .pk-prose {
+    margin: 0 auto;
+    max-width: 72ch;
+  }
+
+  .pk-prose p {
+    color: var(--ink);
+    font-size: 1.04rem;
+    line-height: 1.72;
+    margin: 0 0 1.05rem;
+  }
+
+  .pk-prose strong {
+    color: var(--ink-strong);
+  }
+
+  .pk-dropcap::first-letter {
+    color: var(--st-accent);
+    float: left;
+    font-family: var(--serif);
+    font-size: 3.6rem;
+    line-height: 0.8;
+    margin: 0.08rem 0.28rem 0 0;
+  }
+
+  .pk-sec {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.2rem;
+    padding-top: 1.7rem;
+  }
+
+  .pk-sec-wide {
+    margin-top: 1.4rem;
+  }
+
+  .pk-lab-wrap {
+    margin-top: 1.25rem;
+  }
+
+  .pk-sec h2 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0 0 0.9rem;
+  }
+
+  .pk-sec-num {
+    color: var(--st-accent);
+    font-style: italic;
+    margin-right: 0.35rem;
+  }
+
+  /* TARJETA ENTRAR Y SALIR POR PAREJAS */
+  .pk-pair-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-left: 4px solid var(--st-gold);
+    border-radius: 12px;
+    margin-top: 1.2rem;
+    padding: 1.1rem 1.2rem;
+  }
+
+  .pk-pair-tag {
+    color: var(--st-gold);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+  }
+
+  .pk-pair-card h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.42rem;
+    font-weight: 400;
+    margin: 0 0 0.45rem;
+  }
+
+  .pk-pair-card p {
+    font-size: 0.92rem;
+    line-height: 1.55;
+    margin: 0 0 0.8rem;
+  }
+
+  .pk-pair-demo {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 0.8rem;
+  }
+
+  .pk-pair-box {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .pk-pair-box.is-even {
+    border-top: 3px solid #10b981;
+  }
+
+  .pk-pair-box.is-odd {
+    border-top: 3px solid #fb7185;
+  }
+
+  .pk-pair-box strong {
+    color: var(--ink-strong);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+
+  .pk-pair-box span {
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.44;
+  }
+
+  .pk-pair-concl {
+    margin: 0 !important;
+  }
+
+  /* 3 REGLAS DE EULER */
+  .pk-rules-grid,
+  .pk-apps-grid {
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 1rem;
+  }
+
+  .pk-rule-card,
+  .pk-app-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 10px;
+    padding: 0.95rem 1rem;
+  }
+
+  .pk-rule-card.is-ok {
+    border-top: 3px solid #10b981;
+  }
+
+  .pk-rule-card.is-mid {
+    border-top: 3px solid #fbbf24;
+  }
+
+  .pk-rule-card.is-bad {
+    border-top: 3px solid #fb7185;
+  }
+
+  .pk-r-num,
+  .pk-app-tag {
+    color: var(--st-gold);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .pk-rule-card h3,
+  .pk-app-card h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.26rem;
+    font-weight: 400;
+    margin: 0 0 0.3rem;
+  }
+
+  .pk-rule-card p,
+  .pk-app-card p {
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.48;
+    margin: 0;
+  }
+
+  .pk-quote {
+    border-left: 3px solid var(--st-gold);
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.22rem, 2vw, 1.48rem);
+    font-style: italic;
+    line-height: 1.45;
+    margin: 1.45rem 0 0.2rem;
+    padding: 0.35rem 0 0.35rem 1.2rem;
+  }
+
+  /* PUENTES FINALES */
+  .pk-footer {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.5rem;
+    padding-top: 1.6rem;
+  }
+
+  .pk-footer-kicker {
+    color: var(--st-gold);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .pk-bridges {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pk-bridge-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 12px;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    text-decoration: none;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .pk-bridge-card:hover {
+    border-color: var(--st-accent);
+    transform: translateY(-2px);
+  }
+
+  .pk-bridge-card small {
+    color: var(--st-accent);
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .pk-bridge-card strong {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 0.94rem;
+  }
+
+  .pk-bridge-card span {
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.42;
+  }
+
+  @media (max-width: 760px) {
+    .pk-pair-demo,
+    .pk-rules-grid,
+    .pk-apps-grid,
+    .pk-bridges {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

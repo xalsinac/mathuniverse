@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import TrainJumpLab from '../../components/TrainJumpLab.astro';
+import WorldCrystalBridge from '../../components/WorldCrystalBridge.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`¿Por qué si saltas en un tren no te vas hacia atrás? — Math World | ${site.name}`}
+  description="Descubre con dos cámaras simultáneas, vectores, viento real y el vacío por qué al saltar dentro de un tren en marcha aterrizas en la misma baldosa."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / El salto en el tren"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="tj-page">
+    <div class="tj-container">
+      <a href="/world" class="tj-back-link">← Volver a Math World</a>
+
+      <header class="tj-hero">
+        <span class="tj-kicker">🚄 CIUDAD, MOVIMIENTO Y VECTORES · 3.º ESO – 1.º BACH</span>
+        <h1>¿Por qué si saltas dentro de un tren en marcha no te vas hacia atrás?</h1>
+        <p class="tj-math">
+          <strong>Radiografía matemática:</strong> Suma de vectores de velocidad, parábolas, rozamiento del aire (<code>F ∝ v²</code>) y relatividad de Galileo.
+        </p>
+      </header>
+
+      <TrainJumpLab />
+      <WorldCrystalBridge experienceId="salto-en-el-tren" />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .tj-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .tj-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .tj-container {
+    margin: 0 auto;
+    max-width: 1180px;
+    padding: 0 1.25rem;
+  }
+
+  .tj-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .tj-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .tj-hero {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .tj-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .tj-hero h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.15rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .tj-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>

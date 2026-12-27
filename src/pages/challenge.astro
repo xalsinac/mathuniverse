@@ -506,6 +506,28 @@ const branchCounts = challengeExams.reduce((acc, e) => {
       renderArchive();
     });
 
+    // Soporte para URL params (?level=3eso, ?branch=algebra, ?q=ecuacion)
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramLvl = urlParams.get('level');
+    const paramBr = urlParams.get('branch');
+    const paramQ = urlParams.get('q');
+    if (paramLvl) {
+      activeLevel = paramLvl;
+      document.querySelectorAll<HTMLElement>('[data-level-filter]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.levelFilter === activeLevel);
+      });
+    }
+    if (paramBr) {
+      activeBranch = paramBr;
+      document.querySelectorAll<HTMLElement>('[data-branch-filter]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.branchFilter === activeBranch);
+      });
+    }
+    if (paramQ) {
+      searchQuery = paramQ;
+      if (searchInput) searchInput.value = paramQ;
+    }
+
     // Inicializar render con el catálogo limpio (visor cerrado por defecto)
     renderArchive();
   }

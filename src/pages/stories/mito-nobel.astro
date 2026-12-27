@@ -1,0 +1,949 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`¿De verdad existe un Premio Nobel de Matemáticas? — Math Stories | ${site.name}`}
+  description="El mito romántico de Alfred Nobel desmontado con hechos históricos, los matemáticos que sí han ganado un Nobel, comparador Nobel–Fields–Abel y mini-test interactivo."
+>
+  <SiteHeader
+    activePage="stories"
+    statusText="10 · Math Stories / Mito desmontado"
+    ctaHref="/stories"
+    ctaLabel="← Math Stories"
+  />
+
+  <!-- Barra superior de progreso de lectura -->
+  <div class="mn-progress-wrap" aria-hidden="true">
+    <div class="mn-progress-bar" data-mn-progress></div>
+  </div>
+
+  <main class="mn-page" data-mn-root>
+    <article class="mn-article">
+      <div class="mn-container">
+        <a href="/stories" class="mn-back">← Volver a Math Stories</a>
+
+        <!-- CABECERA EDITORIAL -->
+        <header class="mn-masthead">
+          <div class="mn-rubric-line">
+            <span class="mn-rubric">III · Mito desmontado</span>
+            <span aria-hidden="true">·</span>
+            <span>1895 – 2026</span>
+            <span aria-hidden="true">·</span>
+            <span>4 min de lectura</span>
+          </div>
+          <h1 class="mn-title">¿De verdad existe un Premio Nobel de Matemáticas?</h1>
+          <p class="mn-deck">
+            Una supuesta venganza amorosa, un testamento en París y la ironía de que varios matemáticos sí han subido a recoger un Nobel en Estocolmo.
+          </p>
+        </header>
+
+        <!-- LÁMINA DE GRABADO ARCHIVÍSTICO -->
+        <figure class="mn-plate">
+          <svg viewBox="0 0 820 260" class="mn-plate-svg" role="img" aria-label="Línea editorial comparando el testamento de Nobel en 1895, la Medalla Fields en 1936 y el Premio Abel en 2003">
+            <defs>
+              <linearGradient id="mn-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1e0a12" />
+                <stop offset="55%" stop-color="#14080e" />
+                <stop offset="100%" stop-color="#1b0d12" />
+              </linearGradient>
+              <radialGradient id="mn-gold-halo" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <rect width="820" height="260" fill="url(#mn-bg)" />
+            <rect x="12" y="12" width="796" height="236" fill="none" stroke="#fbbf24" stroke-opacity="0.24" stroke-width="1" />
+            <rect x="18" y="18" width="784" height="224" fill="none" stroke="#fb7185" stroke-opacity="0.16" stroke-width="0.8" />
+
+            <!-- Línea cronológica central -->
+            <line x1="250" y1="126" x2="570" y2="126" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="4 5" />
+            <circle cx="410" cy="126" r="4" fill="#fbbf24" />
+            <text x="410" y="108" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" letter-spacing="2" fill="#fde68a" fill-opacity="0.72">TRES HITOS</text>
+            <text x="410" y="150" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#fecdd3" fill-opacity="0.78">1895 → 1936 → 2003</text>
+
+            <!-- Medallón izquierdo: Testamento de Nobel (1895) -->
+            <circle cx="152" cy="126" r="82" fill="url(#mn-gold-halo)" />
+            <circle cx="152" cy="126" r="68" fill="none" stroke="#fb7185" stroke-opacity="0.58" stroke-width="1.5" />
+            <circle cx="152" cy="126" r="60" fill="none" stroke="#fbbf24" stroke-opacity="0.34" stroke-width="0.9" stroke-dasharray="3 3" />
+            <text x="152" y="106" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" letter-spacing="1.6" fill="#fda4af">PARÍS · 1895</text>
+            <text x="152" y="131" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="25" fill="#fff1f2">Nobel</text>
+            <text x="152" y="151" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" fill="#fde68a" fill-opacity="0.82">5 ramas originales</text>
+            <text x="152" y="216" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#fecdd3" fill-opacity="0.65">Física · Química · Medicina · Lit. · Paz</text>
+
+            <!-- Medallón superior derecho: Medalla Fields (1936) -->
+            <circle cx="654" cy="84" r="56" fill="url(#mn-gold-halo)" />
+            <circle cx="654" cy="84" r="46" fill="none" stroke="#fbbf24" stroke-opacity="0.72" stroke-width="1.5" />
+            <circle cx="654" cy="84" r="39" fill="none" stroke="#fde68a" stroke-opacity="0.3" stroke-width="0.8" />
+            <text x="654" y="72" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" letter-spacing="1.2" fill="#fde68a">1936</text>
+            <text x="654" y="92" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="20" fill="#fff1f2">Fields</text>
+            <text x="654" y="107" text-anchor="middle" font-family="Geist Mono, monospace" font-size="7.6" fill="#fda4af">menor de 40 años</text>
+
+            <!-- Medallón inferior derecho: Premio Abel (2003) -->
+            <circle cx="654" cy="180" r="46" fill="none" stroke="#fb7185" stroke-opacity="0.68" stroke-width="1.5" />
+            <circle cx="654" cy="180" r="39" fill="none" stroke="#fbbf24" stroke-opacity="0.34" stroke-width="0.8" stroke-dasharray="2 3" />
+            <text x="654" y="168" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" letter-spacing="1.2" fill="#fde68a">2003 · OSLO</text>
+            <text x="654" y="188" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="20" fill="#fff1f2">Abel</text>
+            <text x="654" y="203" text-anchor="middle" font-family="Geist Mono, monospace" font-size="7.6" fill="#fde68a">toda una carrera</text>
+
+            <!-- Conectores limpios hacia ambos medallones -->
+            <path d="M570 126 Q594 126 608 84" fill="none" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.2" />
+            <path d="M570 126 Q594 126 608 180" fill="none" stroke="#fb7185" stroke-opacity="0.45" stroke-width="1.2" />
+          </svg>
+          <figcaption class="mn-plate-cap">
+            Lámina · Cómo el testamento de 1895 dejó fuera a las matemáticas puras y nacieron sus dos equivalentes modernos.
+          </figcaption>
+        </figure>
+
+        <!-- CUERPO EDITORIAL -->
+        <div class="mn-prose">
+          <p class="mn-dropcap">
+            Pregunta en cualquier cena si existe un Premio Nobel de Matemáticas y casi siempre escucharás la misma anécdota picante: que Alfred Nobel dejó fuera a las matemáticas porque un brillante matemático sueco le había quitado a su mujer. Es un relato redondo, cinematográfico y facilísimo de recordar. Solo tiene un pequeño defecto: <strong>es completamente falso</strong>.
+          </p>
+
+          <section class="mn-sec">
+            <h2><span class="mn-sec-num">I.</span> El culebrón que nunca ocurrió</h2>
+            <p>
+              El supuesto «rival» señalado por la leyenda urbana suele ser <strong>Gösta Mittag-Leffler</strong>, fundador de la prestigiosa revista <em>Acta Mathematica</em> y figura influyente en la Suecia de finales del siglo XIX. La historia corrió de pasillo en pasillo durante décadas, pero los historiadores de la ciencia la desmontan con tres datos muy sencillos:
+            </p>
+
+            <div class="mn-evidence-grid">
+              <div class="mn-ev-card">
+                <span class="mn-ev-num">01</span>
+                <strong>Alfred Nobel nunca se casó</strong>
+                <p>No hubo esposa ni triángulo matrimonial. Su gran relación conocida fue con la condesa Bertha von Suttner —pacifista— y años más tarde con Sofie Hess, ninguna vinculada a Mittag-Leffler.</p>
+              </div>
+              <div class="mn-ev-card">
+                <span class="mn-ev-num">02</span>
+                <strong>Casi no coincidieron en persona</strong>
+                <p>Nobel vivió sus últimos años entre París y San Remo (Italia), lejos de Estocolmo. Mittag-Leffler sí trabajaba en Suecia, pero sus círculos sociales apenas se cruzaban.</p>
+              </div>
+              <div class="mn-ev-card">
+                <span class="mn-ev-num">03</span>
+                <strong>Un rumor con eco de campus</strong>
+                <p>Los especialistas apuntan a que la broma nació en ambientes académicos del siglo XX para explicar por qué una ciencia tan central no aparecía en Estocolmo cada octubre.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="mn-sec">
+            <h2><span class="mn-sec-num">II.</span> La razón real (mucho más práctica)</h2>
+            <p>
+              El 27 de noviembre de 1895, en el Club Sueco-Noruego de París, Nobel firmó su testamento destinando casi toda su fortuna —hecha con la dinamita y otras patentes industriales— a cinco premios anuales para quienes aportaran el <strong>«mayor beneficio a la humanidad»</strong>: Física, Química, Fisiología o Medicina, Literatura y Paz. <em>(El premio de Economía nació mucho después, en 1968, financiado por el Banco Central de Suecia.)</em>
+            </p>
+            <p>
+              Nobel tenía mentalidad de ingeniero e inventor. Valoraba las ciencias con <strong>impacto experimental, industrial o médico directo</strong>. En su época, las matemáticas puras le parecían demasiado abstractas para encajar en esa visión. Además, en Suecia ya existía un galardón matemático de enorme prestigio impulsado por el rey Óscar II —irónicamente, promovido por el mismísimo Mittag-Leffler.
+            </p>
+
+            <blockquote class="mn-quote">
+              «La respuesta real tiene menos de romance de época y mucho más de pragmatismo de inventor: Nobel premiaba descubrimientos tangibles, no demostraciones en una pizarra.»
+            </blockquote>
+          </section>
+
+          <section class="mn-sec">
+            <h2><span class="mn-sec-num">III.</span> El giro irónico: matemáticos que SÍ ganaron el Nobel</h2>
+            <p>
+              Aunque no exista la categoría específica de Matemáticas, el lenguaje matemático es tan imprescindible en la ciencia moderna que varios matemáticos puros y aplicados han subido igualmente a recoger una medalla Nobel en otras disciplinas:
+            </p>
+
+            <div class="mn-laureates-grid">
+              <div class="mn-laureate">
+                <span class="mn-l-tag">Economía · 1994</span>
+                <h3>John Nash</h3>
+                <p>Premiado por su equilibrio en <strong>teoría de juegos</strong>: la matemática de cómo decidimos cuando nuestras acciones dependen de lo que hagan los demás.</p>
+              </div>
+              <div class="mn-laureate">
+                <span class="mn-l-tag">Literatura · 1950</span>
+                <h3>Bertrand Russell</h3>
+                <p>Coautor de los monumentales <em>Principia Mathematica</em> (donde dedica cientos de páginas a demostrar con rigor que 1 + 1 = 2).</p>
+              </div>
+              <div class="mn-laureate">
+                <span class="mn-l-tag">Física · 2020</span>
+                <h3>Roger Penrose</h3>
+                <p>Usó geometría diferencial y topología para demostrar que los <strong>agujeros negros</strong> son una consecuencia robusta de la relatividad general.</p>
+              </div>
+              <div class="mn-laureate">
+                <span class="mn-l-tag">Economía · 1975</span>
+                <h3>Leonid Kantoróvich</h3>
+                <p>Padre de la <strong>programación lineal</strong>: optimizar rutas, fábricas y recursos limitados usando desigualdades.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ARTEFACTO INTERACTIVO 1: COMPARADOR -->
+          <section class="mn-sec mn-interactive-sec">
+            <h2><span class="mn-sec-num">IV.</span> Comparador: Nobel vs. Fields vs. Abel</h2>
+            <p>
+              Para cubrir la ausencia de una categoría de matemáticas nacieron dos gigantes propios. Pulsa cada medalla para comparar sus reglas, premios y protagonistas:
+            </p>
+
+            <div class="mn-comparator" data-mn-comp>
+              <div class="mn-comp-tabs" role="tablist" aria-label="Comparar premios científicos">
+                <button type="button" class="mn-ctab is-active" role="tab" aria-selected="true" data-prize-tab="nobel">
+                  <span>Premio Nobel</span>
+                  <small>Desde 1901</small>
+                </button>
+                <button type="button" class="mn-ctab" role="tab" aria-selected="false" data-prize-tab="fields">
+                  <span>Medalla Fields</span>
+                  <small>Desde 1936</small>
+                </button>
+                <button type="button" class="mn-ctab" role="tab" aria-selected="false" data-prize-tab="abel">
+                  <span>Premio Abel</span>
+                  <small>Desde 2003</small>
+                </button>
+              </div>
+
+              <div class="mn-comp-card" data-prize-card>
+                <div class="mn-comp-head">
+                  <span class="mn-comp-kicker" data-pc-kicker>Estocolmo y Oslo</span>
+                  <h3 data-pc-title>Premio Nobel</h3>
+                  <p data-pc-desc>El galardón creado por el testamento de Alfred Nobel para premiar avances con beneficio directo para la humanidad.</p>
+                </div>
+
+                <dl class="mn-comp-stats">
+                  <div>
+                    <dt>Frecuencia</dt>
+                    <dd data-pc-freq>Anual</dd>
+                  </div>
+                  <div>
+                    <dt>Límite de edad</dt>
+                    <dd data-pc-age>Sin límite</dd>
+                  </div>
+                  <div>
+                    <dt>Dotación aprox.</dt>
+                    <dd data-pc-money>≈ 1 millón €</dd>
+                  </div>
+                  <div>
+                    <dt>Qué premia</dt>
+                    <dd data-pc-what>Física, Química, Medicina, Lit., Paz (+ Economía)</dd>
+                  </div>
+                </dl>
+
+                <div class="mn-comp-note" data-pc-note>
+                  <strong>Dato curioso:</strong> nunca incluye matemáticas puras, pero varios matemáticos (Nash, Russell, Penrose, Kantoróvich) lo ganaron en otras categorías.
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ARTEFACTO INTERACTIVO 2: MINI-TEST -->
+          <section class="mn-sec mn-interactive-sec">
+            <div class="mn-quiz-head">
+              <h2><span class="mn-sec-num">V.</span> Mini-test relámpago: ¿Mito o realidad?</h2>
+              <span class="mn-quiz-score" data-mn-score>0 / 3</span>
+            </div>
+
+            <div class="mn-quiz-list">
+              <div class="mn-quiz-item" data-quiz-item data-answer="true">
+                <p class="mn-q-text">
+                  <strong>1.</strong> Un matemático ruso rechazó tanto la Medalla Fields como un premio de un millón de dólares por resolver la conjetura de Poincaré.
+                </p>
+                <div class="mn-q-btns">
+                  <button type="button" class="mn-q-btn" data-q-choice="true">Verdadero</button>
+                  <button type="button" class="mn-q-btn" data-q-choice="false">Falso</button>
+                </div>
+                <p class="mn-q-fb" data-q-fb hidden>
+                  <strong>¡Exacto!</strong> Grigori Perelmán rechazó la Medalla Fields en 2006 y el Premio del Milenio de un millón de dólares en 2010: dijo que el mérito de la prueba le bastaba.
+                </p>
+              </div>
+
+              <div class="mn-quiz-item" data-quiz-item data-answer="false">
+                <p class="mn-q-text">
+                  <strong>2.</strong> Si hoy un matemático de 45 años resuelve un problema histórico, puede ganar la Medalla Fields en el próximo congreso.
+                </p>
+                <div class="mn-q-btns">
+                  <button type="button" class="mn-q-btn" data-q-choice="true">Verdadero</button>
+                  <button type="button" class="mn-q-btn" data-q-choice="false">Falso</button>
+                </div>
+                <p class="mn-q-fb" data-q-fb hidden>
+                  <strong>Falso.</strong> La Medalla Fields exige tener estrictamente menos de 40 años el 1 de enero del año en que se concede. Por eso nació el Premio Abel, que sí reconoce toda una trayectoria sin límite de edad.
+                </p>
+              </div>
+
+              <div class="mn-quiz-item" data-quiz-item data-answer="true">
+                <p class="mn-q-text">
+                  <strong>3.</strong> Un lógico y matemático coautor de la demostración formal de 1 + 1 = 2 ganó el Premio Nobel de Literatura.
+                </p>
+                <div class="mn-q-btns">
+                  <button type="button" class="mn-q-btn" data-q-choice="true">Verdadero</button>
+                  <button type="button" class="mn-q-btn" data-q-choice="false">Falso</button>
+                </div>
+                <p class="mn-q-fb" data-q-fb hidden>
+                  <strong>¡Cierto!</strong> Bertrand Russell recibió el Nobel de Literatura en 1950 por sus ensayos humanísticos y filosóficos, tres décadas después de publicar <em>Principia Mathematica</em>.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- CIERRE Y PUENTES -->
+          <footer class="mn-footer">
+            <span class="mn-footer-kicker">Seguir explorando en Math Universe</span>
+            <div class="mn-bridges">
+              <a href="/craft/dilema-prisionero" class="mn-bridge-card">
+                <small>Math Gaming · John Nash</small>
+                <strong>El Dilema del Prisionero →</strong>
+                <span>Prueba en vivo la teoría de juegos que le valió el Nobel de Economía en 1994.</span>
+              </a>
+              <a href="/academy/fundamentos/por-que-1-mas-1-es-2" class="mn-bridge-card">
+                <small>Math Academy · Bertrand Russell</small>
+                <strong>¿Por qué 1 + 1 es 2? →</strong>
+                <span>Asómate a los cimientos lógicos que llevaron a Russell a la fama académica.</span>
+              </a>
+              <a href="/stories" class="mn-bridge-card is-back">
+                <small>10 · Math Stories</small>
+                <strong>Volver a la edición →</strong>
+                <span>Explora el resto de biografías, hitos y mitos de la revista.</span>
+              </a>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </article>
+  </main>
+</BaseLayout>
+
+<script>
+  const PRIZES: Record<
+    string,
+    {
+      kicker: string;
+      title: string;
+      desc: string;
+      freq: string;
+      age: string;
+      money: string;
+      what: string;
+      note: string;
+    }
+  > = {
+    nobel: {
+      kicker: 'Estocolmo y Oslo',
+      title: 'Premio Nobel',
+      desc: 'El galardón creado por el testamento de Alfred Nobel para premiar avances con beneficio directo para la humanidad.',
+      freq: 'Anual',
+      age: 'Sin límite',
+      money: '≈ 1 millón €',
+      what: 'Física, Química, Medicina, Lit., Paz (+ Economía)',
+      note: '<strong>Dato curioso:</strong> nunca incluye matemáticas puras, pero varios matemáticos (Nash, Russell, Penrose, Kantoróvich) lo ganaron en otras categorías.',
+    },
+    fields: {
+      kicker: 'Unión Matemática Internacional',
+      title: 'Medalla Fields',
+      desc: 'Creada por el matemático canadiense John Charles Fields para premiar el talento sobresaliente y empujar la investigación futura.',
+      freq: 'Cada 4 años (hasta 4 premios)',
+      age: 'Menor de 40 años',
+      money: '≈ 10.000 € (honorífico)',
+      what: 'Avances extraordinarios en matemáticas',
+      note: '<strong>Hitos inolvidables:</strong> Maryam Mirzakhani (2014), primera mujer premiada, y Grigori Perelmán (2006), el único que rechazó la medalla.',
+    },
+    abel: {
+      kicker: 'Academia Noruega de Ciencias · Oslo',
+      title: 'Premio Abel',
+      desc: 'Bautizado en honor a Niels Henrik Abel, nació en 2003 exactamente para convertirse en el «Nobel» vitalicio de las matemáticas.',
+      freq: 'Anual',
+      age: 'Sin límite',
+      money: '≈ 650.000 €',
+      what: 'Aportaciones pioneras de toda una carrera',
+      note: '<strong>Hitos inolvidables:</strong> Andrew Wiles (2016, último teorema de Fermat) y Karen Uhlenbeck (2019), primera mujer galardonada.',
+    },
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-mn-root]');
+  const progBar = document.querySelector<HTMLElement>('[data-mn-progress]');
+
+  if (progBar) {
+    const updateProg = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+      progBar.style.width = `${pct}%`;
+    };
+    window.addEventListener('scroll', updateProg, { passive: true });
+    updateProg();
+  }
+
+  if (root) {
+    // Comparador de premios
+    const compBtns = root.querySelectorAll<HTMLButtonElement>('[data-prize-tab]');
+    const pcKicker = root.querySelector<HTMLElement>('[data-pc-kicker]')!;
+    const pcTitle = root.querySelector<HTMLElement>('[data-pc-title]')!;
+    const pcDesc = root.querySelector<HTMLElement>('[data-pc-desc]')!;
+    const pcFreq = root.querySelector<HTMLElement>('[data-pc-freq]')!;
+    const pcAge = root.querySelector<HTMLElement>('[data-pc-age]')!;
+    const pcMoney = root.querySelector<HTMLElement>('[data-pc-money]')!;
+    const pcWhat = root.querySelector<HTMLElement>('[data-pc-what]')!;
+    const pcNote = root.querySelector<HTMLElement>('[data-pc-note]')!;
+
+    compBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.prizeTab || 'nobel';
+        const d = PRIZES[key];
+        if (!d) return;
+        compBtns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        pcKicker.textContent = d.kicker;
+        pcTitle.textContent = d.title;
+        pcDesc.textContent = d.desc;
+        pcFreq.textContent = d.freq;
+        pcAge.textContent = d.age;
+        pcMoney.textContent = d.money;
+        pcWhat.textContent = d.what;
+        pcNote.innerHTML = d.note;
+      });
+    });
+
+    // Mini-test Verdadero / Falso
+    const quizItems = root.querySelectorAll<HTMLElement>('[data-quiz-item]');
+    const scoreEl = root.querySelector<HTMLElement>('[data-mn-score]')!;
+    const results = new Map<Element, boolean>();
+
+    quizItems.forEach((item) => {
+      const answer = item.dataset.answer === 'true';
+      const fb = item.querySelector<HTMLElement>('[data-q-fb]')!;
+      const btns = item.querySelectorAll<HTMLButtonElement>('[data-q-choice]');
+
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = btn.dataset.qChoice === 'true';
+          const ok = picked === answer;
+          results.set(item, ok);
+
+          btns.forEach((b) => {
+            b.classList.remove('is-selected', 'is-right', 'is-wrong');
+            if (b === btn) {
+              b.classList.add('is-selected', ok ? 'is-right' : 'is-wrong');
+            }
+          });
+
+          item.classList.toggle('is-correct', ok);
+          item.classList.toggle('is-incorrect', !ok);
+          fb.hidden = false;
+
+          const correctCount = Array.from(results.values()).filter(Boolean).length;
+          scoreEl.textContent = `${correctCount} / ${quizItems.length}`;
+        });
+      });
+    });
+  }
+</script>
+
+<style>
+  .mn-progress-wrap {
+    height: 3px;
+    left: 0;
+    pointer-events: none;
+    position: fixed;
+    right: 0;
+    top: 0;
+    z-index: 60;
+  }
+
+  .mn-progress-bar {
+    background: linear-gradient(90deg, #be123c, #f59e0b);
+    height: 100%;
+    transition: width 0.08s linear;
+    width: 0%;
+  }
+
+  .mn-page {
+    --st-accent: #be123c;
+    --st-gold: #b45309;
+    --st-rule: color-mix(in srgb, var(--ink) 16%, transparent);
+    padding: 2.2rem 0 5rem;
+  }
+
+  :global([data-theme="dark"]) .mn-page {
+    --st-accent: #fb7185;
+    --st-gold: #fbbf24;
+  }
+
+  .mn-container {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 0 1.25rem;
+  }
+
+  .mn-back {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1.4rem;
+    text-decoration: none;
+  }
+
+  .mn-back:hover {
+    color: var(--st-accent);
+  }
+
+  .mn-masthead {
+    border-bottom: 1px solid var(--st-rule);
+    margin-bottom: 1.65rem;
+    padding-bottom: 1.45rem;
+  }
+
+  .mn-rubric-line {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font: 700 0.68rem/1 var(--mono);
+    gap: 0.5rem;
+    letter-spacing: 0.07em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .mn-rubric {
+    color: var(--st-accent);
+  }
+
+  .mn-title {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(2.15rem, 4.8vw, 3.35rem);
+    font-weight: 400;
+    line-height: 1.04;
+    margin: 0 0 0.7rem;
+  }
+
+  .mn-deck {
+    color: var(--st-gold);
+    font-family: var(--serif);
+    font-size: clamp(1.12rem, 1.8vw, 1.35rem);
+    font-style: italic;
+    line-height: 1.4;
+    margin: 0;
+    max-width: 62ch;
+  }
+
+  .mn-plate {
+    margin: 0 0 2.2rem;
+  }
+
+  .mn-plate-svg {
+    border: 1px solid var(--st-rule);
+    display: block;
+    height: auto;
+    width: 100%;
+  }
+
+  .mn-plate-cap {
+    color: var(--muted);
+    font: 500 0.72rem/1.4 var(--mono);
+    margin-top: 0.5rem;
+  }
+
+  /* COLUMNA DE LECTURA */
+  .mn-prose {
+    margin: 0 auto;
+    max-width: 72ch;
+  }
+
+  .mn-prose p {
+    color: var(--ink);
+    font-size: 1.04rem;
+    line-height: 1.72;
+    margin: 0 0 1.05rem;
+  }
+
+  .mn-prose strong {
+    color: var(--ink-strong);
+  }
+
+  .mn-dropcap::first-letter {
+    color: var(--st-accent);
+    float: left;
+    font-family: var(--serif);
+    font-size: 3.6rem;
+    line-height: 0.8;
+    margin: 0.08rem 0.28rem 0 0;
+  }
+
+  .mn-sec {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.2rem;
+    padding-top: 1.7rem;
+  }
+
+  .mn-sec h2 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0 0 0.9rem;
+  }
+
+  .mn-sec-num {
+    color: var(--st-accent);
+    font-style: italic;
+    margin-right: 0.35rem;
+  }
+
+  /* PRUEBAS CONTRA EL MITO */
+  .mn-evidence-grid {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 1.15rem;
+  }
+
+  .mn-ev-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-top: 3px solid var(--st-accent);
+    border-radius: 10px;
+    padding: 0.95rem 1rem;
+  }
+
+  .mn-ev-num {
+    color: var(--st-accent);
+    display: block;
+    font: 800 0.68rem/1 var(--mono);
+    margin-bottom: 0.4rem;
+  }
+
+  .mn-ev-card strong {
+    color: var(--ink-strong);
+    display: block;
+    font-family: var(--display);
+    font-size: 0.92rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .mn-ev-card p {
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .mn-quote {
+    border-left: 3px solid var(--st-gold);
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.22rem, 2vw, 1.48rem);
+    font-style: italic;
+    line-height: 1.45;
+    margin: 1.4rem 0 0.2rem;
+    padding: 0.35rem 0 0.35rem 1.2rem;
+  }
+
+  /* MATEMÁTICOS CON NOBEL */
+  .mn-laureates-grid {
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1rem;
+  }
+
+  .mn-laureate {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 10px;
+    padding: 0.95rem 1.05rem;
+  }
+
+  .mn-l-tag {
+    color: var(--st-gold);
+    display: block;
+    font: 700 0.64rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.32rem;
+    text-transform: uppercase;
+  }
+
+  .mn-laureate h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.32rem;
+    font-weight: 400;
+    margin: 0 0 0.3rem;
+  }
+
+  .mn-laureate p {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* COMPARADOR INTERACTIVO */
+  .mn-comparator {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 1rem;
+  }
+
+  .mn-comp-tabs {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mn-ctab {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    padding: 0.72rem 0.85rem;
+    text-align: left;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .mn-ctab span {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .mn-ctab small {
+    color: var(--muted);
+    font: 600 0.68rem/1 var(--mono);
+  }
+
+  .mn-ctab.is-active {
+    background: color-mix(in srgb, var(--st-accent) 12%, var(--bg-raised));
+    border-color: var(--st-accent);
+  }
+
+  .mn-comp-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-left: 4px solid var(--st-gold);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.2rem 1.25rem;
+  }
+
+  .mn-comp-kicker {
+    color: var(--st-gold);
+    font: 700 0.66rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .mn-comp-head h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.7rem;
+    font-weight: 400;
+    margin: 0.2rem 0 0.35rem;
+  }
+
+  .mn-comp-head p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .mn-comp-stats {
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+  }
+
+  .mn-comp-stats div {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.65rem 0.8rem;
+  }
+
+  .mn-comp-stats dt {
+    color: var(--muted);
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.28rem;
+    text-transform: uppercase;
+  }
+
+  .mn-comp-stats dd {
+    color: var(--ink-strong);
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .mn-comp-note {
+    background: color-mix(in srgb, var(--st-gold) 10%, var(--bg-sunken));
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.48;
+    padding: 0.72rem 0.9rem;
+  }
+
+  /* MINI-TEST */
+  .mn-quiz-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: space-between;
+    margin-bottom: 0.8rem;
+  }
+
+  .mn-quiz-head h2 {
+    margin: 0;
+  }
+
+  .mn-quiz-score {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 999px;
+    color: var(--st-gold);
+    font: 800 0.74rem/1 var(--mono);
+    padding: 0.38rem 0.76rem;
+  }
+
+  .mn-quiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mn-quiz-item {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.95rem 1.05rem;
+  }
+
+  .mn-quiz-item.is-correct {
+    border-color: rgba(16, 185, 129, 0.55);
+  }
+
+  .mn-quiz-item.is-incorrect {
+    border-color: rgba(244, 63, 94, 0.55);
+  }
+
+  .mn-q-text {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .mn-q-btns {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .mn-q-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.48rem 0.95rem;
+  }
+
+  .mn-q-btn.is-right {
+    background: #10b981;
+    border-color: #10b981;
+    color: #052e16;
+  }
+
+  .mn-q-btn.is-wrong {
+    background: #f43f5e;
+    border-color: #f43f5e;
+    color: #fff1f2;
+  }
+
+  .mn-q-fb {
+    border-top: 1px dashed var(--st-rule);
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin: 0;
+    padding-top: 0.58rem;
+  }
+
+  /* PUENTES FINALES */
+  .mn-footer {
+    border-top: 1px solid var(--st-rule);
+    margin-top: 2.5rem;
+    padding-top: 1.6rem;
+  }
+
+  .mn-footer-kicker {
+    color: var(--st-gold);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.85rem;
+    text-transform: uppercase;
+  }
+
+  .mn-bridges {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mn-bridge-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--st-rule);
+    border-radius: 12px;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    text-decoration: none;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .mn-bridge-card:hover {
+    border-color: var(--st-accent);
+    transform: translateY(-2px);
+  }
+
+  .mn-bridge-card small {
+    color: var(--st-accent);
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .mn-bridge-card strong {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 0.94rem;
+  }
+
+  .mn-bridge-card span {
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.42;
+  }
+
+  @media (max-width: 760px) {
+    .mn-evidence-grid,
+    .mn-laureates-grid,
+    .mn-comp-tabs,
+    .mn-comp-stats,
+    .mn-bridges {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

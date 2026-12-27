@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import EiffelTowerLab from '../../components/EiffelTowerLab.astro';
+import WorldCrystalBridge from '../../components/WorldCrystalBridge.astro';
+import { site } from '../../config/site';
+---
+
+<BaseLayout
+  title={`La curva de la Torre Eiffel — Math World | ${site.name}`}
+  description="Descubre por qué la Torre Eiffel tiene una curva exponencial (y logarítmica si la tumbas): túnel de viento, palanca del momento flector, ajuste real y curiosidades de peso y dilatación."
+>
+  <SiteHeader
+    activePage="world"
+    statusText="11 · Math World / La curva de la Torre Eiffel"
+    ctaHref="/world"
+    ctaLabel="← Math World"
+  />
+
+  <main class="eif-page">
+    <div class="eif-container">
+      <a href="/world" class="eif-back-link">← Volver a Math World</a>
+
+      <header class="eif-head">
+        <span class="eif-kicker">🗼 CIUDAD, ARQUITECTURA Y EXPONENCIALES · 1.º – 2.º BACH</span>
+        <h1>¿Qué curva matemática esconden las patas de la Torre Eiffel para resistir el viento?</h1>
+        <p class="eif-math">
+          <strong>Radiografía matemática:</strong> Ecuación diferencial <code>x'(y) = −k·x</code>, curva exponencial <code>x = a·e^(−ky)</code>, su inversa logarítmica <code>ln</code> y momento flector del viento.
+        </p>
+      </header>
+
+      <EiffelTowerLab />
+      <WorldCrystalBridge experienceId="torre-eiffel" />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .eif-page {
+    --world-accent: #84cc16;
+    --world-accent-ink: #4d7c0f;
+    padding: 2rem 0 4rem;
+  }
+
+  :global([data-theme="dark"]) .eif-page {
+    --world-accent-ink: #a3e635;
+  }
+
+  .eif-container {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 0 1.25rem;
+  }
+
+  .eif-back-link {
+    color: var(--muted);
+    display: inline-flex;
+    font: 600 0.78rem/1 var(--mono);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .eif-back-link:hover {
+    color: var(--world-accent-ink);
+  }
+
+  .eif-head {
+    background: color-mix(in srgb, var(--world-accent) 8%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line));
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .eif-kicker {
+    color: var(--world-accent-ink);
+    display: block;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .eif-head h1 {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: clamp(1.45rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    margin: 0 0 0.55rem;
+  }
+
+  .eif-math {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+</style>
