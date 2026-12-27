@@ -214,8 +214,8 @@ export const worldExperiences: WorldExperience[] = [
       'Para envasar 330 ml gastando el mínimo aluminio posible, los ingenieros resuelven un problema real de máximos y mínimos.',
     hiddenMath: 'Derivadas y optimización de cilindros',
     level: '1.º – 2.º BACH',
-    href: null,
-    status: 'soon',
+    href: '/world/latas-cocacola',
+    status: 'live',
     tags: ['lata', 'coca-cola', 'cocacola', 'refresco', 'cilindro', 'derivadas', 'optimización', 'área', 'volumen'],
   },
   {
@@ -228,8 +228,8 @@ export const worldExperiences: WorldExperience[] = [
       'Su famosa silueta no es solo estética: sigue una curva exponencial calculada para que la fuerza del viento nunca pueda doblarla.',
     hiddenMath: 'Exponenciales, logaritmos y momentos de fuerza',
     level: '1.º – 2.º BACH',
-    href: null,
-    status: 'soon',
+    href: '/world/torre-eiffel',
+    status: 'live',
     tags: ['torre eiffel', 'parís', 'exponencial', 'logaritmo', 'arquitectura', 'viento', 'curvas', 'derivadas'],
   },
   {
@@ -284,8 +284,8 @@ export const worldExperiences: WorldExperience[] = [
       'Un micrófono escucha el zumbido exterior y crea en milisegundos exactamente la misma onda del revés: al sumarse, ruido más antirruido dan silencio.',
     hiddenMath: 'Ondas seno e interferencia destructiva',
     level: '4.º ESO – 1.º BACH',
-    href: null,
-    status: 'soon',
+    href: '/world/cancelacion-ruido',
+    status: 'live',
     tags: ['auriculares', 'ruido', 'cancelación', 'ondas', 'seno', 'interferencia', 'trigonometría', 'sonido'],
   },
   {
@@ -301,6 +301,20 @@ export const worldExperiences: WorldExperience[] = [
     href: '/world/atascos-fantasma',
     status: 'live',
     tags: ['atascos', 'tráfico', 'autopista', 'ondas', 'reacción', 'coches', 'sistemas dinámicos'],
+  },
+  {
+    id: 'salto-en-el-tren',
+    realm: 'ciudad',
+    icon: '🚄',
+    hookQuestion: '¿Por qué si saltas dentro de un tren en marcha no te vas hacia atrás?',
+    title: 'El salto en el tren y la inercia',
+    everydayContext:
+      'Compara dos cámaras a la vez, prueba qué ocurre en el techo con aire o en el vacío y descubre que la Tierra te lleva a más de 1.200 km/h al saltar.',
+    hiddenMath: 'Vectores, inercia, parábolas y relatividad de Galileo',
+    level: '3.º ESO – 1.º BACH',
+    href: '/world/salto-en-el-tren',
+    status: 'live',
+    tags: ['tren', 'salto', 'inercia', 'vectores', 'parábola', 'aire', 'vacío', 'galileo', 'relatividad'],
   },
   {
     id: 'papel-a4-raiz2',
@@ -518,6 +532,28 @@ export const WORLD_BRIDGE_LINKS: Record<string, WorldBridgeLink[]> = {
       href: '/simulator/calculo-visual-3d',
     },
   ],
+  'salto-en-el-tren': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Vectores en el plano y operaciones',
+      href: 'https://mathlab-phi.vercel.app/geometria/vectores.html',
+      external: true,
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Ecuaciones de 2.º grado y parábola',
+      href: 'https://mathlab-phi.vercel.app/algebra/segundo_grado.html',
+      external: true,
+    },
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Cálculo visual 3D',
+      href: '/simulator/calculo-visual-3d',
+    },
+  ],
   'fotos-matrices': [
     {
       orbit: 'lab',
@@ -556,6 +592,69 @@ export const WORLD_BRIDGE_LINKS: Record<string, WorldBridgeLink[]> = {
       title: 'Combinatoria y permutaciones',
       href: 'https://mathlab-phi.vercel.app/estadistica/probabilidad_combinatoria.html',
       external: true,
+    },
+  ],
+  'torre-eiffel': [
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'La esencia del número e en 3D',
+      href: '/simulator/esencia-de-e-3d',
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Funciones exponenciales y logaritmos',
+      href: 'https://mathlab-phi.vercel.app/funciones/funciones_avanzadas.html',
+      external: true,
+    },
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Definición de derivada (pendiente instantánea)',
+      href: '/academy/calculo/derivada-definicion',
+    },
+  ],
+  'cancelacion-ruido': [
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Trigonometría 3D interactiva',
+      href: '/simulator/trigonometria-3d',
+    },
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Identidades trigonométricas 3D',
+      href: '/simulator/identidades-trigonometricas-3d',
+    },
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Razones trigonométricas y funciones seno y coseno',
+      href: 'https://mathlab-phi.vercel.app/geometria/trigonometria.html',
+      external: true,
+    },
+  ],
+  'latas-cocacola': [
+    {
+      orbit: 'lab',
+      kicker: 'Lección interactiva y práctica',
+      title: 'Introducción a las derivadas',
+      href: 'https://mathlab-phi.vercel.app/analisis/derivadas_intro.html',
+      external: true,
+    },
+    {
+      orbit: 'academy',
+      kicker: 'Ampliación y demostración formal',
+      title: 'Definición de derivada (pendiente instantánea)',
+      href: '/academy/calculo/derivada-definicion',
+    },
+    {
+      orbit: 'simulator',
+      kicker: 'Simulación 3D interactiva',
+      title: 'Cálculo visual 3D',
+      href: '/simulator/calculo-visual-3d',
     },
   ],
   'hipotecas-interes': [

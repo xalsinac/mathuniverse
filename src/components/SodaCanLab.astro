@@ -1,0 +1,1940 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+// Laboratorio interactivo paso a paso: La forma de una lata (Optimización con derivadas)
+// Paso 01: Moldea la lata (cilindro 3D metálico + desarrollo plano en chapa a escala real)
+// Paso 02: La derivada en acción (curva A(r), tangente interactiva, A'(r) = 0 + KaTeX)
+// Paso 03: El secreto real (tapas más gruesas k, troquelado hexagonal, corte transversal)
+// Paso 04: Duelo y fábrica (4 envases de 330 ml, empaquetado + impacto industrial)
+
+const formulaStep1Html = katex.renderToString(
+  'V = \\pi r^2 h \\;\\Longrightarrow\\; h = \\frac{V}{\\pi r^2}',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaStep2Html = katex.renderToString(
+  'A(r) = \\underbrace{2\\pi r^2}_{\\text{2 tapas}} + \\underbrace{\\frac{2V}{r}}_{\\text{pared}}',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaStep3Html = katex.renderToString(
+  "A'(r) = 4\\pi r - \\frac{2V}{r^2} = 0 \\;\\Longrightarrow\\; h^* = 2r^*",
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaWeightedHtml = katex.renderToString(
+  'M(r) \\propto 2k\\pi r^2 + \\frac{2V}{r} \\;\\Longrightarrow\\; M\'(r)=0 \\;\\Longrightarrow\\; \\frac{h^*}{2r^*} = k',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="canlab" data-can-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="canlab-tabs" role="tablist" aria-label="Pasos del laboratorio de la lata">
+    <button type="button" role="tab" aria-selected="true" class="canlab-tab is-active" data-can-tab="shape">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Moldea la lata</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="canlab-tab" data-can-tab="curve">
+      <span class="tab-num">02</span>
+      <span class="tab-label">La derivada en acción</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="canlab-tab" data-can-tab="real">
+      <span class="tab-num">03</span>
+      <span class="tab-label">El secreto real</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="canlab-tab" data-can-tab="factory">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Duelo y fábrica</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: MOLDEA LA LATA ==================== -->
+  <div class="canlab-panel is-active" data-can-panel="shape" role="tabpanel">
+    <div class="canlab-card">
+      <div class="canlab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · Geometría y desarrollo plano</span>
+          <h2>Siempre caben <span class="hl-lime" data-sh-vol-title>330 ml</span>: cambia el radio y mira cuánta <span class="hl-amber">chapa</span> gastas</h2>
+          <p class="subdesc">
+            Si haces la lata muy ancha, la pared baja pero las <strong>dos tapas</strong> se vuelven enormes. Si la haces muy fina, las tapas encogen pero la lata se dispara hacia arriba. A la derecha ves la <strong>chapa plana exacta</strong> que haría falta recortar para fabricarla.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de forma de la lata">
+          <div class="sb-group">
+            <span class="sb-label">Volumen fijo</span>
+            <div class="vol-grid" role="group" aria-label="Elegir volumen de la lata">
+              <button type="button" class="mini-btn" data-vol-btn="250" aria-pressed="false">250 ml</button>
+              <button type="button" class="mini-btn is-active" data-vol-btn="330" aria-pressed="true">330 ml</button>
+              <button type="button" class="mini-btn" data-vol-btn="500" aria-pressed="false">500 ml</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Formas rápidas</span>
+            <div class="preset-stack">
+              <button type="button" class="sb-btn is-active" data-sh-preset="real">🥤 Lata clásica</button>
+              <button type="button" class="sb-btn" data-sh-preset="opt">⭐ Óptima (h = 2r)</button>
+              <button type="button" class="sb-btn" data-sh-preset="tuna">🐟 Tipo atún (ancha)</button>
+              <button type="button" class="sb-btn" data-sh-preset="tube">🗼 Tipo tubo (fina)</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Radio r</span>
+              <strong class="slider-pill is-lime" data-sh-r-lbl>3,30 cm</strong>
+            </div>
+            <input type="range" min="1.8" max="6.0" step="0.05" value="3.3" class="lab-slider is-lime" data-sh-r aria-label="Radio de la lata en centímetros" />
+            <div class="slider-ends">
+              <small>1,8 cm (alta)</small>
+              <small>6,0 cm (baja)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Diámetro × Altura</span>
+                <strong class="hl-cyan" data-sh-dim>6,6 × 9,6 cm</strong>
+              </div>
+              <div class="m-card">
+                <span>Aluminio total A</span>
+                <strong class="hl-lime" data-sh-area>268,4 cm² (+1,5 %)</strong>
+              </div>
+              <div class="m-card">
+                <span>Reparto tapas / pared</span>
+                <strong class="hl-amber" data-sh-split>25,5 % / 74,5 %</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-shape
+            aria-label="Lata cilíndrica 3D a la izquierda y su desarrollo plano en chapa de aluminio a la derecha"
+          ></canvas>
+          <div class="canvas-badge-tl" data-sh-badge>🥤 330 ml · h / 2r = 1,46</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>El «tira y afloja» entre tapas y pared</strong>
+        <p>
+          Fíjate en la chapa plana: las dos tapas crecen con el <strong>cuadrado del radio</strong> (si duplicas <code>r</code>, gastan 4 veces más metal), mientras que la pared lateral crece al estrechar la lata (proporcional a <code>1/r</code>). Justo cuando el aluminio se reparte en <strong>1/3 tapas y 2/3 pared</strong>, la lata tiene <strong>mismo diámetro que altura (<code>h = 2r</code>)</strong> y el gasto total toca fondo.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-can-goto="curve">
+          Siguiente: La derivada en acción →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: LA DERIVADA EN ACCIÓN ==================== -->
+  <div class="canlab-panel" data-can-panel="curve" role="tabpanel">
+    <div class="canlab-card">
+      <div class="canlab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Cálculo diferencial visual</span>
+          <h2>Arrastra el punto por la curva y caza el instante en que la <span class="hl-amber">tangente se pone horizontal</span></h2>
+          <p class="subdesc">
+            A la izquierda del valle la pendiente es negativa (al ensanchar la lata, <strong>ahorras</strong> metal). A la derecha es positiva (al ensanchar, <strong>malgastas</strong> metal). Solo en el punto exacto donde la derivada vale cero (<code>A'(r) = 0</code>) no hay forma de gastar menos.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de la derivada">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Radio r</span>
+              <strong class="slider-pill is-lime" data-cv-r-lbl>3,30 cm</strong>
+            </div>
+            <input type="range" min="1.8" max="6.0" step="0.05" value="3.3" class="lab-slider is-lime" data-cv-r aria-label="Radio en la gráfica de la derivada" />
+            <small class="sb-hint">También puedes hacer clic o arrastrar directamente sobre la gráfica.</small>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-cv-snap>🎯 Ir al mínimo exacto (A' = 0)</button>
+            <button type="button" class="sb-btn" data-cv-parts aria-pressed="false">👁️ Ver tapas + pared por separado</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Pendiente A'(r)</span>
+                <strong class="hl-rose" data-cv-slope>−19,1 cm²/cm</strong>
+              </div>
+              <div class="m-card">
+                <span>Superficie A(r)</span>
+                <strong class="hl-lime" data-cv-area>268,4 cm²</strong>
+              </div>
+              <div class="m-card">
+                <span>Proporción h / 2r</span>
+                <strong class="hl-cyan" data-cv-ratio>1,46</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-draggable"
+            data-canvas-curve
+            aria-label="Gráfica interactiva de la superficie A(r) con su recta tangente en vivo"
+          ></canvas>
+          <div class="canvas-badge-tl" data-cv-badge>Pendiente negativa · Hazla más ancha</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-3">
+        <div class="df-card">
+          <span class="df-label">1 · Despejar la altura h</span>
+          <div class="df-math" set:html={formulaStep1Html} />
+          <small>Como el volumen <code>V</code> es fijo, elegir <code>r</code> decide automáticamente cuánto mide <code>h</code>.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">2 · Escribir el aluminio total</span>
+          <div class="df-math" set:html={formulaStep2Html} />
+          <small>Sustituimos <code>h</code> en <code>2πr² + 2πrh</code> para tener una función de una sola variable.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">3 · Derivar e igualar a cero</span>
+          <div class="df-math" set:html={formulaStep3Html} />
+          <small>Como <code>A''(r) &gt; 0</code> siempre, el punto crítico es un <strong>mínimo absoluto</strong>: diámetro = altura.</small>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-can-goto="shape">
+          ← Anterior: Moldea la lata
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-can-goto="real">
+          Siguiente: El secreto real →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: EL SECRETO REAL ==================== -->
+  <div class="canlab-panel" data-can-panel="real" role="tabpanel">
+    <div class="canlab-card">
+      <div class="canlab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · De la pizarra a la fábrica</span>
+          <h2>Si el óptimo es «cuadrado» (7,5 × 7,5 cm), ¿por qué una lata real es <span class="hl-rose">más alta y fina</span>?</h2>
+          <p class="subdesc">
+            Las matemáticas no fallan: ¡faltaba un dato del mundo real! El refresco con gas está a <strong>3–4 atmósferas</strong>, así que la <strong>tapa superior</strong> y el anillo de cierre llevan bastante más aluminio que la finísima pared lateral. Cuando metes ese grosor <code>k</code> en la derivada, el mínimo se estira justo hasta la lata que tienes en la mano.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de grosor de tapas">
+          <div class="sb-group">
+            <span class="sb-label">Presets industriales</span>
+            <div class="preset-stack">
+              <button type="button" class="sb-btn" data-rl-preset="1.0">🥫 Conserva (k = 1,0×)</button>
+              <button type="button" class="sb-btn is-active" data-rl-preset="1.75">🥤 Lata clásica (k = 1,75×)</button>
+              <button type="button" class="sb-btn" data-rl-preset="2.4">⚡ Lata Sleek (k = 2,40×)</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Coste / grosor de tapas k</span>
+              <strong class="slider-pill is-amber" data-rl-k-lbl>1,75×</strong>
+            </div>
+            <input type="range" min="1.0" max="3.0" step="0.05" value="1.75" class="lab-slider is-amber" data-rl-k aria-label="Factor de grosor o coste relativo de las tapas frente a la pared" />
+            <div class="slider-ends">
+              <small>1,0× igual</small>
+              <small>3,0× muy gruesa</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-btn" data-rl-hex aria-pressed="false">🧩 Incluir recorte hexagonal (+10,3 %)</button>
+            <small class="sb-hint">Al troquelar discos de una lámina plana siempre quedan esquinas sobrantes entre círculos.</small>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Proporción óptima h* / 2r*</span>
+                <strong class="hl-lime" data-rl-ratio>1,75</strong>
+              </div>
+              <div class="m-card">
+                <span>Medidas 2r* × h*</span>
+                <strong class="hl-cyan" data-rl-dim>6,2 × 10,9 cm</strong>
+              </div>
+              <div class="m-card">
+                <span>Masa aluminio / lata</span>
+                <strong class="hl-amber" data-rl-mass>10,47 g</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-real
+            aria-label="Comparación entre cilindro ideal de espesor uniforme y lata optimizada con tapas más gruesas"
+          ></canvas>
+          <div class="canvas-badge-tl" data-rl-badge>k efectivo = 1,75× · Misma regla: h* / 2r* = k</div>
+        </div>
+      </div>
+
+      <div class="df-card">
+        <span class="df-label">La misma derivada, con el coste real de cada tapa (k)</span>
+        <div class="df-math" set:html={formulaWeightedHtml} />
+        <small>¡Resultado elegante! Si cada tapa cuesta <code>k</code> veces más por centímetro cuadrado que la pared, la lata perfecta tiene una altura exactamente <code>k</code> veces mayor que su diámetro.</small>
+      </div>
+
+      <div class="eng-cards">
+        <article class="w-card">
+          <span class="w-kicker">Ingeniería 01</span>
+          <h3>Presión interna y cúpula inferior</h3>
+          <p>El fondo tiene forma de arco hacia dentro (como un puente) para resistir la presión del CO₂ sin deformarse hacia fuera, reduciendo el espesor necesario.</p>
+        </article>
+        <article class="w-card is-info">
+          <span class="w-kicker">Ingeniería 02</span>
+          <h3>Ergonomía en la mano</h3>
+          <p>Una lata de 7,5 cm de diámetro sería incómoda para manos pequeñas. Estrecharla a ~6,6 cm encaja mucho mejor y se enfría antes en la nevera.</p>
+        </article>
+        <article class="w-card is-con">
+          <span class="w-kicker">Ingeniería 03</span>
+          <h3>Cuello superior estrecho</h3>
+          <p>La tapa superior es la pieza más cara y gruesa. Estrechar el cuello arriba permite usar una tapa más pequeña y ahorrar millones de euros al año.</p>
+        </article>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-can-goto="curve">
+          ← Anterior: La derivada en acción
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-can-goto="factory">
+          Siguiente: Duelo y fábrica →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: DUELO Y FÁBRICA ==================== -->
+  <div class="canlab-panel" data-can-panel="factory" role="tabpanel">
+    <div class="canlab-card">
+      <div class="canlab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Comparativa global e impacto industrial</span>
+          <h2>La <span class="hl-cyan">esfera</span> gana en aluminio… pero pierde en la estantería</h2>
+          <p class="subdesc">
+            Aquí compiten 4 formas distintas que guardan exactamente <strong data-fc-vol-title>330 ml</strong>. Clica cualquiera para ver cuánto aluminio usa y cuánto espacio aprovecha al meterlas dentro de una caja. Después multiplica una pequeña desviación por millones de latas.
+          </p>
+        </div>
+      </div>
+
+      <div class="duel-selector" role="group" aria-label="Seleccionar envase para inspeccionar">
+        <button type="button" class="duel-chip" data-duel-id="sphere">🔵 Esfera</button>
+        <button type="button" class="duel-chip is-active" data-duel-id="ideal-cylinder">⭐ Cilindro óptimo</button>
+        <button type="button" class="duel-chip" data-duel-id="real-can">🥤 Lata clásica</button>
+        <button type="button" class="duel-chip" data-duel-id="cube">🟨 Cubo / Brik</button>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          class="lab-canvas is-clickable"
+          data-canvas-duel
+          aria-label="Comparación a escala de cuatro envases de igual volumen y vista de empaquetado en caja"
+        ></canvas>
+        <div class="canvas-badge-tl" data-dl-badge>Clica cualquier envase para compararlo</div>
+      </div>
+
+      <div class="duel-detail" data-duel-detail>
+        <div class="duel-detail-head">
+          <div>
+            <span class="df-label" data-dl-dim>Ø 7,5 × 7,5 cm</span>
+            <h3 data-dl-name>Cilindro óptimo</h3>
+          </div>
+          <div class="duel-stats-inline">
+            <span class="stat-pill is-lime" data-dl-area>264,4 cm²</span>
+            <span class="stat-pill is-cyan" data-dl-pack>90,7 % caja</span>
+            <span class="stat-pill is-amber" data-dl-diff>0,0 % vs ideal</span>
+          </div>
+        </div>
+        <div class="duel-pros-cons">
+          <p><strong class="hl-lime">Ventaja:</strong> <span data-dl-pros></span></p>
+          <p><strong class="hl-rose">Desventaja:</strong> <span data-dl-cons></span></p>
+        </div>
+      </div>
+
+      <div class="factory-divider">
+        <span>🏭 Calculadora de fábrica · ¿Cuánto cuesta equivocarse por un poco?</span>
+      </div>
+
+      <div class="factory-panel">
+        <div class="factory-controls">
+          <div class="sb-group">
+            <span class="sb-label">Forma que fabricas (frente al óptimo h = 2r)</span>
+            <div class="fc-btn-grid">
+              <button type="button" class="mini-btn" data-fc-shape="opt">⭐ Óptima</button>
+              <button type="button" class="mini-btn is-active" data-fc-shape="real">🥤 Lata real</button>
+              <button type="button" class="mini-btn" data-fc-shape="wide">+1 cm ancha</button>
+              <button type="button" class="mini-btn" data-fc-shape="thin">−1 cm fina</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Escala de producción</span>
+            <div class="fc-btn-grid">
+              <button type="button" class="mini-btn" data-fc-count="1">1 lata</button>
+              <button type="button" class="mini-btn" data-fc-count="1000000">1 millón</button>
+              <button type="button" class="mini-btn is-active" data-fc-count="1000000000">1.000 M</button>
+              <button type="button" class="mini-btn" data-fc-count="350000000000">350.000 M · mundial</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="factory-metrics">
+          <div class="fm-card">
+            <span>Desviación por lata</span>
+            <strong class="hl-amber" data-fc-per-can>+0,13 g (+1,5 %)</strong>
+            <small data-fc-per-area>+4,0 cm² de chapa extra</small>
+          </div>
+          <div class="fm-card is-highlight">
+            <span>Aluminio extra en total</span>
+            <strong class="hl-rose" data-fc-tons>131 toneladas</strong>
+            <small data-fc-tons-note>Con el mismo espesor lateral de 0,12 mm</small>
+          </div>
+          <div class="fm-card">
+            <span>Chapa en campos de fútbol</span>
+            <strong class="hl-cyan" data-fc-fields>56 campos</strong>
+            <small>De superficie de aluminio (7.140 m² c/u)</small>
+          </div>
+        </div>
+
+        <div class="factory-bar-wrap" aria-hidden="true">
+          <div class="fbar-row">
+            <span class="fbar-lbl">Óptima (h = 2r)</span>
+            <div class="fbar-track"><div class="fbar-fill is-lime" data-fc-bar-opt style="width: 90%"></div></div>
+            <span class="fbar-val" data-fc-bar-opt-txt>100 %</span>
+          </div>
+          <div class="fbar-row">
+            <span class="fbar-lbl" data-fc-bar-cur-lbl>Tu elección</span>
+            <div class="fbar-track"><div class="fbar-fill is-rose" data-fc-bar-cur style="width: 91.5%"></div></div>
+            <span class="fbar-val" data-fc-bar-cur-txt>101,5 %</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>Conclusión: la derivada vale dinero (y toneladas de metal)</strong>
+        <p>
+          En una sola lata, un <code>1,5 %</code> extra apenas se nota. Pero en un mundo que fabrica cientos de miles de millones de latas cada año, optimizar un par de milímetros usando <strong>derivadas</strong> ahorra miles de toneladas de aluminio y energía en cada temporada.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-can-goto="real">
+          ← Anterior: El secreto real
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-can-goto="shape">
+          ↺ Volver al Paso 1
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    HEX_STAMPING_WASTE,
+    canAreaDerivative,
+    canAreas,
+    canHeight,
+    canMassGrams,
+    compareContainers,
+    factoryImpact,
+    optimalCan,
+    type ContainerId,
+  } from '../lib/sodaCanMath';
+
+  const root = document.querySelector<HTMLElement>('[data-can-lab]');
+  if (root) {
+    const fmt = (n: number, dec = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    const fmtInt = (n: number) => Math.round(n).toLocaleString('es-ES');
+
+    // Estado compartido del laboratorio
+    let volume = 330;
+    let radius = 3.3;
+    let showCurveParts = false;
+    let lidFactor = 1.75;
+    let includeHex = false;
+    let selectedDuel: ContainerId = 'ideal-cylinder';
+    let factoryShape: 'opt' | 'real' | 'wide' | 'thin' = 'real';
+    let factoryCount = 1_000_000_000;
+    let activeTab = 'shape';
+
+    const realRadiusFor = (v: number) => 3.3 * Math.cbrt(v / 330);
+
+    // Helper HiDPI canvas
+    function setupCanvas(canvas: HTMLCanvasElement, logicalW: number, logicalH: number) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(logicalW * dpr);
+      const targetH = Math.round(logicalH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, logicalW, logicalH);
+      return ctx;
+    }
+
+    function drawRoundRect(
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      r: number,
+    ) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // Dibuja una lata cilíndrica metálica 3D sombreada
+    function drawMetallicCan(
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      pxW: number,
+      pxH: number,
+      opts?: { highlightOpt?: boolean; ghost?: boolean; label?: string; showDetails?: boolean },
+    ) {
+      const rx = pxW / 2;
+      const ry = Math.max(4, Math.min(18, pxW * 0.145));
+      const topY = cy - pxH / 2 + ry * 0.4;
+      const botY = cy + pxH / 2 - ry * 0.4;
+
+      if (opts?.ghost) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.78)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.moveTo(cx - rx, topY);
+        ctx.lineTo(cx - rx, botY);
+        ctx.moveTo(cx + rx, topY);
+        ctx.lineTo(cx + rx, botY);
+        ctx.ellipse(cx, botY, rx, ry, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // Sombra en suelo
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(cx, botY + ry + 6, rx * 1.1, ry * 0.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Halo óptimo
+      if (opts?.highlightOpt) {
+        ctx.save();
+        const glow = ctx.createRadialGradient(cx, cy, rx * 0.3, cx, cy, Math.max(rx, pxH / 2) * 1.35);
+        glow.addColorStop(0, 'rgba(163, 230, 53, 0.28)');
+        glow.addColorStop(1, 'rgba(163, 230, 53, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(rx, pxH / 2) * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Cuerpo cilíndrico
+      const bodyGrad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+      if (opts?.highlightOpt) {
+        bodyGrad.addColorStop(0, '#1a2e05');
+        bodyGrad.addColorStop(0.22, '#65a30d');
+        bodyGrad.addColorStop(0.4, '#bef264');
+        bodyGrad.addColorStop(0.58, '#4d7c0f');
+        bodyGrad.addColorStop(0.86, '#365314');
+        bodyGrad.addColorStop(1, '#142605');
+      } else {
+        bodyGrad.addColorStop(0, '#450a0a');
+        bodyGrad.addColorStop(0.22, '#dc2626');
+        bodyGrad.addColorStop(0.4, '#f87171');
+        bodyGrad.addColorStop(0.56, '#b91c1c');
+        bodyGrad.addColorStop(0.86, '#7f1d1d');
+        bodyGrad.addColorStop(1, '#310606');
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, topY);
+      ctx.lineTo(cx - rx, botY);
+      ctx.ellipse(cx, botY, rx, ry, 0, Math.PI, 0, true);
+      ctx.lineTo(cx + rx, topY);
+      ctx.closePath();
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+
+      // Base metálica inferior
+      const metalGrad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+      metalGrad.addColorStop(0, '#475569');
+      metalGrad.addColorStop(0.32, '#f1f5f9');
+      metalGrad.addColorStop(0.6, '#cbd5e1');
+      metalGrad.addColorStop(1, '#334155');
+
+      const rimH = Math.min(8, Math.max(4, pxH * 0.055));
+      ctx.beginPath();
+      ctx.ellipse(cx, botY, rx, ry, 0, 0, Math.PI);
+      ctx.ellipse(cx, botY - rimH, rx, ry * 0.92, 0, 0, Math.PI, true);
+      ctx.closePath();
+      ctx.fillStyle = metalGrad;
+      ctx.fill();
+
+      // Franja decorativa diagonal blanca
+      if (pxH > 42 && pxW > 28) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cx - rx, topY + 6, rx * 2, Math.max(0, botY - topY - rimH - 10));
+        ctx.clip();
+        ctx.fillStyle = opts?.highlightOpt ? 'rgba(236, 252, 203, 0.24)' : 'rgba(255, 247, 237, 0.22)';
+        const waveY = (topY + botY) / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - rx, waveY + 4);
+        ctx.quadraticCurveTo(cx - rx * 0.35, waveY - 12, cx, waveY + 2);
+        ctx.quadraticCurveTo(cx + rx * 0.35, waveY + 14, cx + rx, waveY - 4);
+        ctx.lineTo(cx + rx, waveY + 10);
+        ctx.quadraticCurveTo(cx + rx * 0.35, waveY + 24, cx, waveY + 12);
+        ctx.quadraticCurveTo(cx - rx * 0.35, waveY - 2, cx - rx, waveY + 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Reflejo vertical
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        drawRoundRect(ctx, cx - rx * 0.56, topY + 4, Math.max(2, rx * 0.14), botY - topY - rimH - 12, 3);
+        ctx.fill();
+
+        if (opts?.showDetails) {
+          // Gotitas de condensación
+          ctx.fillStyle = 'rgba(255,255,255,0.48)';
+          [
+            [0.34, 0.26, 2.2],
+            [0.48, 0.62, 1.8],
+            [-0.22, 0.72, 1.7],
+            [0.2, 0.8, 1.4],
+          ].forEach(([ox, oy, rad]) => {
+            ctx.beginPath();
+            ctx.arc(cx + rx * ox, topY + (botY - topY) * oy, rad, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        if (opts?.label && pxH > 54) {
+          ctx.fillStyle = opts.highlightOpt ? '#05210f' : '#fff7ed';
+          ctx.font = '800 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(opts.label, cx, waveY + 6);
+        }
+        ctx.restore();
+      }
+
+      // Tapa superior metálica
+      ctx.beginPath();
+      ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = metalGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Interior hundido de la tapa + anilla
+      ctx.beginPath();
+      ctx.ellipse(cx, topY, rx * 0.84, ry * 0.78, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (rx > 14) {
+        ctx.beginPath();
+        ctx.ellipse(cx, topY, rx * 0.24, ry * 0.3, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+    }
+
+    // ==================== PESTAÑAS ====================
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-can-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-can-panel]');
+
+    const renderActiveTab = () => {
+      if (activeTab === 'shape') renderShape();
+      else if (activeTab === 'curve') renderCurve();
+      else if (activeTab === 'real') renderReal();
+      else if (activeTab === 'factory') renderFactory();
+    };
+
+    const setTab = (tabId: string) => {
+      activeTab = tabId;
+      tabs.forEach((t) => {
+        const on = t.dataset.canTab === tabId;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => {
+        p.classList.toggle('is-active', p.dataset.canPanel === tabId);
+      });
+      renderActiveTab();
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => setTab(t.dataset.canTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-can-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        setTab(b.dataset.canGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Sincronizar sliders de radio y etiquetas de volumen
+    const shRInput = root.querySelector<HTMLInputElement>('[data-sh-r]')!;
+    const cvRInput = root.querySelector<HTMLInputElement>('[data-cv-r]')!;
+    const shRLbl = root.querySelector<HTMLElement>('[data-sh-r-lbl]')!;
+    const cvRLbl = root.querySelector<HTMLElement>('[data-cv-r-lbl]')!;
+    const shVolTitle = root.querySelector<HTMLElement>('[data-sh-vol-title]')!;
+    const fcVolTitle = root.querySelector<HTMLElement>('[data-fc-vol-title]')!;
+
+    const syncRadiusUI = () => {
+      shRInput.value = radius.toFixed(2);
+      cvRInput.value = radius.toFixed(2);
+      shRLbl.textContent = `${fmt(radius, 2)} cm`;
+      cvRLbl.textContent = `${fmt(radius, 2)} cm`;
+    };
+
+    // ==================== PASO 01: MOLDEA LA LATA ====================
+    const shapeCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-shape]')!;
+    const shDimEl = root.querySelector<HTMLElement>('[data-sh-dim]')!;
+    const shAreaEl = root.querySelector<HTMLElement>('[data-sh-area]')!;
+    const shSplitEl = root.querySelector<HTMLElement>('[data-sh-split]')!;
+    const shBadgeEl = root.querySelector<HTMLElement>('[data-sh-badge]')!;
+
+    const renderShape = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(shapeCanvas, W, H);
+      const opt = optimalCan(volume, 1, false);
+      const info = canAreas(volume, radius);
+      const extraPct = ((info.totalAreaCm2 - opt.areas.totalAreaCm2) / opt.areas.totalAreaCm2) * 100;
+      const isNearOpt = Math.abs(info.ratioHD - 1) < 0.045;
+
+      // Fondo sutil con cuadrícula
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.07)';
+      ctx.lineWidth = 1;
+      for (let x = 20; x < W; x += 36) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = 20; y < H; y += 36) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      // Divisor central
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(355, 30);
+      ctx.lineTo(355, H - 24);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Títulos de zona
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LATA 3D A ESCALA', 178, 46);
+      ctx.fillText('DESARROLLO PLANO EN CHAPA (2 TAPAS + PARED)', 588, 46);
+
+      // Zona izquierda: Lata 3D a escala real (con tope suave para tubos extremos)
+      const pxPerCm = Math.min(20, 260 / Math.max(info.heightCm, 10), 170 / Math.max(info.diameterCm, 8));
+      const canPxW = Math.max(24, info.diameterCm * pxPerCm);
+      const canPxH = Math.max(22, info.heightCm * pxPerCm);
+      const canCx = 186;
+      const canCy = 228;
+
+      drawMetallicCan(ctx, canCx, canCy, canPxW, canPxH, {
+        highlightOpt: isNearOpt,
+        label: `${volume} ml`,
+        showDetails: true,
+      });
+
+      // Cotas h y 2r
+      const leftX = canCx - canPxW / 2 - 22;
+      const topY = canCy - canPxH / 2;
+      const botY = canCy + canPxH / 2;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(leftX, topY);
+      ctx.lineTo(leftX, botY);
+      ctx.moveTo(leftX - 5, topY);
+      ctx.lineTo(leftX + 5, topY);
+      ctx.moveTo(leftX - 5, botY);
+      ctx.lineTo(leftX + 5, botY);
+      ctx.stroke();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '800 12px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`h=${fmt(info.heightCm)}`, leftX - 8, canCy + 4);
+
+      const dY = botY + 26;
+      ctx.strokeStyle = '#bef264';
+      ctx.beginPath();
+      ctx.moveTo(canCx - canPxW / 2, dY);
+      ctx.lineTo(canCx + canPxW / 2, dY);
+      ctx.moveTo(canCx - canPxW / 2, dY - 5);
+      ctx.lineTo(canCx - canPxW / 2, dY + 5);
+      ctx.moveTo(canCx + canPxW / 2, dY - 5);
+      ctx.lineTo(canCx + canPxW / 2, dY + 5);
+      ctx.stroke();
+      ctx.fillStyle = '#bef264';
+      ctx.textAlign = 'center';
+      ctx.fillText(`2r = ${fmt(info.diameterCm)} cm`, canCx, dY + 18);
+
+      // Zona derecha: Desarrollo plano (2 círculos tapas + rectángulo 2πr × h)
+      const circCm = 2 * Math.PI * radius;
+      const netScale = Math.min(10.5, 395 / Math.max(circCm, 22), 185 / Math.max(info.heightCm, 12));
+      const rectW = circCm * netScale;
+      const rectH = info.heightCm * netScale;
+      const lidR = Math.max(6, radius * netScale);
+
+      const centerX = 588;
+      const totalNetH = rectH + lidR * 4 + 24;
+      const startY = Math.max(68, (H - totalNetH) / 2 + 12);
+
+      // Tapa superior
+      const topLidCy = startY + lidR;
+      ctx.beginPath();
+      ctx.arc(centerX, topLidCy, lidR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Tapa inferior
+      const rectY = startY + lidR * 2 + 10;
+      const botLidCy = rectY + rectH + 10 + lidR;
+      ctx.beginPath();
+      ctx.arc(centerX, botLidCy, lidR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Rectángulo lateral
+      const rectX = centerX - rectW / 2;
+      ctx.fillStyle = isNearOpt ? 'rgba(163, 230, 53, 0.24)' : 'rgba(56, 189, 248, 0.18)';
+      ctx.fillRect(rectX, rectY, rectW, rectH);
+      ctx.strokeStyle = isNearOpt ? '#a3e635' : '#38bdf8';
+      ctx.lineWidth = isNearOpt ? 2.6 : 2;
+      ctx.strokeRect(rectX, rectY, rectW, rectH);
+
+      // Etiquetas dentro/junto al desarrollo
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`2 tapas: ${fmt(info.lidsAreaCm2)} cm² (${fmt(info.lidsSharePct)} %)`, centerX, Math.min(H - 16, Math.max(botLidCy + lidR + 18, 392)));
+
+      ctx.fillStyle = isNearOpt ? '#ecfccb' : '#bae6fd';
+      ctx.font = '700 11px ui-monospace, monospace';
+      if (rectH > 22) {
+        ctx.fillText(`Pared: ${fmt(circCm)} × ${fmt(info.heightCm)} cm = ${fmt(info.lateralAreaCm2)} cm²`, centerX, rectY + rectH / 2 + 4);
+      } else {
+        ctx.fillText(`Pared: ${fmt(info.lateralAreaCm2)} cm²`, centerX, rectY - 5);
+      }
+
+      if (isNearOpt) {
+        drawRoundRect(ctx, centerX - 110, H - 56, 220, 26, 13);
+        ctx.fillStyle = '#a3e635';
+        ctx.fill();
+        ctx.fillStyle = '#05210f';
+        ctx.font = '800 11px ui-monospace, monospace';
+        ctx.fillText('⭐ ¡ÓPTIMA! h ≈ 2r (1/3 y 2/3)', centerX, H - 39);
+      }
+
+      // Métricas en sidebar
+      shDimEl.textContent = `${fmt(info.diameterCm)} × ${fmt(info.heightCm)} cm`;
+      const extraTxt = extraPct < 0.08 ? '¡Mínimo!' : `+${fmt(extraPct)} %`;
+      shAreaEl.textContent = `${fmt(info.totalAreaCm2)} cm² (${extraTxt})`;
+      shAreaEl.className = extraPct < 0.5 ? 'hl-lime' : extraPct > 8 ? 'hl-rose' : 'hl-amber';
+      shSplitEl.textContent = `${fmt(info.lidsSharePct)} % / ${fmt(info.lateralSharePct)} %`;
+      shBadgeEl.textContent = `${isNearOpt ? '⭐ Óptima' : '🥫'} ${volume} ml · h / 2r = ${fmt(info.ratioHD, 2)}`;
+    };
+
+    // ==================== PASO 02: LA DERIVADA EN ACCIÓN ====================
+    const curveCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-curve]')!;
+    const cvSlopeEl = root.querySelector<HTMLElement>('[data-cv-slope]')!;
+    const cvAreaEl = root.querySelector<HTMLElement>('[data-cv-area]')!;
+    const cvRatioEl = root.querySelector<HTMLElement>('[data-cv-ratio]')!;
+    const cvBadgeEl = root.querySelector<HTMLElement>('[data-cv-badge]')!;
+
+    const CURVE_MIN_R = 1.8;
+    const CURVE_MAX_R = 6.0;
+    const padL = 74;
+    const padR = 36;
+    const padT = 46;
+    const padB = 58;
+
+    const renderCurve = () => {
+      const W = 820;
+      const H = 440;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const ctx = setupCanvas(curveCanvas, W, H);
+
+      const opt = optimalCan(volume, 1, false);
+      const minA = opt.areas.totalAreaCm2;
+      const maxA = Math.min(minA * 2.35, Math.max(canAreas(volume, CURVE_MIN_R).totalAreaCm2, canAreas(volume, CURVE_MAX_R).totalAreaCm2) * 1.04);
+      const yMin = showCurveParts ? 0 : Math.floor((minA * 0.85) / 10) * 10;
+      const yMax = Math.ceil(maxA / 20) * 20;
+
+      const xOf = (r: number) => padL + ((r - CURVE_MIN_R) / (CURVE_MAX_R - CURVE_MIN_R)) * plotW;
+      const yOf = (a: number) => padT + plotH - ((a - yMin) / (yMax - yMin)) * plotH;
+
+      // Fondo
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Rejilla
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 5; g++) {
+        const val = yMin + ((yMax - yMin) * g) / 5;
+        const gy = yOf(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(W - padR, gy);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${Math.round(val)}`, padL - 10, gy + 4);
+      }
+
+      for (let rv = 2; rv <= 6; rv += 0.5) {
+        const gx = xOf(rv);
+        ctx.beginPath();
+        ctx.moveTo(gx, padT);
+        ctx.lineTo(gx, H - padB);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${fmt(rv, 1)}`, gx, H - padB + 20);
+      }
+
+      // Etiquetas de ejes
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Radio r de la lata (cm)', padL + plotW / 2, H - 14);
+      ctx.save();
+      ctx.translate(20, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Superficie de chapa A (cm²)', 0, 0);
+      ctx.restore();
+
+      // Ejes principales
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, H - padB);
+      ctx.lineTo(W - padR, H - padB);
+      ctx.stroke();
+
+      // Guía vertical en r*
+      const optX = xOf(opt.radiusCm);
+      const optY = yOf(minA);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(optX, optY);
+      ctx.lineTo(optX, H - padB);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`r* = ${fmt(opt.radiusCm, 2)}`, optX, H - padB + 36);
+
+      // Clip interior de la gráfica
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, plotW, plotH);
+      ctx.clip();
+
+      // Curvas opcionales Tapas y Pared
+      if (showCurveParts) {
+        ctx.lineWidth = 2.1;
+        ctx.setLineDash([6, 4]);
+
+        // Tapas 2πr² (ámbar)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const rr = CURVE_MIN_R + ((CURVE_MAX_R - CURVE_MIN_R) * i) / 140;
+          const yy = yOf(2 * Math.PI * rr * rr);
+          if (i === 0) ctx.moveTo(xOf(rr), yy);
+          else ctx.lineTo(xOf(rr), yy);
+        }
+        ctx.stroke();
+
+        // Pared 2V/r (cian)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const rr = CURVE_MIN_R + ((CURVE_MAX_R - CURVE_MIN_R) * i) / 140;
+          const yy = yOf((2 * volume) / rr);
+          if (i === 0) ctx.moveTo(xOf(rr), yy);
+          else ctx.lineTo(xOf(rr), yy);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Curva total A(r) (lima brillante)
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const rr = CURVE_MIN_R + ((CURVE_MAX_R - CURVE_MIN_R) * i) / 160;
+        const yy = yOf(canAreas(volume, rr).totalAreaCm2);
+        if (i === 0) ctx.moveTo(xOf(rr), yy);
+        else ctx.lineTo(xOf(rr), yy);
+      }
+      ctx.stroke();
+
+      // Punto mínimo r*
+      ctx.beginPath();
+      ctx.arc(optX, optY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Recta tangente en vivo
+      const curInfo = canAreas(volume, radius);
+      const slope = canAreaDerivative(volume, radius);
+      const isFlat = Math.abs(slope) <= 1.2;
+      const tanColor = isFlat ? '#fde047' : slope < 0 ? '#fb7185' : '#fbbf24';
+
+      const px = xOf(radius);
+      const py = yOf(curInfo.totalAreaCm2);
+      const dr = 0.72;
+      const x1 = xOf(radius - dr);
+      const y1 = yOf(curInfo.totalAreaCm2 - slope * dr);
+      const x2 = xOf(radius + dr);
+      const y2 = yOf(curInfo.totalAreaCm2 + slope * dr);
+
+      ctx.strokeStyle = tanColor;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Punto actual
+      ctx.beginPath();
+      ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = tanColor;
+      ctx.fill();
+      ctx.strokeStyle = '#041217';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Leyenda si se muestran las componentes
+      if (showCurveParts) {
+        drawRoundRect(ctx, padL + 14, padT + 12, 232, 54, 10);
+        ctx.fillStyle = 'rgba(4, 18, 23, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#a3e635';
+        ctx.fillText('— Total A(r) = 2πr² + 2V/r', padL + 26, padT + 30);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('--- Tapas (2πr²)', padL + 26, padT + 46);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('--- Pared (2V/r)', padL + 140, padT + 46);
+      }
+
+      // Mini vista previa de la lata en esquina superior derecha
+      const cardX = W - padR - 134;
+      const cardY = padT + 10;
+      drawRoundRect(ctx, cardX, cardY, 124, 124, 12);
+      ctx.fillStyle = 'rgba(6, 26, 33, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isFlat ? '#fde047' : 'rgba(163, 230, 53, 0.38)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      const miniScale = Math.min(8.5, 76 / Math.max(curInfo.heightCm, 9), 76 / Math.max(curInfo.diameterCm, 8));
+      drawMetallicCan(
+        ctx,
+        cardX + 62,
+        cardY + 56,
+        Math.max(16, curInfo.diameterCm * miniScale),
+        Math.max(16, curInfo.heightCm * miniScale),
+        { highlightOpt: isFlat },
+      );
+      ctx.fillStyle = isFlat ? '#fde047' : '#cbd5e1';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${fmt(curInfo.diameterCm)}×${fmt(curInfo.heightCm)} cm`, cardX + 62, cardY + 114);
+
+      // Sidebar metrics
+      cvSlopeEl.textContent = `${slope >= 0 ? '+' : '−'}${fmt(Math.abs(slope))} cm²/cm`;
+      cvSlopeEl.className = isFlat ? 'hl-lime' : slope < 0 ? 'hl-rose' : 'hl-amber';
+      cvAreaEl.textContent = `${fmt(curInfo.totalAreaCm2)} cm²`;
+      cvRatioEl.textContent = `${fmt(curInfo.ratioHD, 2)}${isFlat ? ' (¡h = 2r!)' : ''}`;
+      cvBadgeEl.textContent = isFlat
+        ? '⭐ Tangente horizontal · A\'(r) = 0'
+        : slope < 0
+          ? '↘ Pendiente negativa · Hazla más ancha'
+          : '↗ Pendiente positiva · Hazla más fina';
+    };
+
+    // Interacción directa arrastrando sobre la gráfica de derivada
+    let draggingCurve = false;
+    const setRadiusFromPointer = (ev: PointerEvent) => {
+      const rect = curveCanvas.getBoundingClientRect();
+      const xLogical = ((ev.clientX - rect.left) / rect.width) * 820;
+      const frac = Math.max(0, Math.min(1, (xLogical - padL) / (820 - padL - padR)));
+      const next = CURVE_MIN_R + frac * (CURVE_MAX_R - CURVE_MIN_R);
+      radius = Math.round(next * 20) / 20;
+      syncRadiusUI();
+      renderCurve();
+    };
+    curveCanvas.addEventListener('pointerdown', (ev) => {
+      draggingCurve = true;
+      curveCanvas.setPointerCapture(ev.pointerId);
+      setRadiusFromPointer(ev);
+    });
+    curveCanvas.addEventListener('pointermove', (ev) => {
+      if (draggingCurve) setRadiusFromPointer(ev);
+    });
+    curveCanvas.addEventListener('pointerup', () => { draggingCurve = false; });
+    curveCanvas.addEventListener('pointercancel', () => { draggingCurve = false; });
+
+    // ==================== PASO 03: EL SECRETO REAL ====================
+    const realCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-real]')!;
+    const rlKInput = root.querySelector<HTMLInputElement>('[data-rl-k]')!;
+    const rlKLbl = root.querySelector<HTMLElement>('[data-rl-k-lbl]')!;
+    const rlHexBtn = root.querySelector<HTMLButtonElement>('[data-rl-hex]')!;
+    const rlRatioEl = root.querySelector<HTMLElement>('[data-rl-ratio]')!;
+    const rlDimEl = root.querySelector<HTMLElement>('[data-rl-dim]')!;
+    const rlMassEl = root.querySelector<HTMLElement>('[data-rl-mass]')!;
+    const rlBadgeEl = root.querySelector<HTMLElement>('[data-rl-badge]')!;
+
+    const renderReal = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(realCanvas, W, H);
+
+      const ideal = optimalCan(volume, 1, false);
+      const weighted = optimalCan(volume, lidFactor, includeHex);
+      const realR = realRadiusFor(volume);
+      const realH = canHeight(volume, realR);
+      const scale = Math.min(18.5, 225 / Math.max(weighted.heightCm, realH, ideal.heightCm, 10));
+
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      // Rejilla sutil
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 24; x < W; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+
+      const floorY = 338;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(40, floorY);
+      ctx.lineTo(540, floorY);
+      ctx.stroke();
+
+      // Etiquetas de las 2 latas comparadas
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('IDEAL (k = 1,0×)', 155, 64);
+      ctx.fillText(`OPTIMIZADA (k = ${fmt(weighted.kEff, 2)}×)`, 390, 64);
+
+      // Lata ideal
+      const idW = ideal.diameterCm * scale;
+      const idH = ideal.heightCm * scale;
+      drawMetallicCan(ctx, 155, floorY - idH / 2, idW, idH, { highlightOpt: true, label: 'h = 2r' });
+      ctx.fillStyle = '#bef264';
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(`Ø ${fmt(ideal.diameterCm)} × ${fmt(ideal.heightCm)} cm`, 155, floorY + 26);
+
+      // Lata optimizada + silueta real punteada
+      const wW = weighted.diameterCm * scale;
+      const wH = weighted.heightCm * scale;
+      const rW = realR * 2 * scale;
+      const rH = realH * scale;
+
+      drawMetallicCan(ctx, 390, floorY - wH / 2, wW, wH, { label: `h=${fmt(weighted.kEff, 2)}·2r` });
+      drawMetallicCan(ctx, 390, floorY - rH / 2, rW, rH, { ghost: true });
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(`Ø ${fmt(weighted.diameterCm)} × ${fmt(weighted.heightCm)} cm`, 390, floorY + 26);
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.fillText(`--- Lata clásica: Ø ${fmt(realR * 2)} × ${fmt(realH)} cm`, 390, floorY + 46);
+
+      // Panel derecho: Corte transversal del grosor + recorte hexagonal opcional
+      drawRoundRect(ctx, 560, 44, 232, 352, 14);
+      ctx.fillStyle = 'rgba(7, 24, 32, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CORTE DEL METAL (AMPLIADO)', 676, 72);
+
+      // Tapa gruesa vs pared fina
+      const thickTopPx = Math.min(26, 7 * lidFactor);
+      ctx.fillStyle = '#fbbf24';
+      drawRoundRect(ctx, 594, 108, 164, thickTopPx, 4);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Tapa superior · ${fmt(lidFactor, 2)}× grosor`, 594, 100);
+
+      // Pared lateral fina (bajada vertical)
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(594, 108 + thickTopPx, 7, 100);
+      ctx.fillRect(751, 108 + thickTopPx, 7, 100);
+      ctx.fillStyle = '#bae6fd';
+      ctx.textAlign = 'center';
+      ctx.fillText('Pared lateral', 676, 168);
+      ctx.fillText('~0,10 mm (1,0×)', 676, 184);
+
+      // Nota presión
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.fillText('Gas CO₂ ≈ 3–4 atmósferas', 676, 206);
+
+      // Mini muestra de troquelado hexagonal de tapas
+      ctx.fillStyle = includeHex ? '#a3e635' : '#64748b';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.fillText(includeHex ? 'TROQUELADO HEX (+10,3 %)' : 'SIN RECORTE DE CHAPA', 676, 252);
+
+      drawRoundRect(ctx, 592, 264, 168, 108, 10);
+      ctx.fillStyle = includeHex ? 'rgba(251, 113, 133, 0.2)' : 'rgba(15, 23, 42, 0.55)';
+      ctx.fill();
+      ctx.strokeStyle = includeHex ? 'rgba(251, 113, 133, 0.5)' : 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const cr = 18;
+      const rowH = cr * Math.sqrt(3);
+      for (let row = 0; row < 3; row++) {
+        const y = 286 + row * rowH;
+        const offset = row % 2 === 1 ? cr : 0;
+        for (let col = 0; col < 4; col++) {
+          const x = 614 + col * (cr * 2) + offset;
+          if (x > 744 || y > 356) continue;
+          ctx.beginPath();
+          ctx.arc(x, y, cr - 0.8, 0, Math.PI * 2);
+          ctx.fillStyle = includeHex ? '#fbbf24' : 'rgba(251, 191, 36, 0.32)';
+          ctx.fill();
+          ctx.strokeStyle = '#041217';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      if (includeHex) {
+        ctx.fillStyle = '#fecdd3';
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.fillText(`Chatarra entre discos: +${fmt((HEX_STAMPING_WASTE - 1) * 100, 1)} %`, 676, 386);
+      }
+
+      // Sidebar metrics
+      rlKLbl.textContent = `${fmt(lidFactor, 2)}×`;
+      rlRatioEl.textContent = `${fmt(weighted.ratioHD, 2)}${includeHex ? ' (con hex)' : ''}`;
+      rlDimEl.textContent = `${fmt(weighted.diameterCm)} × ${fmt(weighted.heightCm)} cm`;
+      rlMassEl.textContent = `${fmt(weighted.mass.totalMassG, 2)} g`;
+      rlBadgeEl.textContent = `k efectivo = ${fmt(weighted.kEff, 2)}× · h* / 2r* = ${fmt(weighted.ratioHD, 2)}`;
+    };
+
+    // ==================== PASO 04: DUELO Y FÁBRICA ====================
+    const duelCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-duel]')!;
+    const dlDimEl = root.querySelector<HTMLElement>('[data-dl-dim]')!;
+    const dlNameEl = root.querySelector<HTMLElement>('[data-dl-name]')!;
+    const dlAreaEl = root.querySelector<HTMLElement>('[data-dl-area]')!;
+    const dlPackEl = root.querySelector<HTMLElement>('[data-dl-pack]')!;
+    const dlDiffEl = root.querySelector<HTMLElement>('[data-dl-diff]')!;
+    const dlProsEl = root.querySelector<HTMLElement>('[data-dl-pros]')!;
+    const dlConsEl = root.querySelector<HTMLElement>('[data-dl-cons]')!;
+    const dlBadgeEl = root.querySelector<HTMLElement>('[data-dl-badge]')!;
+
+    const fcPerCanEl = root.querySelector<HTMLElement>('[data-fc-per-can]')!;
+    const fcPerAreaEl = root.querySelector<HTMLElement>('[data-fc-per-area]')!;
+    const fcTonsEl = root.querySelector<HTMLElement>('[data-fc-tons]')!;
+    const fcFieldsEl = root.querySelector<HTMLElement>('[data-fc-fields]')!;
+    const fcBarOpt = root.querySelector<HTMLElement>('[data-fc-bar-opt]')!;
+    const fcBarCur = root.querySelector<HTMLElement>('[data-fc-bar-cur]')!;
+    const fcBarCurLbl = root.querySelector<HTMLElement>('[data-fc-bar-cur-lbl]')!;
+    const fcBarCurTxt = root.querySelector<HTMLElement>('[data-fc-bar-cur-txt]')!;
+
+    const duelHitBoxes: Array<{ id: ContainerId; x: number; w: number }> = [];
+
+    const renderFactory = () => {
+      const items = compareContainers(volume);
+      const W = 820;
+      const H = 330;
+      const ctx = setupCanvas(duelCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const selected = items.find((i) => i.id === selectedDuel) || items[1];
+      const floorY = 232;
+      const centers = [104, 248, 392, 536];
+      const scale = Math.min(12.2, 118 / Math.cbrt(volume / 330) / 10);
+
+      // Suelo común
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(28, floorY);
+      ctx.lineTo(602, floorY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`4 FORMAS PARA EXACTAMENTE ${volume} ml (A ESCALA)`, 318, 30);
+
+      duelHitBoxes.length = 0;
+
+      items.forEach((item, idx) => {
+        const cx = centers[idx];
+        const active = item.id === selectedDuel;
+        duelHitBoxes.push({ id: item.id, x: cx - 64, w: 128 });
+
+        if (active) {
+          drawRoundRect(ctx, cx - 62, 46, 124, 250, 14);
+          ctx.fillStyle = 'rgba(163, 230, 53, 0.08)';
+          ctx.fill();
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+
+        if (item.id === 'sphere') {
+          const r = Math.cbrt((3 * volume) / (4 * Math.PI)) * scale;
+          const sg = ctx.createRadialGradient(cx - r * 0.3, floorY - r - r * 0.35, r * 0.1, cx, floorY - r, r);
+          sg.addColorStop(0, '#e0f2fe');
+          sg.addColorStop(0.35, '#38bdf8');
+          sg.addColorStop(1, '#0c4a6e');
+          ctx.beginPath();
+          ctx.arc(cx, floorY - r, r, 0, Math.PI * 2);
+          ctx.fillStyle = sg;
+          ctx.fill();
+        } else if (item.id === 'ideal-cylinder') {
+          const opt = optimalCan(volume, 1, false);
+          drawMetallicCan(ctx, cx, floorY - (opt.heightCm * scale) / 2, opt.diameterCm * scale, opt.heightCm * scale, {
+            highlightOpt: true,
+          });
+        } else if (item.id === 'real-can') {
+          const rr = realRadiusFor(volume);
+          const hh = canHeight(volume, rr);
+          drawMetallicCan(ctx, cx, floorY - (hh * scale) / 2, rr * 2 * scale, hh * scale);
+        } else {
+          const a = Math.cbrt(volume) * scale;
+          const x = cx - a / 2;
+          const y = floorY - a;
+          const d = a * 0.24;
+          // Cara frontal
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(x, y, a, a);
+          // Cara superior
+          ctx.fillStyle = '#fcd34d';
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + d, y - d * 0.65);
+          ctx.lineTo(x + a + d, y - d * 0.65);
+          ctx.lineTo(x + a, y);
+          ctx.closePath();
+          ctx.fill();
+          // Cara lateral
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath();
+          ctx.moveTo(x + a, y);
+          ctx.lineTo(x + a + d, y - d * 0.65);
+          ctx.lineTo(x + a + d, y + a - d * 0.65);
+          ctx.lineTo(x + a, y + a);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, a, a);
+        }
+
+        ctx.fillStyle = active ? '#f8fafc' : '#cbd5e1';
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.fillText(item.name, cx, floorY + 26);
+        ctx.fillStyle = item.color;
+        ctx.font = '800 11.5px ui-monospace, monospace';
+        ctx.fillText(`${fmt(item.areaCm2)} cm²`, cx, floorY + 46);
+      });
+
+      // Mini vista derecha: Empaquetado en caja
+      drawRoundRect(ctx, 622, 46, 174, 250, 14);
+      ctx.fillStyle = 'rgba(6, 26, 33, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = selected.color;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.fillText('EN UNA CAJA (VISTA ARRIBA)', 709, 72);
+
+      const boxX = 649;
+      const boxY = 92;
+      const boxS = 120;
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.16)';
+      ctx.fillRect(boxX, boxY, boxS, boxS);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(boxX, boxY, boxS, boxS);
+
+      if (selected.id === 'cube') {
+        const cell = boxS / 3;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(boxX + c * cell + 1, boxY + r * cell + 1, cell - 2, cell - 2);
+          }
+        }
+      } else {
+        const rad = boxS / 6;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            ctx.beginPath();
+            ctx.arc(boxX + rad + c * 2 * rad, boxY + rad + r * 2 * rad, rad - 1, 0, Math.PI * 2);
+            ctx.fillStyle = selected.color;
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.fillStyle = selected.color;
+      ctx.font = '800 15px ui-monospace, monospace';
+      ctx.fillText(`${fmt(selected.packingPct, 1)} %`, 709, 244);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.fillText(selected.id === 'cube' ? 'Cero huecos muertos' : selected.id === 'sphere' ? 'Esferas en 3D (Kepler)' : 'Cilindros (hexagonal)', 709, 264);
+      ctx.fillText(`${fmt(100 - selected.packingPct, 1)} % aire en palé`, 709, 280);
+
+      // Tarjeta detalle del envase
+      dlDimEl.textContent = selected.dimLabel;
+      dlNameEl.textContent = selected.name;
+      dlAreaEl.textContent = `${fmt(selected.areaCm2)} cm²`;
+      dlPackEl.textContent = `${fmt(selected.packingPct, 1)} % caja`;
+      const diffStr = selected.vsIdealPct === 0 ? '0,0 % (referencia)' : `${selected.vsIdealPct > 0 ? '+' : '−'}${fmt(Math.abs(selected.vsIdealPct))} % vs óptimo`;
+      dlDiffEl.textContent = diffStr;
+      dlProsEl.textContent = selected.pros;
+      dlConsEl.textContent = selected.cons;
+      dlBadgeEl.textContent = `${selected.name} · ${fmt(selected.areaCm2)} cm² · ${fmt(selected.packingPct, 1)} % aprovechamiento`;
+
+      root.querySelectorAll<HTMLButtonElement>('[data-duel-id]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.duelId === selectedDuel);
+      });
+
+      // Calculadora de fábrica
+      const opt = optimalCan(volume, 1, false);
+      let testR = opt.radiusCm;
+      let shapeLbl = 'Óptima (h = 2r)';
+      if (factoryShape === 'real') {
+        testR = realRadiusFor(volume);
+        shapeLbl = 'Lata clásica';
+      } else if (factoryShape === 'wide') {
+        testR = opt.radiusCm + 1.0;
+        shapeLbl = 'Óptima + 1 cm';
+      } else if (factoryShape === 'thin') {
+        testR = Math.max(1.8, opt.radiusCm - 1.0);
+        shapeLbl = 'Óptima − 1 cm';
+      }
+
+      const imp = factoryImpact(volume, testR, factoryCount, 1, false);
+      const isZero = Math.abs(imp.extraPct) < 0.05;
+
+      fcPerCanEl.textContent = isZero
+        ? '0,00 g (0,0 %)'
+        : `+${fmt(imp.extraMassPerCanG, 2)} g (+${fmt(imp.extraPct)} %)`;
+      fcPerCanEl.className = isZero ? 'hl-lime' : imp.extraPct > 5 ? 'hl-rose' : 'hl-amber';
+      fcPerAreaEl.textContent = isZero ? 'Mínimo teórico exacto' : `+${fmt(imp.extraAreaPerCanCm2)} cm² de chapa por lata`;
+
+      if (isZero) {
+        fcTonsEl.textContent = '0 toneladas';
+        fcTonsEl.className = 'hl-lime';
+      } else if (imp.totalTons < 0.001) {
+        fcTonsEl.textContent = `${fmt(imp.totalTons * 1_000_000, 2)} g`;
+        fcTonsEl.className = 'hl-amber';
+      } else if (imp.totalTons < 1) {
+        fcTonsEl.textContent = `${fmt(imp.totalTons * 1000, 1)} kg`;
+        fcTonsEl.className = 'hl-amber';
+      } else {
+        fcTonsEl.textContent = `${fmtInt(imp.totalTons)} toneladas`;
+        fcTonsEl.className = imp.totalTons > 100 ? 'hl-rose' : 'hl-amber';
+      }
+
+      if (isZero) {
+        fcFieldsEl.textContent = '0 campos';
+      } else if (imp.footballFields < 0.05) {
+        fcFieldsEl.textContent = `${fmt(imp.extraAreaPerCanCm2 * factoryCount / 10_000, 2)} m²`;
+      } else {
+        fcFieldsEl.textContent = imp.footballFields >= 10
+          ? `${fmtInt(imp.footballFields)} campos`
+          : `${fmt(imp.footballFields, 2)} campos`;
+      }
+
+      // Barras relativas
+      const maxPctBar = Math.max(108, 100 + imp.extraPct);
+      fcBarOpt.style.width = `${(100 / maxPctBar) * 100}%`;
+      fcBarCur.style.width = `${((100 + Math.max(0, imp.extraPct)) / maxPctBar) * 100}%`;
+      fcBarCur.className = isZero ? 'fbar-fill is-lime' : 'fbar-fill is-rose';
+      fcBarCurLbl.textContent = shapeLbl;
+      fcBarCurTxt.textContent = `${fmt(100 + Math.max(0, imp.extraPct))} %`;
+    };
+
+    // Clic directo sobre el canvas de duelo
+    duelCanvas.addEventListener('click', (ev) => {
+      const rect = duelCanvas.getBoundingClientRect();
+      const x = ((ev.clientX - rect.left) / rect.width) * 820;
+      const hit = duelHitBoxes.find((b) => x >= b.x && x <= b.x + b.w);
+      if (hit) {
+        selectedDuel = hit.id;
+        renderFactory();
+      }
+    });
+
+    // ==================== EVENTOS DE CONTROLES ====================
+    root.querySelectorAll<HTMLButtonElement>('[data-vol-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        volume = Number(btn.dataset.volBtn);
+        shVolTitle.textContent = `${volume} ml`;
+        fcVolTitle.textContent = `${volume} ml`;
+        root.querySelectorAll<HTMLButtonElement>('[data-vol-btn]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        radius = Math.round(realRadiusFor(volume) * 20) / 20;
+        syncRadiusUI();
+        renderActiveTab();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-sh-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.shPreset!;
+        const optR = optimalCan(volume, 1, false).radiusCm;
+        if (key === 'real') radius = realRadiusFor(volume);
+        else if (key === 'opt') radius = optR;
+        else if (key === 'tuna') radius = Math.min(6.0, optR * 1.38);
+        else if (key === 'tube') radius = Math.max(1.8, optR * 0.62);
+        radius = Math.round(radius * 20) / 20;
+        root.querySelectorAll<HTMLButtonElement>('[data-sh-preset]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        syncRadiusUI();
+        renderShape();
+      });
+    });
+
+    const onRadiusInput = (val: string) => {
+      radius = Number(val);
+      syncRadiusUI();
+      root.querySelectorAll<HTMLButtonElement>('[data-sh-preset]').forEach((b) => b.classList.remove('is-active'));
+      if (activeTab === 'shape') renderShape();
+      else if (activeTab === 'curve') renderCurve();
+    };
+    shRInput.addEventListener('input', () => onRadiusInput(shRInput.value));
+    cvRInput.addEventListener('input', () => onRadiusInput(cvRInput.value));
+
+    root.querySelector<HTMLButtonElement>('[data-cv-snap]')!.addEventListener('click', () => {
+      radius = optimalCan(volume, 1, false).radiusCm;
+      syncRadiusUI();
+      renderCurve();
+    });
+
+    const cvPartsBtn = root.querySelector<HTMLButtonElement>('[data-cv-parts]')!;
+    cvPartsBtn.addEventListener('click', () => {
+      showCurveParts = !showCurveParts;
+      cvPartsBtn.classList.toggle('is-active', showCurveParts);
+      cvPartsBtn.setAttribute('aria-pressed', String(showCurveParts));
+      renderCurve();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-rl-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lidFactor = Number(btn.dataset.rlPreset);
+        rlKInput.value = String(lidFactor);
+        root.querySelectorAll<HTMLButtonElement>('[data-rl-preset]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderReal();
+      });
+    });
+
+    rlKInput.addEventListener('input', () => {
+      lidFactor = Number(rlKInput.value);
+      root.querySelectorAll<HTMLButtonElement>('[data-rl-preset]').forEach((b) => b.classList.remove('is-active'));
+      renderReal();
+    });
+
+    rlHexBtn.addEventListener('click', () => {
+      includeHex = !includeHex;
+      rlHexBtn.classList.toggle('is-active', includeHex);
+      rlHexBtn.setAttribute('aria-pressed', String(includeHex));
+      renderReal();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-duel-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedDuel = btn.dataset.duelId as ContainerId;
+        renderFactory();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-fc-shape]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        factoryShape = btn.dataset.fcShape as typeof factoryShape;
+        root.querySelectorAll<HTMLButtonElement>('[data-fc-shape]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderFactory();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-fc-count]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        factoryCount = Number(btn.dataset.fcCount);
+        root.querySelectorAll<HTMLButtonElement>('[data-fc-count]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderFactory();
+      });
+    });
+
+    // Redimensionar si cambia el tamaño de ventana
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => renderActiveTab());
+      ro.observe(root);
+    } else {
+      window.addEventListener('resize', () => renderActiveTab(), { passive: true });
+    }
+
+    // Arranque inicial
+    syncRadiusUI();
+    renderShape();
+    renderCurve();
+    renderReal();
+    renderFactory();
+  }
+</script>
+
+<style>
+  .canlab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .canlab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .canlab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .canlab :global(.hl-lime) { color: #a3e635; }
+  .canlab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .canlab :global(.hl-cyan) { color: #38bdf8; }
+  .canlab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .canlab :global(.hl-amber) { color: #fbbf24; }
+  .canlab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .canlab :global(.hl-rose) { color: #fb7185; }
+
+  .canlab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .canlab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.4rem;
+    padding: 0.56rem 0.9rem;
+    white-space: nowrap;
+  }
+  .canlab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.66rem; padding: 0.18rem 0.42rem; }
+
+  .canlab-panel { display: none; }
+  .canlab-panel.is-active { display: block; }
+
+  .canlab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .canlab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 264px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .vol-grid { display: grid; gap: 0.35rem; grid-template-columns: repeat(3, 1fr); }
+  .preset-stack { display: flex; flex-direction: column; gap: 0.38rem; }
+  .fc-btn-grid { display: grid; gap: 0.38rem; grid-template-columns: repeat(2, 1fr); }
+
+  .mini-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.72rem/1.15 var(--mono);
+    padding: 0.5rem 0.35rem;
+  }
+  .mini-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.73rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: flex-start;
+    padding: 0.54rem 0.74rem;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-action-btn.is-primary { background: color-mix(in srgb, var(--world-accent) 16%, var(--bg-raised)); border-color: var(--world-accent); color: var(--world-accent-ink); justify-content: center; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.7rem/1 var(--mono); padding: 0.24rem 0.56rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .canlab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .canlab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .canlab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.84rem/1.15 var(--mono); }
+
+  .canvas-shell { align-items: center; background: #041217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-draggable { cursor: ew-resize; touch-action: none; }
+  .lab-canvas.is-clickable { cursor: pointer; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 22, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  .formula-grid-3, .eng-cards { display: grid; gap: 0.8rem; grid-template-columns: repeat(3, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.92rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .w-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--world-accent);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.95rem 1.1rem;
+  }
+  .w-card.is-con { border-top-color: #f43f5e; }
+  .w-card.is-info { border-top-color: #38bdf8; }
+  .w-kicker { color: var(--muted); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .w-card h3 { color: var(--ink-strong); font-family: var(--display); font-size: 0.98rem; line-height: 1.28; margin: 0; }
+  .w-card p { color: var(--muted); font-size: 0.85rem; line-height: 1.56; margin: 0; }
+
+  .duel-selector { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .duel-chip {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.5rem 0.9rem;
+  }
+  .duel-chip.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .duel-detail {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1rem 1.15rem;
+  }
+  .duel-detail-head { align-items: center; display: flex; flex-wrap: wrap; gap: 0.65rem; justify-content: space-between; }
+  .duel-detail-head h3 { color: var(--ink-strong); font-family: var(--display); font-size: 1.12rem; margin: 0.2rem 0 0; }
+  .duel-stats-inline { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .stat-pill { border-radius: 999px; font: 700 0.72rem/1 var(--mono); padding: 0.34rem 0.68rem; }
+  .stat-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .stat-pill.is-cyan { background: color-mix(in srgb, #38bdf8 18%, transparent); border: 1px solid #38bdf8; color: #0369a1; }
+  :global([data-theme="dark"]) .stat-pill.is-cyan { color: #7dd3fc; }
+  .stat-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .stat-pill.is-amber { color: #fcd34d; }
+  .duel-pros-cons { display: grid; gap: 0.55rem; grid-template-columns: repeat(2, 1fr); }
+  .duel-pros-cons p { color: var(--muted); font-size: 0.87rem; line-height: 1.5; margin: 0; }
+
+  .factory-divider { align-items: center; color: var(--world-accent-ink); display: flex; font: 700 0.72rem/1 var(--mono); gap: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .factory-divider::after { background: var(--line); content: ''; flex: 1; height: 1px; }
+
+  .factory-panel {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.1rem;
+  }
+  .factory-controls { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); }
+  .factory-metrics { display: grid; gap: 0.75rem; grid-template-columns: repeat(3, 1fr); }
+  .fm-card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 0.22rem; padding: 0.8rem 0.95rem; }
+  .fm-card.is-highlight { border-color: color-mix(in srgb, #f43f5e 45%, var(--line)); }
+  .fm-card span { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); text-transform: uppercase; }
+  .fm-card strong { color: var(--ink-strong); font: 800 1.25rem/1.15 var(--mono); }
+  .fm-card small { color: var(--muted); font-size: 0.72rem; }
+
+  .factory-bar-wrap { display: flex; flex-direction: column; gap: 0.5rem; }
+  .fbar-row { align-items: center; display: grid; gap: 0.7rem; grid-template-columns: 126px minmax(0, 1fr) 62px; }
+  .fbar-lbl { color: var(--muted); font: 700 0.7rem/1 var(--mono); }
+  .fbar-track { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 999px; height: 12px; overflow: hidden; }
+  .fbar-fill { border-radius: 999px; height: 100%; transition: width 0.25s ease; }
+  .fbar-fill.is-lime { background: #84cc16; }
+  .fbar-fill.is-rose { background: #f43f5e; }
+  .fbar-val { color: var(--ink-strong); font: 800 0.72rem/1 var(--mono); text-align: right; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-3, .eng-cards, .factory-controls, .factory-metrics, .duel-pros-cons { grid-template-columns: 1fr; }
+    .fbar-row { grid-template-columns: 102px minmax(0, 1fr) 54px; }
+  }
+</style>

@@ -1,0 +1,551 @@
+---
+// Hero editorial único para 10 · Math Stories:
+// «Manuscrito de Tinta, Compás y Luz» — geometría clásica dibujándose en oro y carmín
+// con una lámpara de lectura que sigue al cursor y revela fechas históricas ocultas.
+---
+
+<section class="ms-hero" data-ms-hero aria-label="Math Stories — Revista de divulgación e historia matemática">
+  <div class="ms-atmosphere" aria-hidden="true"></div>
+  <canvas class="ms-canvas" data-ms-canvas aria-hidden="true"></canvas>
+  <div class="ms-grain" aria-hidden="true"></div>
+
+  <div class="ms-overlay">
+    <!-- Cabecera tipográfica de revista (Masthead) -->
+    <div class="ms-masthead-bar">
+      <span class="ms-mh-side">N.º 01 · EDICIÓN INAUGURAL</span>
+      <span class="ms-mh-center">
+        <i class="ms-mh-dot" aria-hidden="true"></i>
+        <span>10 / MATH STORIES</span>
+      </span>
+      <span class="ms-mh-side ms-mh-right">DIVULGACIÓN Y CULTURA</span>
+    </div>
+
+    <!-- Título central monumental -->
+    <div class="ms-center-stage">
+      <h1 class="ms-title">
+        Math <em class="ms-title-italic">Stories</em>
+      </h1>
+      <p class="ms-lead">
+        Detrás de cada fórmula hubo una noche sin dormir, un paseo por un puente
+        o una carta escrita a contrarreloj.
+      </p>
+      <a href="#portada" class="ms-enter-link" data-ms-scroll>
+        <span>Abrir la edición</span>
+        <span aria-hidden="true">↓</span>
+      </a>
+    </div>
+
+    <!-- Barra inferior de salto editorial -->
+    <div class="ms-bottom-bar">
+      <nav class="ms-jump-nav" aria-label="Secciones de la revista">
+        <a href="#portada" class="ms-jump-link" data-ms-jump="all">Portada</a>
+        <span class="ms-jump-sep" aria-hidden="true">·</span>
+        <a href="#sec-biografias" class="ms-jump-link" data-ms-jump="biografias">Biografías</a>
+        <span class="ms-jump-sep" aria-hidden="true">·</span>
+        <a href="#sec-hitos" class="ms-jump-link" data-ms-jump="hitos">Hitos e Ideas</a>
+        <span class="ms-jump-sep" aria-hidden="true">·</span>
+        <a href="#sec-breves" class="ms-jump-link" data-ms-jump="breves">Mitos y Breves</a>
+      </nav>
+      <span class="ms-hint" aria-hidden="true">Mueve el cursor para iluminar el manuscrito</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-ms-hero]');
+  const canvas = hero?.querySelector<HTMLCanvasElement>('[data-ms-canvas]');
+
+  if (hero && canvas) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 1;
+    let height = 1;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let pointerX = -999;
+    let pointerY = -999;
+    let targetX = -999;
+    let targetY = -999;
+    let pointerActive = false;
+    let t = 0;
+    let visible = true;
+    let rafId = 0;
+
+    const ctx = canvas.getContext('2d');
+
+    const annotations = [
+      { rx: 0.14, ry: 0.28, year: '250 a.C.', place: 'Siracusa', glyph: 'π', note: '96 lados' },
+      { rx: 0.84, ry: 0.26, year: '1736', place: 'Königsberg', glyph: 'G', note: '7 puentes' },
+      { rx: 0.16, ry: 0.72, year: '1832', place: 'París', glyph: 'S₅', note: 'Galois' },
+      { rx: 0.83, ry: 0.71, year: '1843', place: 'Londres', glyph: 'N·G', note: 'Ada' },
+      { rx: 0.5, ry: 0.18, year: '1919', place: 'Cambridge', glyph: '1729', note: '1³+12³' },
+    ];
+
+    const resize = () => {
+      const rect = hero.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawCompassPolygon = (cx: number, cy: number, r: number, sides: number, rot: number, alpha: number) => {
+      if (!ctx) return;
+      ctx.save();
+      ctx.strokeStyle = `rgba(245, 158, 11, ${alpha})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(244, 63, 94, ${alpha * 1.15})`;
+      ctx.beginPath();
+      for (let i = 0; i <= sides; i++) {
+        const a = rot + (i / sides) * Math.PI * 2;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawKonigsbergGraph = (cx: number, cy: number, s: number, alpha: number) => {
+      if (!ctx) return;
+      const nodes: Array<[number, number]> = [
+        [cx - s * 0.9, cy],
+        [cx, cy - s * 0.58],
+        [cx, cy + s * 0.58],
+        [cx + s * 0.9, cy],
+      ];
+      ctx.save();
+      ctx.strokeStyle = `rgba(245, 158, 11, ${alpha * 1.1})`;
+      ctx.lineWidth = 1.1;
+      const curves: Array<[number, number, number]> = [
+        [0, 1, -18], [0, 1, 14], [0, 2, -14], [0, 2, 18], [0, 3, 0], [1, 3, -12], [2, 3, 12],
+      ];
+      curves.forEach(([a, b, bend]) => {
+        const [x1, y1] = nodes[a];
+        const [x2, y2] = nodes[b];
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx + bend * 0.35, my + bend, x2, y2);
+        ctx.stroke();
+      });
+      nodes.forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(253, 224, 71, ${alpha * 1.6})`;
+        ctx.fill();
+      });
+      ctx.restore();
+    };
+
+    const drawGaloisPentagram = (cx: number, cy: number, r: number, rot: number, alpha: number) => {
+      if (!ctx) return;
+      ctx.save();
+      ctx.strokeStyle = `rgba(244, 63, 94, ${alpha * 1.15})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        const idx = (i * 2) % 5;
+        const a = rot + (idx / 5) * Math.PI * 2 - Math.PI / 2;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawGoldenSpiral = (cx: number, cy: number, maxR: number, alpha: number) => {
+      if (!ctx) return;
+      ctx.save();
+      ctx.strokeStyle = `rgba(245, 158, 11, ${alpha})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const th = i * 0.085 + t * 0.06;
+        const rad = maxR * Math.exp(0.115 * (th - 15.3));
+        if (rad > maxR * 1.2) break;
+        const px = cx + Math.cos(th) * rad;
+        const py = cy + Math.sin(th) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawFrame = () => {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+
+      // Cuadrícula sutil de página de manuscrito
+      const step = 64;
+      ctx.strokeStyle = 'rgba(255, 228, 230, 0.032)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = step; x < width; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      }
+      for (let y = step; y < height; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+      ctx.stroke();
+
+      // Arcos de compás monumentales muy sutiles en el centro
+      const cx = width / 2;
+      const cy = height / 2;
+      const baseR = Math.min(width, height) * 0.42;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.09)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.08)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 1.24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Dibujos clásicos en las esquinas
+      const isCompact = width < 700;
+      const sc = isCompact ? 0.65 : 1;
+      drawCompassPolygon(width * 0.14, height * 0.28, 56 * sc, 12, t * 0.11, 0.18);
+      drawKonigsbergGraph(width * 0.84, height * 0.26, 48 * sc, 0.18);
+      drawGaloisPentagram(width * 0.16, height * 0.72, 54 * sc, -t * 0.08, 0.17);
+      drawGoldenSpiral(width * 0.83, height * 0.71, 86 * sc, 0.17);
+
+      // Lámpara de lectura siguiendo el cursor
+      if (pointerActive && pointerX > -200) {
+        const lamp = ctx.createRadialGradient(pointerX, pointerY, 10, pointerX, pointerY, 220);
+        lamp.addColorStop(0, 'rgba(245, 158, 11, 0.18)');
+        lamp.addColorStop(0.45, 'rgba(244, 63, 94, 0.09)');
+        lamp.addColorStop(1, 'rgba(20, 7, 12, 0)');
+        ctx.fillStyle = lamp;
+        ctx.fillRect(0, 0, width, height);
+
+        // Retícula fina de compás bajo el cursor
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(pointerX, pointerY, 38, 0, Math.PI * 2);
+        ctx.moveTo(pointerX - 50, pointerY);
+        ctx.lineTo(pointerX + 50, pointerY);
+        ctx.moveTo(pointerX, pointerY - 50);
+        ctx.lineTo(pointerX, pointerY + 50);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Anotaciones históricas que se iluminan cerca de la lámpara
+      annotations.forEach((ann, idx) => {
+        const ax = ann.rx * width;
+        const ay = ann.ry * height;
+        const dist = pointerActive ? Math.hypot(ax - pointerX, ay - pointerY) : 9999;
+        const proximity = Math.max(0, 1 - dist / 240);
+        const pulse = 0.08 * Math.sin(t * 1.1 + idx * 1.4);
+        const alpha = Math.min(0.95, 0.24 + pulse + proximity * 0.68);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+        ctx.font = `italic 400 ${Math.round(18 * sc + proximity * 4)}px "Instrument Serif", Georgia, serif`;
+        ctx.fillText(ann.glyph, ax, ay + 6);
+
+        if (!isCompact || proximity > 0.2) {
+          ctx.fillStyle = `rgba(254, 205, 211, ${alpha * 0.85})`;
+          ctx.font = '600 9.5px "Geist Mono", ui-monospace, monospace';
+          ctx.fillText(`${ann.year} · ${ann.place.toUpperCase()}`, ax, ay + 68 * sc);
+        }
+        ctx.restore();
+      });
+    };
+
+    hero.addEventListener(
+      'pointermove',
+      (e) => {
+        if (reduceMotion) return;
+        const rect = hero.getBoundingClientRect();
+        targetX = e.clientX - rect.left;
+        targetY = e.clientY - rect.top;
+        if (!pointerActive) {
+          pointerX = targetX;
+          pointerY = targetY;
+        }
+        pointerActive = true;
+      },
+      { passive: true },
+    );
+
+    hero.addEventListener('pointerleave', () => {
+      pointerActive = false;
+    });
+
+    let lastTs = performance.now();
+    const tick = (now: number) => {
+      if (!visible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      t += dt;
+      if (pointerActive) {
+        pointerX += (targetX - pointerX) * Math.min(1, dt * 10);
+        pointerY += (targetY - pointerY) * Math.min(1, dt * 10);
+      }
+      drawFrame();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (reduceMotion) {
+        drawFrame();
+        return;
+      }
+      lastTs = performance.now();
+      if (!rafId && visible && !document.hidden) rafId = requestAnimationFrame(tick);
+    };
+
+    resize();
+    window.addEventListener('resize', () => {
+      resize();
+      drawFrame();
+    }, { passive: true });
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((e) => e.isIntersecting);
+        if (visible) startLoop();
+      },
+      { threshold: 0.02 },
+    );
+    io.observe(hero);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) startLoop();
+    });
+
+    startLoop();
+  }
+</script>
+
+<style>
+  .ms-hero {
+    background: #12060b;
+    border-bottom: 1px solid rgba(244, 63, 94, 0.24);
+    color: #fff1f2;
+    min-height: clamp(460px, 68vh, 650px);
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+  }
+
+  .ms-atmosphere {
+    background:
+      radial-gradient(58% 60% at 50% 10%, rgba(190, 18, 60, 0.38) 0%, rgba(76, 5, 25, 0.45) 45%, rgba(18, 6, 11, 0) 80%),
+      radial-gradient(45% 48% at 15% 85%, rgba(217, 119, 6, 0.16) 0%, transparent 72%),
+      radial-gradient(42% 46% at 88% 82%, rgba(244, 63, 94, 0.15) 0%, transparent 72%),
+      linear-gradient(180deg, #1b0810 0%, #0d0408 100%);
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .ms-canvas {
+    display: block;
+    height: 100%;
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+    z-index: 1;
+  }
+
+  .ms-grain {
+    background-image: radial-gradient(rgba(255, 241, 242, 0.045) 1px, transparent 0);
+    background-size: 28px 28px;
+    inset: 0;
+    opacity: 0.45;
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+  }
+
+  .ms-overlay {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0 auto;
+    max-width: 1240px;
+    min-height: inherit;
+    padding: clamp(1.3rem, 2.5vw, 1.9rem) clamp(1.25rem, 3vw, 2rem) clamp(1.2rem, 2.2vw, 1.65rem);
+    position: relative;
+    z-index: 2;
+  }
+
+  .ms-masthead-bar {
+    align-items: center;
+    border-bottom: 1px solid rgba(254, 205, 211, 0.2);
+    border-top: 1px solid rgba(254, 205, 211, 0.2);
+    display: grid;
+    font: 700 0.66rem/1 var(--mono);
+    gap: 0.75rem;
+    grid-template-columns: 1fr auto 1fr;
+    letter-spacing: 0.14em;
+    padding: 0.68rem 0;
+    text-transform: uppercase;
+  }
+
+  .ms-mh-side {
+    color: rgba(254, 205, 211, 0.66);
+  }
+
+  .ms-mh-right {
+    text-align: right;
+  }
+
+  .ms-mh-center {
+    align-items: center;
+    color: #fde68a;
+    display: inline-flex;
+    gap: 0.48rem;
+  }
+
+  .ms-mh-dot {
+    background: #f43f5e;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #f43f5e;
+    height: 6px;
+    width: 6px;
+  }
+
+  .ms-center-stage {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    margin: auto;
+    max-width: 760px;
+    padding: 2rem 0;
+    text-align: center;
+  }
+
+  .ms-title {
+    color: #fff5f5;
+    font-family: var(--serif);
+    font-size: clamp(3.6rem, 9.2vw, 7.2rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 0.92;
+    margin: 0;
+    text-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  .ms-title-italic {
+    background: linear-gradient(125deg, #fecdd3 0%, #fb7185 45%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-style: italic;
+    padding-right: 0.08em;
+  }
+
+  .ms-lead {
+    color: rgba(255, 228, 230, 0.84);
+    font-family: var(--sans);
+    font-size: clamp(0.98rem, 1.4vw, 1.14rem);
+    line-height: 1.62;
+    margin: 0;
+    max-width: 52ch;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  }
+
+  .ms-enter-link {
+    align-items: center;
+    border-bottom: 1px solid rgba(253, 224, 71, 0.72);
+    color: #fef3c7;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.65rem;
+    letter-spacing: 0.14em;
+    margin-top: 0.45rem;
+    padding: 0.45rem 0.25rem;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.18s ease, border-color 0.18s ease, gap 0.18s ease;
+  }
+
+  .ms-enter-link:hover {
+    border-color: #fb7185;
+    color: #fecdd3;
+    gap: 0.95rem;
+  }
+
+  .ms-bottom-bar {
+    align-items: center;
+    border-top: 1px solid rgba(254, 205, 211, 0.18);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    justify-content: space-between;
+    padding-top: 0.85rem;
+  }
+
+  .ms-jump-nav {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .ms-jump-link {
+    color: rgba(255, 228, 230, 0.82);
+    font: 600 0.72rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.16s ease;
+  }
+
+  .ms-jump-link:hover {
+    color: #fde68a;
+  }
+
+  .ms-jump-sep {
+    color: rgba(244, 63, 94, 0.55);
+  }
+
+  .ms-hint {
+    color: rgba(254, 205, 211, 0.5);
+    font: 500 0.66rem/1 var(--mono);
+    letter-spacing: 0.06em;
+  }
+
+  @media (max-width: 720px) {
+    .ms-masthead-bar {
+      grid-template-columns: auto;
+      justify-content: center;
+    }
+    .ms-mh-side {
+      display: none;
+    }
+    .ms-hint {
+      display: none;
+    }
+  }
+</style>

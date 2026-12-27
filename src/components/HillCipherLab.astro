@@ -439,12 +439,117 @@
           <p class="hill-subdesc">
             Has interceptado un mensaje completo <em>C</em>. Sabes que los primeros 9 caracteres corresponden a una cabecera conocida <em>M</em> (3×3 invertible). Deduce <strong>A</strong> para descifrar el resto:
           </p>
-          <div class="hill-equation-callout">
-            <code>A · M = C  ⇒  (A · M) · M⁻¹ = C · M⁻¹  ⇒  A · I = C · M⁻¹  ⇒  <strong>A = C · M⁻¹</strong></code>
-            <span>¡Ojo al orden! Como <code>M</code> está a la derecha de <code>A</code>, multiplicamos por <code>M⁻¹</code> <strong>por la derecha</strong> en ambos lados.</span>
-          </div>
         </div>
         <button type="button" class="hill-preset-btn" data-spy-new>🎲 Nuevo reto</button>
+      </div>
+
+      <div class="hill-spy-derivation" aria-label="Cómo despejar la clave A paso a paso">
+        <div class="spy-deriv-head">
+          <span class="spy-deriv-title">Cómo despejar la clave A paso a paso</span>
+          <span class="spy-deriv-badge">El producto de matrices NO es conmutativo</span>
+        </div>
+
+        <ol class="spy-steps-grid">
+          <li class="spy-step-card">
+            <span class="spy-step-num">Paso 1 · Ecuación inicial</span>
+            <div class="spy-step-formula">
+              <span class="mchip mchip-a">A</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-m">M</span>
+              <span class="m-op">=</span>
+              <span class="mchip mchip-c">C</span>
+            </div>
+            <p class="spy-step-note">
+              Queremos despejar <strong>A</strong>, pero <strong>M</strong> está multiplicando <strong>a su derecha</strong>.
+            </p>
+          </li>
+
+          <li class="spy-step-card">
+            <span class="spy-step-num">Paso 2 · Multiplicar por M⁻¹ a la derecha</span>
+            <div class="spy-step-formula">
+              <span class="mchip mchip-a">A</span>
+              <span class="m-op">·</span>
+              <span class="m-paren">(</span>
+              <span class="mchip mchip-m">M</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-inv">M⁻¹</span>
+              <span class="m-paren">)</span>
+              <span class="m-op">=</span>
+              <span class="mchip mchip-c">C</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-inv">M⁻¹</span>
+            </div>
+            <p class="spy-step-note">
+              Ponemos <strong>M⁻¹</strong> <strong>a la derecha</strong> en los dos lados para que toque directamente a <strong>M</strong>.
+            </p>
+          </li>
+
+          <li class="spy-step-card">
+            <span class="spy-step-num">Paso 3 · M y M⁻¹ se anulan (I)</span>
+            <div class="spy-step-formula">
+              <span class="mchip mchip-a">A</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-i">I</span>
+              <span class="m-op">=</span>
+              <span class="mchip mchip-c">C</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-inv">M⁻¹</span>
+            </div>
+            <p class="spy-step-note">
+              Como <code>M · M⁻¹ = I</code> (la matriz identidad, equivalente al 1), deja a <strong>A</strong> intacta.
+            </p>
+          </li>
+
+          <li class="spy-step-card is-result">
+            <span class="spy-step-num">Paso 4 · Clave despejada</span>
+            <div class="spy-step-formula">
+              <span class="mchip mchip-a">A</span>
+              <span class="m-op">=</span>
+              <span class="mchip mchip-c">C</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-inv">M⁻¹</span>
+            </div>
+            <p class="spy-step-note">
+              ¡Listo! Multiplicando <strong>C</strong> por <strong>M⁻¹</strong> en ese orden exacto obtenemos la clave secreta.
+            </p>
+          </li>
+        </ol>
+
+        <div class="spy-order-compare">
+          <div class="spy-order-box is-ok">
+            <span class="spy-order-head">✓ Por la derecha (correcto)</span>
+            <div class="spy-order-eq">
+              <span class="mchip mchip-a">A</span>
+              <span class="m-op">·</span>
+              <span class="spy-cancel-pair">
+                <span class="mchip mchip-m">M</span>
+                <span class="m-op">·</span>
+                <span class="mchip mchip-inv">M⁻¹</span>
+              </span>
+              <span class="m-op">=</span>
+              <span class="mchip mchip-c">C</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-inv">M⁻¹</span>
+            </div>
+            <p><strong>M</strong> y <strong>M⁻¹</strong> quedan juntas, se cancelan y liberan <strong>A</strong>.</p>
+          </div>
+
+          <div class="spy-order-box is-bad">
+            <span class="spy-order-head">✕ Por la izquierda (error típico)</span>
+            <div class="spy-order-eq">
+              <span class="mchip mchip-inv">M⁻¹</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-a">A</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-m">M</span>
+              <span class="m-op">=</span>
+              <span class="mchip mchip-inv">M⁻¹</span>
+              <span class="m-op">·</span>
+              <span class="mchip mchip-c">C</span>
+            </div>
+            <p><strong>A</strong> queda atrapada en medio: en matrices no puedes cambiar el orden (<code>A · M ≠ M · A</code>), así que <strong>M⁻¹</strong> no puede cruzar hasta <strong>M</strong>.</p>
+          </div>
+        </div>
       </div>
 
       <div class="hill-spy-brief" data-spy-brief></div>
@@ -2121,26 +2226,262 @@
     padding: 0.65rem 0.85rem;
   }
 
-  .hill-equation-callout {
+  .hill-spy-derivation {
     background: var(--bg-sunken);
     border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
-    border-radius: 10px;
+    border-radius: 14px;
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    margin-top: 0.65rem;
-    padding: 0.7rem 0.9rem;
+    gap: 0.9rem;
+    padding: 1rem 1.05rem;
   }
 
-  .hill-equation-callout code {
+  .spy-deriv-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.85rem;
+    justify-content: space-between;
+  }
+
+  .spy-deriv-title {
     color: var(--ink-strong);
-    font: 600 calc(0.86rem * var(--hill-scale))/1.4 var(--mono);
+    font-family: var(--display);
+    font-size: 0.94rem;
+    font-weight: 700;
   }
 
-  .hill-equation-callout span {
+  .spy-deriv-badge {
+    background: color-mix(in srgb, #f59e0b 14%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--line));
+    border-radius: 999px;
+    color: #92400e;
+    font: 700 0.66rem/1 var(--mono);
+    letter-spacing: 0.03em;
+    padding: 0.34rem 0.68rem;
+  }
+
+  :global([data-theme="dark"]) .spy-deriv-badge {
+    color: #fcd34d;
+  }
+
+  .spy-steps-grid {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .spy-step-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.58rem;
+    padding: 0.8rem 0.85rem;
+  }
+
+  .spy-step-card.is-result {
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg-raised));
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  }
+
+  .spy-step-num {
     color: var(--muted);
-    font-size: 0.82rem;
+    font: 700 0.64rem/1.25 var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .spy-step-card.is-result .spy-step-num {
+    color: var(--accent-ink);
+  }
+
+  .spy-step-formula {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.24rem;
+    justify-content: center;
+    min-height: 2.55rem;
+    padding: 0.42rem 0.45rem;
+  }
+
+  .spy-step-note {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.44;
+    margin: 0;
+  }
+
+  .spy-step-note strong {
+    color: var(--ink-strong);
+  }
+
+  .spy-step-note code {
+    color: var(--ink-strong);
+    font: 600 0.76rem/1.2 var(--mono);
+  }
+
+  .spy-order-compare {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .spy-order-box {
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.46rem;
+    padding: 0.78rem 0.9rem;
+  }
+
+  .spy-order-box.is-ok {
+    background: color-mix(in srgb, #10b981 9%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, #10b981 42%, var(--line));
+  }
+
+  .spy-order-box.is-bad {
+    background: color-mix(in srgb, #f43f5e 9%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, #f43f5e 42%, var(--line));
+  }
+
+  .spy-order-head {
+    font: 700 0.72rem/1 var(--mono);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .spy-order-box.is-ok .spy-order-head {
+    color: #047857;
+  }
+
+  :global([data-theme="dark"]) .spy-order-box.is-ok .spy-order-head {
+    color: #6ee7b7;
+  }
+
+  .spy-order-box.is-bad .spy-order-head {
+    color: #be123c;
+  }
+
+  :global([data-theme="dark"]) .spy-order-box.is-bad .spy-order-head {
+    color: #fda4af;
+  }
+
+  .spy-order-eq {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.24rem;
+    padding: 0.14rem 0;
+  }
+
+  .spy-cancel-pair {
+    align-items: center;
+    border: 1.5px dashed #10b981;
+    border-radius: 8px;
+    display: inline-flex;
+    gap: 0.2rem;
+    padding: 0.14rem 0.28rem;
+  }
+
+  .spy-order-box p {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.44;
+    margin: 0;
+  }
+
+  .spy-order-box p strong,
+  .spy-order-box p code {
+    color: var(--ink-strong);
+  }
+
+  .spy-order-box p code {
+    font: 600 0.76rem/1.2 var(--mono);
+  }
+
+  .mchip {
+    border-radius: 6px;
+    display: inline-flex;
+    font: 800 0.78rem/1 var(--mono);
+    padding: 0.24rem 0.42rem;
+  }
+
+  .m-op,
+  .m-paren {
+    color: var(--muted);
+    font: 700 0.82rem/1 var(--mono);
+  }
+
+  .mchip-a {
+    background: color-mix(in srgb, #3b82f6 18%, transparent);
+    border: 1px solid color-mix(in srgb, #3b82f6 52%, var(--line));
+    color: #1d4ed8;
+  }
+
+  :global([data-theme="dark"]) .mchip-a {
+    color: #93c5fd;
+  }
+
+  .mchip-m {
+    background: color-mix(in srgb, #f59e0b 18%, transparent);
+    border: 1px solid color-mix(in srgb, #f59e0b 52%, var(--line));
+    color: #b45309;
+  }
+
+  :global([data-theme="dark"]) .mchip-m {
+    color: #fcd34d;
+  }
+
+  .mchip-inv {
+    background: color-mix(in srgb, #a855f7 18%, transparent);
+    border: 1px solid color-mix(in srgb, #a855f7 52%, var(--line));
+    color: #7e22ce;
+  }
+
+  :global([data-theme="dark"]) .mchip-inv {
+    color: #d8b4fe;
+  }
+
+  .mchip-c {
+    background: color-mix(in srgb, #06b6d4 18%, transparent);
+    border: 1px solid color-mix(in srgb, #06b6d4 52%, var(--line));
+    color: #0e7490;
+  }
+
+  :global([data-theme="dark"]) .mchip-c {
+    color: #67e8f9;
+  }
+
+  .mchip-i {
+    background: color-mix(in srgb, #10b981 18%, transparent);
+    border: 1px solid color-mix(in srgb, #10b981 52%, var(--line));
+    color: #047857;
+  }
+
+  :global([data-theme="dark"]) .mchip-i {
+    color: #6ee7b7;
+  }
+
+  @media (max-width: 960px) {
+    .spy-steps-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .spy-steps-grid,
+    .spy-order-compare {
+      grid-template-columns: 1fr;
+    }
   }
 
   .hill-lab :global(.mat-named-wrap) {

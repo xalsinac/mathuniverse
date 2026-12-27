@@ -1,0 +1,909 @@
+---
+import {
+  CONIC_APPLICATIONS,
+  CONIC_PRESETS,
+  CONE_WALL_DEG,
+} from '../lib/hypatiaConicsMath';
+---
+
+<!-- ============ WIDGET 1: EL CUCHILLO DE APOLONIO Y HIPATIA ============ -->
+<div class="hc-lab" data-conic-lab>
+  <div class="hc-lab-head">
+    <div>
+      <span class="hc-kicker">Laboratorio interactivo · Geometría en vivo</span>
+      <h3>El cuchillo de Apolonio y Hipatia</h3>
+      <p class="hc-sub">
+        Inclina la hoja plana que corta el cono doble. La pared del cono sube a <strong>{CONE_WALL_DEG}°</strong>: cruza ese ángulo y observa cómo una curva cerrada se rompe hacia el infinito.
+      </p>
+    </div>
+    <button type="button" class="hc-anim-btn" data-cl-anim aria-pressed="false">
+      ▶ Animar corte
+    </button>
+  </div>
+
+  <!-- Presets y deslizador -->
+  <div class="hc-controls">
+    <div class="hc-presets" role="group" aria-label="Elegir sección cónica">
+      {CONIC_PRESETS.map((p) => (
+        <button
+          type="button"
+          class={`hc-p-btn ${p.tiltDeg === 36 ? 'is-active' : ''}`}
+          data-cl-preset={p.tiltDeg}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="hc-slider-box">
+      <div class="hc-slider-label">
+        <span>Inclinación θ: <strong data-cl-angle-val>36°</strong></span>
+        <span class="hc-wall-hint">pared del cono = {CONE_WALL_DEG}°</span>
+      </div>
+      <div class="hc-slider-track-wrap">
+        <input
+          type="range"
+          min="0"
+          max="88"
+          step="1"
+          value="36"
+          data-cl-slider
+          aria-label="Inclinación del plano de corte en grados"
+        />
+        <span class="hc-wall-tick" style={`left: ${((CONE_WALL_DEG / 88) * 100).toFixed(1)}%`} title="Ángulo de la pared (60°)"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doble visor SVG: cono 3D + vista frontal exacta -->
+  <div class="hc-stage">
+    <figure class="hc-panel">
+      <div class="hc-panel-top">
+        <span>Cono doble + plano de corte</span>
+        <strong data-cl-cone-badge>θ = 36°</strong>
+      </div>
+      <svg viewBox="0 0 320 320" class="hc-svg" data-cl-cone aria-label="Cono doble cortado por un plano inclinado">
+        <!-- Eje vertical -->
+        <line x1="160" y1="22" x2="160" y2="298" class="hc-axis" />
+        <!-- Silueta del cono superior e inferior -->
+        <g data-cl-cone-shell></g>
+        <!-- Plano de corte semitransparente -->
+        <polygon data-cl-plane-quad class="hc-plane-quad" points="" />
+        <!-- Curva 3D exacta proyectada -->
+        <g data-cl-cone-curves></g>
+        <!-- Vértice -->
+        <circle cx="160" cy="160" r="3.5" class="hc-vertex" />
+      </svg>
+      <figcaption class="hc-legend">
+        Misma inclinación real θ sobre un cono de pared a {CONE_WALL_DEG}°.
+      </figcaption>
+    </figure>
+
+    <figure class="hc-panel">
+      <div class="hc-panel-top">
+        <span>Vista frontal del corte</span>
+        <strong data-cl-plane-badge>Elipse</strong>
+      </div>
+      <svg viewBox="0 0 320 320" class="hc-svg" data-cl-plane aria-label="Sección cónica vista de frente sobre el plano de corte">
+        <defs>
+          <clipPath id="hc-plane-clip">
+            <rect x="10" y="10" width="300" height="300" rx="10" />
+          </clipPath>
+        </defs>
+        <g clip-path="url(#hc-plane-clip)">
+          <g class="hc-grid">
+            <line x1="160" y1="10" x2="160" y2="310" />
+            <line x1="10" y1="160" x2="310" y2="160" />
+            <line x1="85" y1="10" x2="85" y2="310" />
+            <line x1="235" y1="10" x2="235" y2="310" />
+            <line x1="10" y1="85" x2="310" y2="85" />
+            <line x1="10" y1="235" x2="310" y2="235" />
+          </g>
+          <g data-cl-plane-curves></g>
+          <g data-cl-plane-foci></g>
+        </g>
+        <rect x="10" y="10" width="300" height="300" rx="10" class="hc-plane-frame" />
+      </svg>
+      <figcaption class="hc-legend" data-cl-plane-note>
+        Al mirar el cuchillo de frente aparece una elipse cerrada.
+      </figcaption>
+    </figure>
+  </div>
+
+  <!-- Tira de métricas -->
+  <div class="hc-metrics">
+    <div class="hc-metric">
+      <small>Curva resultante</small>
+      <strong class="hc-kind-pill" data-cl-kind>Elipse</strong>
+    </div>
+    <div class="hc-metric">
+      <small>Ángulo θ frente a pared ({CONE_WALL_DEG}°)</small>
+      <strong data-cl-rel>36° &lt; 60° (corta 1 cono)</strong>
+    </div>
+    <div class="hc-metric">
+      <small>Excentricidad e</small>
+      <strong data-cl-ecc>0,679</strong>
+    </div>
+  </div>
+
+  <!-- Banner explicativo -->
+  <div class="hc-banner" data-cl-banner>
+    <strong>Elipse (36°):</strong> el plano inclina menos que la pared del cono (60°), así que la curva sigue cerrada y se estira.
+  </div>
+</div>
+
+<!-- ============ WIDGET 2: CUATRO MUNDOS REALES ============ -->
+<div class="hc-world-lab" data-conic-world>
+  <div class="hc-lab-head is-compact">
+    <div>
+      <span class="hc-kicker">Del cono al universo real</span>
+      <h3>Un solo corte geométrico, cuatro mundos distintos</h3>
+      <p class="hc-sub">Explora cómo las curvas que comentó Hipatia reaparecen en el espacio, en tu tejado y en los instrumentos de Alejandría.</p>
+    </div>
+  </div>
+
+  <div class="hc-world-tabs" role="tablist" aria-label="Aplicaciones reales de las cónicas">
+    {CONIC_APPLICATIONS.map((app, i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={i === 0 ? 'true' : 'false'}
+        class={`hc-world-btn ${i === 0 ? 'is-active' : ''}`}
+        data-cw-btn={app.id}
+      >
+        {app.tabLabel}
+      </button>
+    ))}
+  </div>
+
+  <div class="hc-world-card">
+    <div class="hc-world-art" aria-hidden="true">
+      <!-- Órbitas · Elipse -->
+      <svg viewBox="0 0 280 200" class="hc-app-svg" data-cw-art="orbitas">
+        <rect width="280" height="200" rx="10" class="hc-art-bg" />
+        <ellipse cx="140" cy="100" rx="104" ry="62" fill="none" stroke="#d97706" stroke-width="2.4" stroke-dasharray="6 4" />
+        <circle cx="76" cy="100" r="16" fill="#f59e0b" />
+        <circle cx="76" cy="100" r="24" fill="#f59e0b" fill-opacity="0.18" />
+        <circle cx="204" cy="100" r="3" fill="#94a3b8" />
+        <text x="204" y="118" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#94a3b8">Foco 2</text>
+        <text x="76" y="136" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#fbbf24">Sol (Foco 1)</text>
+        <circle cx="218" cy="59" r="8" fill="#38bdf8" />
+        <text x="218" y="44" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#38bdf8">Planeta</text>
+      </svg>
+
+      <!-- Antenas · Parábola -->
+      <svg viewBox="0 0 280 200" class="hc-app-svg" data-cw-art="antenas" hidden>
+        <rect width="280" height="200" rx="10" class="hc-art-bg" />
+        <!-- Parábola vertical abierta a la derecha: x = 50 + (y-100)^2 / 140, foco en (85, 100) -->
+        <path d="M 108 10 Q 50 100 108 190" fill="none" stroke="#be123c" stroke-width="3" />
+        <g stroke="#fbbf24" stroke-width="1.6" opacity="0.88">
+          <polyline points="256,42 74,42 128,100" fill="none" />
+          <polyline points="256,70 59,70 128,100" fill="none" />
+          <polyline points="256,130 59,130 128,100" fill="none" />
+          <polyline points="256,158 74,158 128,100" fill="none" />
+        </g>
+        <circle cx="128" cy="100" r="7" fill="#fb7185" />
+        <circle cx="128" cy="100" r="13" fill="#fb7185" fill-opacity="0.2" />
+        <text x="166" y="104" font-family="Geist Mono, monospace" font-size="9" fill="#fde68a">Foco (receptor)</text>
+      </svg>
+
+      <!-- Cometas · Hipérbola -->
+      <svg viewBox="0 0 280 200" class="hc-app-svg" data-cw-art="cometas" hidden>
+        <rect width="280" height="200" rx="10" class="hc-art-bg" />
+        <line x1="20" y1="158" x2="255" y2="42" stroke="#64748b" stroke-opacity="0.35" stroke-dasharray="4 4" />
+        <line x1="20" y1="42" x2="255" y2="158" stroke="#64748b" stroke-opacity="0.35" stroke-dasharray="4 4" />
+        <path d="M 38 14 C 138 66, 138 134, 38 186" fill="none" stroke="#8b5cf6" stroke-width="2.8" />
+        <path d="M 242 14 C 166 64, 166 136, 242 186" fill="none" stroke="#8b5cf6" stroke-opacity="0.32" stroke-width="1.8" stroke-dasharray="4 4" />
+        <circle cx="118" cy="100" r="13" fill="#f59e0b" />
+        <text x="118" y="128" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#fbbf24">Sol</text>
+        <circle cx="64" cy="30" r="5" fill="#e2e8f0" />
+        <line x1="50" y1="22" x2="62" y2="29" stroke="#e2e8f0" stroke-width="2" />
+        <text x="180" y="34" font-family="Geist Mono, monospace" font-size="8.5" fill="#c4b5fd">Escapa sin volver</text>
+      </svg>
+
+      <!-- Astrolabio · Hipatia -->
+      <svg viewBox="0 0 280 200" class="hc-app-svg" data-cw-art="astrolabio" hidden>
+        <rect width="280" height="200" rx="10" class="hc-art-bg" />
+        <g transform="translate(140, 102)">
+          <circle r="72" fill="#b45309" fill-opacity="0.14" stroke="#fbbf24" stroke-width="2.4" />
+          <circle r="64" fill="none" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 5" />
+          <circle r="44" fill="none" stroke="#d97706" stroke-width="1.3" />
+          <circle cy="-16" r="28" fill="none" stroke="#fb7185" stroke-width="1.6" />
+          <line x1="-72" y1="0" x2="72" y2="0" stroke="#fbbf24" stroke-opacity="0.45" />
+          <line x1="0" y1="-72" x2="0" y2="72" stroke="#fbbf24" stroke-opacity="0.45" />
+          <line x1="-58" y1="28" x2="58" y2="-28" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" />
+          <circle r="5" fill="#fde68a" stroke="#7c2d12" stroke-width="1.5" />
+          <circle cy="-78" r="7" fill="none" stroke="#fbbf24" stroke-width="2" />
+        </g>
+        <text x="140" y="191" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" fill="#fde68a">Disco plano · Proyección celeste</text>
+      </svg>
+    </div>
+
+    <div class="hc-world-copy">
+      <div class="hc-world-meta">
+        <span class="hc-world-kicker" data-cw-kicker>{CONIC_APPLICATIONS[0].kicker}</span>
+        <span class="hc-world-era" data-cw-era>{CONIC_APPLICATIONS[0].era}</span>
+      </div>
+      <h4 data-cw-title>{CONIC_APPLICATIONS[0].title}</h4>
+      <p data-cw-desc>{CONIC_APPLICATIONS[0].description}</p>
+      <span class="hc-world-hl" data-cw-hl>{CONIC_APPLICATIONS[0].highlight}</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import {
+    CONE_K,
+    CONE_MAX_Z,
+    CONE_WALL_DEG,
+    CONIC_APPLICATIONS,
+    SLICE_Z0,
+    classifyConic,
+    sampleConicSlice,
+  } from '../lib/hypatiaConicsMath';
+
+  const fmtES = (n: number, d = 3) => n.toFixed(d).replace('.', ',');
+
+  // Proyección ortográfica con ligera elevación para visualizar el cono 3D con claridad
+  const proj3D = (x: number, y: number, z: number) => {
+    const yaw = 0.42;
+    const pitch = 0.34;
+    const rx = x * Math.cos(yaw) - y * Math.sin(yaw);
+    const ry = x * Math.sin(yaw) + y * Math.cos(yaw);
+    const sy = z * Math.cos(pitch) - ry * Math.sin(pitch);
+    const S = 104;
+    return { px: 160 + rx * S, py: 160 - sy * S };
+  };
+
+  // ---------- WIDGET 1: LABORATORIO DE CORTES CÓNICOS ----------
+  const lab = document.querySelector<HTMLElement>('[data-conic-lab]');
+  if (lab) {
+    const presetBtns = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-cl-preset]'));
+    const animBtn = lab.querySelector<HTMLButtonElement>('[data-cl-anim]')!;
+    const slider = lab.querySelector<HTMLInputElement>('[data-cl-slider]')!;
+    const angleVal = lab.querySelector<HTMLElement>('[data-cl-angle-val]')!;
+    const coneBadge = lab.querySelector<HTMLElement>('[data-cl-cone-badge]')!;
+    const planeBadge = lab.querySelector<HTMLElement>('[data-cl-plane-badge]')!;
+    const planeNote = lab.querySelector<HTMLElement>('[data-cl-plane-note]')!;
+    const kindEl = lab.querySelector<HTMLElement>('[data-cl-kind]')!;
+    const relEl = lab.querySelector<HTMLElement>('[data-cl-rel]')!;
+    const eccEl = lab.querySelector<HTMLElement>('[data-cl-ecc]')!;
+    const bannerEl = lab.querySelector<HTMLElement>('[data-cl-banner]')!;
+
+    const shellG = lab.querySelector<SVGGElement>('[data-cl-cone-shell]')!;
+    const quadEl = lab.querySelector<SVGPolygonElement>('[data-cl-plane-quad]')!;
+    const coneCurvesG = lab.querySelector<SVGGElement>('[data-cl-cone-curves]')!;
+    const planeCurvesG = lab.querySelector<SVGGElement>('[data-cl-plane-curves]')!;
+    const planeFociG = lab.querySelector<SVGGElement>('[data-cl-plane-foci]')!;
+
+    // Dibujo estático del doble cono (bases y generatrices)
+    const buildConeShell = () => {
+      const rTop = CONE_K * CONE_MAX_Z;
+      const ring = (zVal: number) => {
+        const pts: string[] = [];
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * 2 * Math.PI;
+          const p = proj3D(rTop * Math.cos(a), rTop * Math.sin(a), zVal);
+          pts.push(`${i === 0 ? 'M' : 'L'} ${p.px.toFixed(1)} ${p.py.toFixed(1)}`);
+        }
+        return `${pts.join(' ')} Z`;
+      };
+
+      const v = proj3D(0, 0, 0);
+      const tL = proj3D(-rTop, 0, CONE_MAX_Z);
+      const tR = proj3D(rTop, 0, CONE_MAX_Z);
+      const bL = proj3D(-rTop, 0, -CONE_MAX_Z);
+      const bR = proj3D(rTop, 0, -CONE_MAX_Z);
+
+      shellG.innerHTML = [
+        `<polygon points="${v.px.toFixed(1)},${v.py.toFixed(1)} ${tL.px.toFixed(1)},${tL.py.toFixed(1)} ${tR.px.toFixed(1)},${tR.py.toFixed(1)}" class="hc-cone-fill" />`,
+        `<polygon points="${v.px.toFixed(1)},${v.py.toFixed(1)} ${bL.px.toFixed(1)},${bL.py.toFixed(1)} ${bR.px.toFixed(1)},${bR.py.toFixed(1)}" class="hc-cone-fill" />`,
+        `<path d="${ring(CONE_MAX_Z)}" class="hc-cone-cap" />`,
+        `<path d="${ring(-CONE_MAX_Z)}" class="hc-cone-cap" />`,
+        `<line x1="${tL.px.toFixed(1)}" y1="${tL.py.toFixed(1)}" x2="${bR.px.toFixed(1)}" y2="${bR.py.toFixed(1)}" class="hc-cone-edge" />`,
+        `<line x1="${tR.px.toFixed(1)}" y1="${tR.py.toFixed(1)}" x2="${bL.px.toFixed(1)}" y2="${bL.py.toFixed(1)}" class="hc-cone-edge" />`,
+      ].join('');
+    };
+
+    buildConeShell();
+
+    let animId = 0;
+    let isPlaying = false;
+    let animDir = 1;
+    let currentDeg = 36;
+
+    const stopAnim = () => {
+      if (animId) cancelAnimationFrame(animId);
+      animId = 0;
+      isPlaying = false;
+      animBtn.setAttribute('aria-pressed', 'false');
+      animBtn.textContent = '▶ Animar corte';
+    };
+
+    const render = (deg: number) => {
+      currentDeg = Math.max(0, Math.min(88, deg));
+      const cls = classifyConic(currentDeg);
+      const slice = sampleConicSlice(currentDeg, 72);
+      const rounded = Math.round(currentDeg);
+
+      slider.value = String(rounded);
+      angleVal.textContent = `${rounded}°`;
+      coneBadge.textContent = `θ = ${rounded}°`;
+      planeBadge.textContent = cls.labelEs;
+      kindEl.textContent = cls.labelEs;
+      kindEl.style.color = cls.badgeColor;
+      eccEl.textContent =
+        cls.kind === 'circle'
+          ? '0'
+          : cls.kind === 'parabola'
+            ? '1 (exacta)'
+            : fmtES(cls.eccentricity, 3);
+
+      if (cls.kind === 'circle') {
+        relEl.textContent = `${rounded}° = plano (1 cono)`;
+        planeNote.textContent = 'Todos los puntos de la curva quedan exactamente a la misma distancia del centro.';
+      } else if (cls.kind === 'ellipse') {
+        relEl.textContent = `${rounded}° < ${CONE_WALL_DEG}° (1 cono)`;
+        planeNote.textContent = 'Al inclinar el plano menos que la pared, el lazo se alarga sin abrirse.';
+      } else if (cls.kind === 'parabola') {
+        relEl.textContent = `${rounded}° ≈ ${CONE_WALL_DEG}° (paralelo)`;
+        planeNote.textContent = 'Un solo grado más y el plano también cortaría el cono superior.';
+      } else {
+        relEl.textContent = `${rounded}° > ${CONE_WALL_DEG}° (2 conos)`;
+        planeNote.textContent = 'El plano es tan vertical que corta el cono inferior y el superior a la vez.';
+      }
+
+      presetBtns.forEach((btn) => {
+        btn.classList.toggle('is-active', Math.abs(Number(btn.dataset.clPreset) - currentDeg) <= 1.5);
+      });
+
+      // Cuadrilátero del plano de corte
+      const rad = (slice.tiltDegUsed * Math.PI) / 180;
+      const cosT = Math.cos(rad);
+      const sinT = Math.sin(rad);
+      const hU = 1.05;
+      const hV = 0.88;
+      const corners = [
+        proj3D(-hU * cosT, -hV, SLICE_Z0 - hU * sinT),
+        proj3D(hU * cosT, -hV, SLICE_Z0 + hU * sinT),
+        proj3D(hU * cosT, hV, SLICE_Z0 + hU * sinT),
+        proj3D(-hU * cosT, hV, SLICE_Z0 - hU * sinT),
+      ];
+      quadEl.setAttribute('points', corners.map((c) => `${c.px.toFixed(1)},${c.py.toFixed(1)}`).join(' '));
+      quadEl.style.fill = cls.badgeColor;
+      quadEl.style.stroke = cls.badgeColor;
+
+      // Curvas proyectadas en el cono 3D
+      coneCurvesG.innerHTML = slice.branches
+        .map((branch) => {
+          const d = branch
+            .map((pt, i) => {
+              const p = proj3D(pt.x, pt.y, pt.z);
+              return `${i === 0 ? 'M' : 'L'} ${p.px.toFixed(1)} ${p.py.toFixed(1)}`;
+            })
+            .join(' ');
+          return `<path d="${d}" fill="none" stroke="${cls.badgeColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+        })
+        .join('');
+
+      // Vista frontal 2D (u horizontal, v vertical) con encuadre cómodo
+      const S2 = 96;
+      // Centrar en el eje u para que la elipse / parábola quepan con elegancia
+      let minU = Infinity;
+      let maxU = -Infinity;
+      for (const b of slice.branches) {
+        for (const p of b) {
+          if (p.u < minU) minU = p.u;
+          if (p.u > maxU) maxU = p.u;
+        }
+      }
+      const midU = Number.isFinite(minU) && Number.isFinite(maxU) ? (minU + maxU) / 2 : 0;
+
+      planeCurvesG.innerHTML = slice.branches
+        .map((branch) => {
+          const d = branch
+            .map((pt, i) => {
+              const sx = 160 + (pt.u - midU) * S2;
+              const sy = 160 - pt.v * S2;
+              return `${i === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`;
+            })
+            .join(' ');
+          return `<path d="${d}" fill="${cls.kind === 'circle' || cls.kind === 'ellipse' ? cls.badgeColor : 'none'}" fill-opacity="0.12" stroke="${cls.badgeColor}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />`;
+        })
+        .join('');
+
+      // Referencia visual del centro / vértice en vista frontal
+      if (cls.kind === 'circle') {
+        planeFociG.innerHTML = `<circle cx="160" cy="160" r="4" fill="${cls.badgeColor}" /><text x="160" y="148" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${cls.badgeColor}">Centro (e = 0)</text>`;
+      } else if (cls.kind === 'ellipse') {
+        const aPx = ((maxU - minU) / 2) * S2;
+        const cPx = aPx * cls.eccentricity;
+        planeFociG.innerHTML = [
+          `<circle cx="${(160 - cPx).toFixed(1)}" cy="160" r="3.6" fill="${cls.badgeColor}" />`,
+          `<circle cx="${(160 + cPx).toFixed(1)}" cy="160" r="3.6" fill="${cls.badgeColor}" />`,
+          `<text x="${(160 - cPx).toFixed(1)}" y="148" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="${cls.badgeColor}">F₁</text>`,
+          `<text x="${(160 + cPx).toFixed(1)}" y="148" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="${cls.badgeColor}">F₂</text>`,
+        ].join('');
+      } else if (cls.kind === 'parabola') {
+        const vX = 160 + (maxU - midU) * S2;
+        planeFociG.innerHTML = `<circle cx="${vX.toFixed(1)}" cy="160" r="4" fill="${cls.badgeColor}" /><text x="${(vX - 18).toFixed(1)}" y="148" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="${cls.badgeColor}">Vértice</text>`;
+      } else {
+        planeFociG.innerHTML = `<text x="160" y="32" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="${cls.badgeColor}">2 ramas abiertas (cono inf. + sup.)</text>`;
+      }
+
+      bannerEl.innerHTML = `<strong>${cls.labelEs} (${rounded}°):</strong> ${cls.shortDesc} <em>En el mundo real:</em> ${cls.realWorld}`;
+    };
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopAnim();
+        render(Number(btn.dataset.clPreset));
+      });
+    });
+
+    slider.addEventListener('input', () => {
+      stopAnim();
+      render(Number(slider.value));
+    });
+
+    animBtn.addEventListener('click', () => {
+      if (isPlaying) {
+        stopAnim();
+        return;
+      }
+      isPlaying = true;
+      animBtn.setAttribute('aria-pressed', 'true');
+      animBtn.textContent = '⏸ Pausar';
+      let lastTs = performance.now();
+
+      const step = (ts: number) => {
+        if (!isPlaying) return;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        let next = currentDeg + animDir * dt * 20;
+        if (next >= 84) {
+          next = 84;
+          animDir = -1;
+        } else if (next <= 0) {
+          next = 0;
+          animDir = 1;
+        }
+        render(next);
+        animId = requestAnimationFrame(step);
+      };
+      animId = requestAnimationFrame(step);
+    });
+
+    render(36);
+  }
+
+  // ---------- WIDGET 2: CUATRO MUNDOS REALES ----------
+  const worldRoot = document.querySelector<HTMLElement>('[data-conic-world]');
+  if (worldRoot) {
+    const apps = CONIC_APPLICATIONS;
+
+    const btns = Array.from(worldRoot.querySelectorAll<HTMLButtonElement>('[data-cw-btn]'));
+    const arts = Array.from(worldRoot.querySelectorAll<SVGElement>('[data-cw-art]'));
+    const kickerEl = worldRoot.querySelector<HTMLElement>('[data-cw-kicker]')!;
+    const eraEl = worldRoot.querySelector<HTMLElement>('[data-cw-era]')!;
+    const titleEl = worldRoot.querySelector<HTMLElement>('[data-cw-title]')!;
+    const descEl = worldRoot.querySelector<HTMLElement>('[data-cw-desc]')!;
+    const hlEl = worldRoot.querySelector<HTMLElement>('[data-cw-hl]')!;
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.cwBtn;
+        const found = apps.find((a) => a.id === id);
+        if (!found) return;
+
+        btns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        arts.forEach((svg) => {
+          svg.toggleAttribute('hidden', svg.dataset.cwArt !== id);
+        });
+
+        kickerEl.textContent = found.kicker;
+        eraEl.textContent = found.era;
+        titleEl.textContent = found.title;
+        descEl.textContent = found.description;
+        hlEl.textContent = found.highlight;
+      });
+    });
+  }
+</script>
+
+<style>
+  .hc-lab,
+  .hc-world-lab {
+    --hl-accent: #be123c;
+    --hl-gold: #b45309;
+    --hl-border: color-mix(in srgb, var(--ink) 16%, transparent);
+    background: var(--bg-raised);
+    border: 1px solid var(--hl-border);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  :global([data-theme="dark"]) .hc-lab,
+  :global([data-theme="dark"]) .hc-world-lab {
+    --hl-accent: #fb7185;
+    --hl-gold: #fbbf24;
+  }
+
+  .hc-world-lab {
+    margin-top: 1.4rem;
+  }
+
+  .hc-lab-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.25rem;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .hc-lab-head.is-compact {
+    margin-bottom: 0.85rem;
+  }
+
+  .hc-kicker {
+    color: var(--hl-accent);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.32rem;
+    text-transform: uppercase;
+  }
+
+  .hc-lab h3,
+  .hc-world-lab h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.38rem, 2.2vw, 1.72rem);
+    font-weight: 400;
+    line-height: 1.12;
+    margin: 0 0 0.3rem;
+  }
+
+  .hc-sub {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  .hc-anim-btn {
+    background: linear-gradient(135deg, #be123c, #b45309);
+    border: 0;
+    border-radius: 999px;
+    color: #fff8eb;
+    cursor: pointer;
+    font: 700 0.76rem/1 var(--mono);
+    letter-spacing: 0.04em;
+    padding: 0.7rem 1.1rem;
+    white-space: nowrap;
+  }
+
+  .hc-anim-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .hc-controls {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding: 0.68rem 0.85rem;
+  }
+
+  .hc-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+  }
+
+  .hc-p-btn {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+    border-radius: 7px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.7rem/1 var(--mono);
+    padding: 0.46rem 0.68rem;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .hc-p-btn:hover {
+    border-color: var(--hl-gold);
+  }
+
+  .hc-p-btn.is-active {
+    background: color-mix(in srgb, var(--hl-gold) 20%, var(--bg-raised));
+    border-color: var(--hl-gold);
+    color: var(--ink-strong);
+  }
+
+  .hc-slider-box {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: 0.32rem;
+    max-width: 280px;
+  }
+
+  .hc-slider-label {
+    color: var(--muted);
+    display: flex;
+    font: 600 0.68rem/1 var(--mono);
+    justify-content: space-between;
+  }
+
+  .hc-slider-label strong {
+    color: var(--ink-strong);
+  }
+
+  .hc-wall-hint {
+    color: var(--hl-accent);
+  }
+
+  .hc-slider-track-wrap {
+    position: relative;
+  }
+
+  .hc-slider-track-wrap input[type="range"] {
+    accent-color: #be123c;
+    cursor: pointer;
+    margin: 0;
+    width: 100%;
+  }
+
+  .hc-wall-tick {
+    background: var(--hl-accent);
+    bottom: 2px;
+    height: 10px;
+    pointer-events: none;
+    position: absolute;
+    transform: translateX(-50%);
+    width: 2px;
+  }
+
+  /* ESCENARIO DOBLE */
+  .hc-stage {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hc-panel {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0.75rem;
+  }
+
+  .hc-panel-top {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    font: 600 0.68rem/1.2 var(--mono);
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+    text-transform: uppercase;
+  }
+
+  .hc-panel-top strong {
+    color: var(--ink-strong);
+    text-transform: none;
+  }
+
+  .hc-svg {
+    display: block;
+    height: auto;
+    margin: 0 auto;
+    max-width: 300px;
+    width: 100%;
+  }
+
+  .hc-axis {
+    stroke: color-mix(in srgb, var(--ink) 20%, transparent);
+    stroke-dasharray: 4 4;
+    stroke-width: 1;
+  }
+
+  :global(.hc-cone-fill) {
+    fill: color-mix(in srgb, #284356 16%, transparent);
+  }
+
+  :global(.hc-cone-cap) {
+    fill: color-mix(in srgb, #284356 10%, transparent);
+    stroke: color-mix(in srgb, var(--ink) 40%, transparent);
+    stroke-width: 1.3;
+  }
+
+  :global(.hc-cone-edge) {
+    stroke: color-mix(in srgb, var(--ink) 46%, transparent);
+    stroke-width: 1.5;
+  }
+
+  .hc-plane-quad {
+    fill-opacity: 0.14;
+    stroke-dasharray: 5 4;
+    stroke-opacity: 0.75;
+    stroke-width: 1.5;
+  }
+
+  .hc-vertex {
+    fill: var(--bg-raised);
+    stroke: var(--ink-strong);
+    stroke-width: 1.6;
+  }
+
+  .hc-grid line {
+    stroke: color-mix(in srgb, var(--ink) 11%, transparent);
+    stroke-width: 1;
+  }
+
+  .hc-plane-frame {
+    fill: none;
+    stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+    stroke-width: 1.2;
+  }
+
+  .hc-legend {
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    margin-top: 0.45rem;
+    text-align: center;
+  }
+
+  /* MÉTRICAS */
+  .hc-metrics {
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.9rem;
+  }
+
+  .hc-metric {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .hc-metric small {
+    color: var(--muted);
+    font: 600 0.64rem/1.2 var(--mono);
+  }
+
+  .hc-metric strong {
+    color: var(--ink-strong);
+    font: 800 0.98rem/1.2 var(--mono);
+  }
+
+  .hc-banner {
+    background: color-mix(in srgb, var(--hl-gold) 10%, var(--bg-sunken));
+    border-left: 3px solid var(--hl-gold);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin-top: 0.85rem;
+    padding: 0.7rem 0.9rem;
+  }
+
+  /* WIDGET 2: CUATRO MUNDOS REALES */
+  .hc-world-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .hc-world-btn {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.71rem/1 var(--mono);
+    padding: 0.5rem 0.82rem;
+  }
+
+  .hc-world-btn.is-active {
+    background: color-mix(in srgb, var(--hl-accent) 18%, var(--bg-raised));
+    border-color: var(--hl-accent);
+    color: var(--ink-strong);
+  }
+
+  .hc-world-card {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    display: grid;
+    gap: 1.15rem;
+    grid-template-columns: 280px minmax(0, 1fr);
+    padding: 0.95rem 1.05rem;
+  }
+
+  .hc-app-svg {
+    display: block;
+    height: auto;
+    width: 100%;
+  }
+
+  .hc-art-bg {
+    fill: #17121b;
+  }
+
+  .hc-world-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .hc-world-kicker {
+    color: var(--hl-accent);
+    font: 800 0.62rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .hc-world-era {
+    color: var(--muted);
+    font: 600 0.68rem/1 var(--mono);
+  }
+
+  .hc-world-copy h4 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.45rem;
+    font-weight: 400;
+    margin: 0 0 0.4rem;
+  }
+
+  .hc-world-copy p {
+    color: var(--ink);
+    font-size: 0.88rem;
+    line-height: 1.54;
+    margin: 0 0 0.65rem;
+  }
+
+  .hc-world-hl {
+    background: color-mix(in srgb, var(--hl-gold) 14%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--hl-gold) 36%, transparent);
+    border-radius: 999px;
+    color: var(--hl-gold);
+    display: inline-block;
+    font: 700 0.66rem/1 var(--mono);
+    padding: 0.34rem 0.68rem;
+  }
+
+  @media (max-width: 760px) {
+    .hc-stage,
+    .hc-metrics,
+    .hc-world-card {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

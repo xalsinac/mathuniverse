@@ -1,0 +1,804 @@
+---
+import { DEGREE_LADDER, S3_MOVES } from '../lib/galoisSymmetryMath';
+---
+
+<!-- ============ WIDGET 1: SIMETRÍAS DE S₃ E INVARIANTES DE VIETA ============ -->
+<div class="gs-lab" data-galois-lab>
+  <div class="gs-head">
+    <div>
+      <span class="gs-kicker">Laboratorio interactivo · Teoría de Galois en acción</span>
+      <h3>Las simetrías que la ecuación no puede ver</h3>
+      <p class="gs-sub">
+        Esta ecuación cúbica tiene tres raíces distintas (<code>1</code>, <code>2</code> y <code>4</code>). Barájalas con los botones y comprueba si los coeficientes de la ecuación cambian… o si permanecen ciegos ante el movimiento.
+      </p>
+    </div>
+    <div class="gs-eq-pill" aria-label="Ecuación cúbica de ejemplo">
+      (x − 1)(x − 2)(x − 4) = <strong>x³ − 7x² + 14x − 8 = 0</strong>
+    </div>
+  </div>
+
+  <!-- Controles de permutación -->
+  <div class="gs-controls">
+    {S3_MOVES.map((m) => (
+      <button type="button" class="gs-btn" data-gl-move={m.id}>
+        {m.label}
+      </button>
+    ))}
+    <button type="button" class="gs-btn is-accent" data-gl-noncomm>
+      ⚡ A·B ≠ B·A
+    </button>
+    <button type="button" class="gs-btn is-ghost" data-gl-reset>
+      ↺ Reiniciar
+    </button>
+  </div>
+
+  <!-- Escenario 2 columnas -->
+  <div class="gs-stage">
+    <!-- Triángulo de raíces -->
+    <div class="gs-panel">
+      <div class="gs-panel-top">
+        <span>Triángulo de las 3 raíces</span>
+        <strong data-gl-perm-label>Estado: (1, 2, 4)</strong>
+      </div>
+      <svg viewBox="0 0 300 250" class="gs-svg" aria-label="Triángulo con las raíces 1, 2 y 4 en sus vértices">
+        <polygon points="150,42 54,204 246,204" class="gs-tri" />
+        <line x1="150" y1="42" x2="150" y2="204" class="gs-sym-line" />
+        <text x="150" y="152" text-anchor="middle" class="gs-center-tag">S₃</text>
+        <text x="150" y="170" text-anchor="middle" class="gs-center-sub">6 simetrías</text>
+
+        <!-- Posición 0 (arriba) -->
+        <g transform="translate(150, 42)" data-gl-node="0">
+          <circle r="24" class="gs-node-ring" />
+          <text y="8" text-anchor="middle" class="gs-node-val">1</text>
+          <text y="-30" text-anchor="middle" class="gs-pos-tag">Pos. 1</text>
+        </g>
+
+        <!-- Posición 1 (izquierda abajo) -->
+        <g transform="translate(54, 204)" data-gl-node="1">
+          <circle r="24" class="gs-node-ring" />
+          <text y="8" text-anchor="middle" class="gs-node-val">2</text>
+          <text y="37" text-anchor="middle" class="gs-pos-tag">Pos. 2</text>
+        </g>
+
+        <!-- Posición 2 (derecha abajo) -->
+        <g transform="translate(246, 204)" data-gl-node="2">
+          <circle r="24" class="gs-node-ring" />
+          <text y="8" text-anchor="middle" class="gs-node-val">4</text>
+          <text y="37" text-anchor="middle" class="gs-pos-tag">Pos. 3</text>
+        </g>
+      </svg>
+      <div class="gs-noncomm-box" data-gl-compare hidden></div>
+    </div>
+
+    <!-- Invariantes de Vieta + descubrimientos -->
+    <div class="gs-panel">
+      <div class="gs-panel-top">
+        <span>Invariantes de Vieta</span>
+        <span class="gs-inv-pill">¡Invariante!</span>
+      </div>
+
+      <div class="gs-vieta-list">
+        <div class="gs-v-row">
+          <small>Suma (r₁ + r₂ + r₃)</small>
+          <span class="gs-v-expr" data-gl-sum-expr>1 + 2 + 4</span>
+          <strong data-gl-sum>7</strong>
+        </div>
+        <div class="gs-v-row">
+          <small>Pares (r₁r₂ + r₁r₃ + r₂r₃)</small>
+          <span class="gs-v-expr" data-gl-pair-expr>2 + 4 + 8</span>
+          <strong data-gl-pair>14</strong>
+        </div>
+        <div class="gs-v-row">
+          <small>Producto (r₁ · r₂ · r₃)</small>
+          <span class="gs-v-expr" data-gl-prod-expr>1 × 2 × 4</span>
+          <strong data-gl-prod>8</strong>
+        </div>
+      </div>
+
+      <div class="gs-progress-box">
+        <div class="gs-prog-top">
+          <span>Simetrías de S₃ descubiertas</span>
+          <strong data-gl-found-count>1 / 6</strong>
+        </div>
+        <div class="gs-dots" data-gl-dots aria-hidden="true"></div>
+      </div>
+
+      <div class="gs-history">
+        <small>Historial reciente:</small>
+        <div class="gs-hist-row" data-gl-history></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gs-banner" data-gl-banner>
+    <strong>Idea clave de Galois:</strong> da igual cómo intercambies las raíces <code>1, 2, 4</code>; la ecuación <code>x³ − 7x² + 14x − 8 = 0</code> queda exactamente igual. Prueba a descubrir las 6 simetrías del triángulo.
+  </div>
+</div>
+
+<!-- ============ WIDGET 2: POR QUÉ EL GRADO 5 ROMPE LA MÁQUINA ============ -->
+<div class="gs-ladder-lab" data-galois-ladder>
+  <div class="gs-head is-compact">
+    <div>
+      <span class="gs-kicker">La escalera de los grados · De Babilonia a 1832</span>
+      <h3>¿Por qué el grado 5 rompe la máquina de fórmulas?</h3>
+      <p class="gs-sub">Para despejar una ecuación con raíces (√, ∛…), Galois descubrió que el grupo de simetrías debe poder desmontarse en piezas primas pequeñas.</p>
+    </div>
+  </div>
+
+  <div class="gs-tabs" role="tablist" aria-label="Elegir grado de la ecuación">
+    {DEGREE_LADDER.map((item) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={item.degree === 5 ? 'true' : 'false'}
+        class={`gs-tab ${item.degree === 5 ? 'is-active' : ''}`}
+        data-gd-btn={item.degree}
+      >
+        {item.tabLabel}
+      </button>
+    ))}
+  </div>
+
+  <div class="gs-ladder-card">
+    <div class="gs-ld-top">
+      <div>
+        <span class="gs-ld-hist" data-gd-hist>Abel (1824) y Galois (1832)</span>
+        <h4 data-gd-title>Grupo S₅ · 120 permutaciones</h4>
+      </div>
+      <span class="gs-ld-badge is-bad" data-gd-badge>✕ Sin fórmula general</span>
+    </div>
+
+    <div class="gs-chain" data-gd-chain></div>
+
+    <p class="gs-ld-sum" data-gd-summary></p>
+    <div class="gs-ld-meta">
+      <div>
+        <small>Radicales necesarios</small>
+        <strong data-gd-radicals></strong>
+      </div>
+      <div>
+        <small>Ejemplo</small>
+        <code data-gd-example></code>
+      </div>
+    </div>
+    <p class="gs-ld-note" data-gd-note></p>
+  </div>
+</div>
+
+<script>
+  import {
+    ALL_S3_PERMS,
+    CUBIC_ROOTS,
+    DEGREE_LADDER,
+    S3_MOVES,
+    composePerm,
+    permKey,
+    vietaInvariants,
+  } from '../lib/galoisSymmetryMath';
+
+  const ROOT_COLORS = ['#d97706', '#be123c', '#0284c7'];
+
+  // ---------- WIDGET 1: SIMETRÍAS DE S₃ ----------
+  const lab = document.querySelector<HTMLElement>('[data-galois-lab]');
+  if (lab) {
+    const moveBtns = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-gl-move]'));
+    const noncommBtn = lab.querySelector<HTMLButtonElement>('[data-gl-noncomm]')!;
+    const resetBtn = lab.querySelector<HTMLButtonElement>('[data-gl-reset]')!;
+    const permLabel = lab.querySelector<HTMLElement>('[data-gl-perm-label]')!;
+    const compareEl = lab.querySelector<HTMLElement>('[data-gl-compare]')!;
+    const nodes = [0, 1, 2].map((i) => lab.querySelector<SVGGElement>(`[data-gl-node="${i}"]`)!);
+
+    const sumExpr = lab.querySelector<HTMLElement>('[data-gl-sum-expr]')!;
+    const pairExpr = lab.querySelector<HTMLElement>('[data-gl-pair-expr]')!;
+    const prodExpr = lab.querySelector<HTMLElement>('[data-gl-prod-expr]')!;
+    const sumVal = lab.querySelector<HTMLElement>('[data-gl-sum]')!;
+    const pairVal = lab.querySelector<HTMLElement>('[data-gl-pair]')!;
+    const prodVal = lab.querySelector<HTMLElement>('[data-gl-prod]')!;
+    const foundCount = lab.querySelector<HTMLElement>('[data-gl-found-count]')!;
+    const dotsEl = lab.querySelector<HTMLElement>('[data-gl-dots]')!;
+    const histEl = lab.querySelector<HTMLElement>('[data-gl-history]')!;
+    const bannerEl = lab.querySelector<HTMLElement>('[data-gl-banner]')!;
+
+    let state: [number, number, number] = [0, 1, 2];
+    const discovered = new Set<string>([permKey(state)]);
+    let history: string[] = ['Inicio'];
+
+    const render = (msg?: string) => {
+      const vals = state.map((idx) => CUBIC_ROOTS[idx]);
+      const inv = vietaInvariants(vals);
+
+      permLabel.textContent = `Estado: (${vals.join(', ')})`;
+
+      nodes.forEach((g, pos) => {
+        const rootIdx = state[pos];
+        const ring = g.querySelector<SVGCircleElement>('.gs-node-ring');
+        const txt = g.querySelector<SVGTextElement>('.gs-node-val');
+        if (ring) ring.style.fill = ROOT_COLORS[rootIdx];
+        if (txt) txt.textContent = String(CUBIC_ROOTS[rootIdx]);
+      });
+
+      sumExpr.textContent = `${vals[0]} + ${vals[1]} + ${vals[2]}`;
+      pairExpr.textContent = `${vals[0] * vals[1]} + ${vals[0] * vals[2]} + ${vals[1] * vals[2]}`;
+      prodExpr.textContent = `${vals[0]} × ${vals[1]} × ${vals[2]}`;
+      sumVal.textContent = String(inv.sum);
+      pairVal.textContent = String(inv.pairSum);
+      prodVal.textContent = String(inv.prod);
+
+      foundCount.textContent = `${discovered.size} / ${ALL_S3_PERMS.length}`;
+      dotsEl.innerHTML = ALL_S3_PERMS.map((p) => {
+        const on = discovered.has(permKey(p));
+        return `<span class="gs-dot ${on ? 'is-found' : ''}" title="(${p.map((i) => CUBIC_ROOTS[i]).join(', ')})"></span>`;
+      }).join('');
+
+      histEl.innerHTML = history
+        .slice(-6)
+        .map((h) => `<span class="gs-h-chip">${h}</span>`)
+        .join('');
+
+      if (msg) {
+        bannerEl.innerHTML = msg;
+      } else if (discovered.size === ALL_S3_PERMS.length) {
+        bannerEl.innerHTML = '<strong>¡Completaste las 6 simetrías de S₃!</strong> Acabas de explorar todo el grupo de Galois de esta ecuación cúbica —y los tres coeficientes (<code>7, 14, 8</code>) ni se inmutaron.';
+      }
+    };
+
+    moveBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = S3_MOVES.find((x) => x.id === btn.dataset.glMove);
+        if (!m) return;
+        compareEl.hidden = true;
+        state = composePerm(state, m.perm);
+        discovered.add(permKey(state));
+        history.push(m.shortSymbol);
+        render(
+          discovered.size === ALL_S3_PERMS.length
+            ? undefined
+            : `<strong>${m.label}:</strong> ${m.desc} Las raíces cambiaron de sitio, pero <code>7, 14, 8</code> siguen intactos.`,
+        );
+      });
+    });
+
+    noncommBtn.addEventListener('click', () => {
+      const rot = S3_MOVES.find((x) => x.id === 'rotate')!.perm;
+      const flip = S3_MOVES.find((x) => x.id === 'flip23')!.perm;
+      const rf = composePerm(composePerm([0, 1, 2], rot), flip);
+      const fr = composePerm(composePerm([0, 1, 2], flip), rot);
+      const rfVals = rf.map((i) => CUBIC_ROOTS[i]).join(', ');
+      const frVals = fr.map((i) => CUBIC_ROOTS[i]).join(', ');
+      compareEl.hidden = false;
+      compareEl.innerHTML = `<strong>¡El orden importa!</strong> Desde (1, 2, 4): <code>R→F</code> da <strong>(${rfVals})</strong>, mientras que <code>F→R</code> da <strong>(${frVals})</strong>.`;
+      state = rf;
+      discovered.add(permKey(rf));
+      discovered.add(permKey(fr));
+      history.push('R→F');
+      render('<strong>No conmutatividad de S₃:</strong> igual que en el cubo de Rubik, hacer dos movimientos en orden inverso produce resultados distintos.');
+    });
+
+    resetBtn.addEventListener('click', () => {
+      state = [0, 1, 2];
+      history = ['Inicio'];
+      compareEl.hidden = true;
+      render('<strong>Reiniciado:</strong> vuelta al orden inicial <code>(1, 2, 4)</code>.');
+    });
+
+    render();
+  }
+
+  // ---------- WIDGET 2: ESCALERA DE GRADOS ----------
+  const ladderRoot = document.querySelector<HTMLElement>('[data-galois-ladder]');
+  if (ladderRoot) {
+    const btns = Array.from(ladderRoot.querySelectorAll<HTMLButtonElement>('[data-gd-btn]'));
+    const histEl = ladderRoot.querySelector<HTMLElement>('[data-gd-hist]')!;
+    const titleEl = ladderRoot.querySelector<HTMLElement>('[data-gd-title]')!;
+    const badgeEl = ladderRoot.querySelector<HTMLElement>('[data-gd-badge]')!;
+    const chainEl = ladderRoot.querySelector<HTMLElement>('[data-gd-chain]')!;
+    const sumEl = ladderRoot.querySelector<HTMLElement>('[data-gd-summary]')!;
+    const radEl = ladderRoot.querySelector<HTMLElement>('[data-gd-radicals]')!;
+    const exEl = ladderRoot.querySelector<HTMLElement>('[data-gd-example]')!;
+    const noteEl = ladderRoot.querySelector<HTMLElement>('[data-gd-note]')!;
+
+    const renderDegree = (deg: number) => {
+      const item = DEGREE_LADDER.find((d) => d.degree === deg);
+      if (!item) return;
+
+      btns.forEach((b) => {
+        const on = Number(b.dataset.gdBtn) === deg;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+
+      histEl.textContent = item.historic;
+      titleEl.textContent = `Grado ${item.degree} · Grupo ${item.groupName} (${item.order} permutaciones)`;
+      badgeEl.className = `gs-ld-badge ${item.solvable ? 'is-ok' : 'is-bad'}`;
+      badgeEl.textContent = item.solvable ? '✓ Fórmula con radicales' : '✕ Sin fórmula general';
+
+      chainEl.innerHTML = item.chain
+        .map((label, i) => {
+          const isWall = !item.solvable && i === item.chain.length - 1;
+          const jump = i < item.quotients.length ? `<span class="gs-jump ${!item.solvable && item.quotients[i] === 60 ? 'is-wall' : ''}">÷${item.quotients[i]}</span>` : '';
+          return `<span class="gs-chain-box ${isWall ? 'is-wall' : ''}">${label}</span>${jump}`;
+        })
+        .join('');
+
+      sumEl.textContent = item.summary;
+      radEl.textContent = item.radicals;
+      exEl.textContent = item.exampleGood;
+      noteEl.textContent = item.exampleNote;
+    };
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => renderDegree(Number(btn.dataset.gdBtn)));
+    });
+
+    renderDegree(5);
+  }
+</script>
+
+<style>
+  .gs-lab,
+  .gs-ladder-lab {
+    --gl-accent: #be123c;
+    --gl-gold: #b45309;
+    --gl-ok: #059669;
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  :global([data-theme="dark"]) .gs-lab,
+  :global([data-theme="dark"]) .gs-ladder-lab {
+    --gl-accent: #fb7185;
+    --gl-gold: #fbbf24;
+    --gl-ok: #10b981;
+  }
+
+  .gs-ladder-lab { margin-top: 1.4rem; }
+
+  .gs-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.15rem;
+    justify-content: space-between;
+    margin-bottom: 0.9rem;
+  }
+
+  .gs-head.is-compact { margin-bottom: 0.85rem; }
+
+  .gs-kicker {
+    color: var(--gl-accent);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .gs-lab h3,
+  .gs-ladder-lab h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.38rem, 2.2vw, 1.72rem);
+    font-weight: 400;
+    line-height: 1.12;
+    margin: 0 0 0.3rem;
+  }
+
+  .gs-sub {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  .gs-eq-pill {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--gl-gold) 42%, transparent);
+    border-radius: 10px;
+    color: var(--ink);
+    font: 600 0.78rem/1.3 var(--mono);
+    padding: 0.56rem 0.82rem;
+  }
+
+  .gs-eq-pill strong { color: var(--gl-gold); }
+
+  .gs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .gs-btn {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 8px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.54rem 0.82rem;
+  }
+
+  .gs-btn:hover { border-color: var(--gl-gold); }
+
+  .gs-btn.is-accent {
+    background: linear-gradient(135deg, #be123c, #b45309);
+    border-color: transparent;
+    color: #fff8eb;
+  }
+
+  .gs-btn.is-ghost { color: var(--muted); }
+
+  .gs-stage {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gs-panel {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.85rem;
+  }
+
+  .gs-panel-top {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    font: 700 0.66rem/1.2 var(--mono);
+    gap: 0.5rem;
+    justify-content: space-between;
+    text-transform: uppercase;
+  }
+
+  .gs-panel-top strong {
+    color: var(--ink-strong);
+    text-transform: none;
+  }
+
+  .gs-inv-pill {
+    background: color-mix(in srgb, var(--gl-ok) 18%, var(--bg-raised));
+    border: 1px solid var(--gl-ok);
+    border-radius: 999px;
+    color: var(--gl-ok);
+    font: 800 0.6rem/1 var(--mono);
+    padding: 0.28rem 0.56rem;
+  }
+
+  .gs-svg {
+    display: block;
+    height: auto;
+    margin: 0 auto;
+    max-width: 280px;
+    width: 100%;
+  }
+
+  .gs-tri {
+    fill: color-mix(in srgb, var(--gl-gold) 8%, transparent);
+    stroke: color-mix(in srgb, var(--ink) 32%, transparent);
+    stroke-width: 2;
+  }
+
+  .gs-sym-line {
+    stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+    stroke-dasharray: 4 4;
+    stroke-width: 1.2;
+  }
+
+  .gs-center-tag {
+    fill: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 32px;
+    font-style: italic;
+    opacity: 0.65;
+  }
+
+  .gs-center-sub {
+    fill: var(--muted);
+    font-family: var(--mono);
+    font-size: 9px;
+  }
+
+  :global(.gs-node-ring) {
+    fill: #d97706;
+    stroke: #fdf8ec;
+    stroke-width: 2.5;
+    transition: fill 0.2s ease;
+  }
+
+  :global(.gs-node-val) {
+    fill: #ffffff;
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  .gs-pos-tag {
+    fill: var(--muted);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+
+  .gs-noncomm-box {
+    background: color-mix(in srgb, var(--gl-accent) 12%, var(--bg-raised));
+    border-left: 3px solid var(--gl-accent);
+    border-radius: 7px;
+    color: var(--ink);
+    font-size: 0.78rem;
+    line-height: 1.42;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .gs-vieta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .gs-v-row {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-left: 3px solid var(--gl-ok);
+    border-radius: 8px;
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: 1fr auto auto;
+    padding: 0.56rem 0.72rem;
+  }
+
+  .gs-v-row small {
+    color: var(--muted);
+    font: 600 0.66rem/1.2 var(--mono);
+  }
+
+  .gs-v-expr {
+    color: var(--muted);
+    font: 600 0.72rem/1 var(--mono);
+  }
+
+  .gs-v-row strong {
+    color: var(--gl-ok);
+    font: 800 0.96rem/1 var(--mono);
+    min-width: 24px;
+    text-align: right;
+  }
+
+  .gs-progress-box {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 8px;
+    padding: 0.6rem 0.72rem;
+  }
+
+  .gs-prog-top {
+    color: var(--muted);
+    display: flex;
+    font: 700 0.68rem/1 var(--mono);
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+  }
+
+  .gs-prog-top strong { color: var(--ink-strong); }
+
+  .gs-dots {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  :global(.gs-dot) {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 999px;
+    flex: 1;
+    height: 8px;
+  }
+
+  :global(.gs-dot.is-found) {
+    background: linear-gradient(90deg, #b45309, #be123c);
+  }
+
+  .gs-history {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-top: auto;
+  }
+
+  .gs-history small {
+    color: var(--muted);
+    font: 600 0.62rem/1 var(--mono);
+  }
+
+  .gs-hist-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  :global(.gs-h-chip) {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 5px;
+    color: var(--ink-strong);
+    font: 700 0.66rem/1 var(--mono);
+    padding: 0.28rem 0.46rem;
+  }
+
+  .gs-banner {
+    background: color-mix(in srgb, var(--gl-gold) 10%, var(--bg-sunken));
+    border-left: 3px solid var(--gl-gold);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin-top: 0.85rem;
+    padding: 0.7rem 0.9rem;
+  }
+
+  /* WIDGET 2: ESCALERA DE GRADOS */
+  .gs-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .gs-tab {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.71rem/1 var(--mono);
+    padding: 0.48rem 0.84rem;
+  }
+
+  .gs-tab.is-active {
+    background: color-mix(in srgb, var(--gl-accent) 18%, var(--bg-raised));
+    border-color: var(--gl-accent);
+    color: var(--ink-strong);
+  }
+
+  .gs-ladder-card {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+
+  .gs-ld-top {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.9rem;
+    justify-content: space-between;
+    margin-bottom: 0.8rem;
+  }
+
+  .gs-ld-hist {
+    color: var(--gl-gold);
+    display: block;
+    font: 700 0.64rem/1 var(--mono);
+    margin-bottom: 0.28rem;
+    text-transform: uppercase;
+  }
+
+  .gs-ld-top h4 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.42rem;
+    font-weight: 400;
+    margin: 0;
+  }
+
+  .gs-ld-badge {
+    border-radius: 999px;
+    font: 800 0.68rem/1 var(--mono);
+    padding: 0.4rem 0.74rem;
+  }
+
+  .gs-ld-badge.is-ok {
+    background: color-mix(in srgb, var(--gl-ok) 18%, var(--bg-raised));
+    border: 1px solid var(--gl-ok);
+    color: var(--gl-ok);
+  }
+
+  .gs-ld-badge.is-bad {
+    background: color-mix(in srgb, var(--gl-accent) 18%, var(--bg-raised));
+    border: 1px solid var(--gl-accent);
+    color: var(--gl-accent);
+  }
+
+  .gs-chain {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+  }
+
+  :global(.gs-chain-box) {
+    background: var(--bg-raised);
+    border: 1.5px solid var(--gl-ok);
+    border-radius: 8px;
+    color: var(--ink-strong);
+    font: 800 0.78rem/1 var(--mono);
+    padding: 0.54rem 0.74rem;
+  }
+
+  :global(.gs-chain-box.is-wall) {
+    background: color-mix(in srgb, #be123c 18%, var(--bg-raised));
+    border-color: #be123c;
+    color: #be123c;
+  }
+
+  :global([data-theme="dark"] .gs-chain-box.is-wall) {
+    color: #fda4af;
+  }
+
+  :global(.gs-jump) {
+    color: var(--gl-gold);
+    font: 800 0.7rem/1 var(--mono);
+  }
+
+  :global(.gs-jump.is-wall) {
+    color: var(--gl-accent);
+  }
+
+  .gs-ld-sum {
+    color: var(--ink);
+    font-size: 0.88rem;
+    line-height: 1.54;
+    margin: 0 0 0.75rem;
+  }
+
+  .gs-ld-meta {
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 0.65rem;
+  }
+
+  .gs-ld-meta > div {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    padding: 0.58rem 0.74rem;
+  }
+
+  .gs-ld-meta small {
+    color: var(--muted);
+    font: 600 0.62rem/1 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .gs-ld-meta strong,
+  .gs-ld-meta code {
+    color: var(--ink-strong);
+    font: 700 0.82rem/1.3 var(--mono);
+  }
+
+  .gs-ld-note {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  @media (max-width: 760px) {
+    .gs-stage,
+    .gs-ld-meta {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

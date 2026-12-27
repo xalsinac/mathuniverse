@@ -1,0 +1,764 @@
+---
+// Laboratorio interactivo jugable: Los 7 puentes de Königsberg (Euler, 1736)
+// Incluye 3 modos históricos + morfismo visual «Visión de Euler (Mapa ↔ Grafo)».
+---
+
+<div class="kb-lab" data-kb-lab>
+  <!-- Selector de escenario histórico -->
+  <div class="kb-modes" role="tablist" aria-label="Elegir escenario histórico de los puentes">
+    <button type="button" class="kb-mode-btn is-active" role="tab" aria-selected="true" data-kb-mode="classic-1736">
+      <strong>1736 · Clásico</strong>
+      <small>7 puentes · ¿Te atreves?</small>
+    </button>
+    <button type="button" class="kb-mode-btn" role="tab" aria-selected="false" data-kb-mode="bridge-8">
+      <strong>+ 8.º puente</strong>
+      <small>Puente nuevo Norte–Sur</small>
+    </button>
+    <button type="button" class="kb-mode-btn" role="tab" aria-selected="false" data-kb-mode="kaliningrad-1945">
+      <strong>Kaliningrado hoy</strong>
+      <small>5 puentes tras 1945</small>
+    </button>
+  </div>
+
+  <!-- Barra de controles -->
+  <div class="kb-toolbar">
+    <div class="kb-toolbar-left">
+      <button type="button" class="kb-euler-toggle" data-kb-euler aria-pressed="false">
+        ✨ Visión de Euler: Mapa → Grafo
+      </button>
+      <span class="kb-count" data-kb-count>Puentes cruzados: 0 / 7</span>
+    </div>
+    <div class="kb-toolbar-right">
+      <button type="button" class="kb-action-btn" data-kb-undo disabled>↩ Deshacer</button>
+      <button type="button" class="kb-action-btn" data-kb-reset>↺ Reiniciar paseo</button>
+    </div>
+  </div>
+
+  <!-- Mapa / Grafo interactivo SVG -->
+  <div class="kb-stage">
+    <svg
+      viewBox="0 0 760 400"
+      class="kb-svg"
+      role="img"
+      aria-label="Mapa interactivo de los puentes de Königsberg con las 4 zonas y puentes pulsables"
+      data-kb-svg
+    >
+      <defs>
+        <linearGradient id="kb-water" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#0f2537" />
+          <stop offset="50%" stop-color="#16354d" />
+          <stop offset="100%" stop-color="#0c1f2f" />
+        </linearGradient>
+        <pattern id="kb-ripples" width="60" height="24" patternUnits="userSpaceOnUse">
+          <path d="M4 12 Q18 8 32 12 T58 12" fill="none" stroke="#93c5fd" stroke-opacity="0.09" stroke-width="1.2" />
+        </pattern>
+      </defs>
+
+      <!-- Río Pregel (fondo completo) -->
+      <g class="kb-map-layer">
+        <rect width="760" height="400" fill="url(#kb-water)" />
+        <rect width="760" height="400" fill="url(#kb-ripples)" />
+
+        <!-- Orilla Norte (N) -->
+        <path
+          d="M0,0 L760,0 L760,96 C660,104 560,92 480,100 C400,108 320,96 220,102 C140,107 70,94 0,106 Z"
+          class="kb-land"
+        />
+        <!-- Orilla Sur (S) -->
+        <path
+          d="M0,294 C80,308 160,292 250,298 C340,304 420,292 520,300 C610,308 690,294 760,304 L760,400 L0,400 Z"
+          class="kb-land"
+        />
+        <!-- Isla Kneiphof (I) -->
+        <ellipse cx="265" cy="200" rx="122" ry="56" class="kb-land kb-island" />
+        <!-- Península Este (E) -->
+        <path
+          d="M506,154 C548,136 650,136 760,144 L760,256 C650,264 548,264 506,246 C494,226 494,174 506,154 Z"
+          class="kb-land"
+        />
+
+        <!-- Nombres discretos del mapa -->
+        <text x="26" y="34" class="kb-water-lbl" style="fill: currentColor; opacity: 0.52;">RÍO PREGEL · KÖNIGSBERG</text>
+        <text x="150" y="130" class="kb-river-txt">Río Pregel</text>
+        <text x="415" y="276" class="kb-river-txt">Brazo Sur</text>
+
+        <!-- Silueta mínima de la Catedral en Kneiphof -->
+        <g opacity="0.22" class="kb-cathedral">
+          <rect x="255" y="162" width="20" height="10" rx="1" />
+          <polygon points="258,162 265,148 272,162" />
+        </g>
+      </g>
+
+      <!-- Capa de aristas puras (Visión de Euler) -->
+      <g class="kb-euler-edges" data-kb-euler-edges></g>
+
+      <!-- Capa de puentes pulsables (se rellena dinámicamente según el modo) -->
+      <g class="kb-bridges-layer" data-kb-bridges></g>
+
+      <!-- Capa de zonas / nodos pulsables -->
+      <g class="kb-zones-layer" data-kb-zones></g>
+    </svg>
+  </div>
+
+  <!-- Grados de Euler en directo -->
+  <div class="kb-degrees" data-kb-degrees></div>
+
+  <!-- Banner dinámico de estado / veredicto -->
+  <div class="kb-status" data-kb-status>
+    Pulsa <strong>cualquier orilla o puente</strong> para empezar tu paseo por Königsberg.
+  </div>
+</div>
+
+<script>
+  import {
+    ZONES,
+    analyzeEulerGraph,
+    availableBridgesFrom,
+    crossBridge,
+    getBridgesForMode,
+    type BridgeEdge,
+    type KonigsbergMode,
+    type ZoneId,
+  } from '../lib/konigsbergGraph';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const el = <K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string | number>,
+  ): SVGElementTagNameMap[K] => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  };
+
+  // Posiciones de los nodos (mapa y grafo coinciden para un morph súper limpio)
+  const NODE_POS: Record<ZoneId, { x: number; y: number }> = {
+    N: { x: 380, y: 54 },
+    I: { x: 265, y: 200 },
+    S: { x: 380, y: 346 },
+    E: { x: 606, y: 200 },
+  };
+
+  // Caminos SVG reales de cada puente sobre el río Pregel
+  const MAP_BRIDGE_PATHS: Record<string, { d: string; lx: number; ly: number }> = {
+    b1: { d: 'M216,154 Q216,118 262,96', lx: 222, ly: 118 },
+    b2: { d: 'M316,154 Q322,122 344,98', lx: 342, ly: 122 },
+    b3: { d: 'M216,246 Q216,282 262,304', lx: 222, ly: 282 },
+    b4: { d: 'M316,246 Q322,278 344,302', lx: 342, ly: 278 },
+    b5: { d: 'M384,200 L504,200', lx: 444, ly: 184 },
+    b6: { d: 'M486,98 Q544,122 574,148', lx: 548, ly: 114 },
+    b7: { d: 'M486,302 Q544,278 574,252', lx: 548, ly: 288 },
+    b8: { d: 'M110,102 C54,162 54,238 110,298', lx: 56, ly: 200 },
+  };
+
+  // Curvas geométricas limpias para la vista de Grafo puro de Euler
+  const EULER_EDGE_PATHS: Record<string, { d: string; lx: number; ly: number }> = {
+    b1: { d: 'M380,54 Q276,88 265,200', lx: 294, ly: 114 },
+    b2: { d: 'M380,54 Q346,144 265,200', lx: 342, ly: 146 },
+    b3: { d: 'M380,346 Q276,312 265,200', lx: 294, ly: 288 },
+    b4: { d: 'M380,346 Q346,256 265,200', lx: 342, ly: 254 },
+    b5: { d: 'M265,200 L606,200', lx: 436, ly: 184 },
+    b6: { d: 'M380,54 Q520,88 606,200', lx: 522, ly: 114 },
+    b7: { d: 'M380,346 Q520,312 606,200', lx: 522, ly: 288 },
+    b8: { d: 'M380,54 C112,84 112,316 380,346', lx: 158, ly: 200 },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-kb-lab]').forEach((root) => {
+    const modeBtns = root.querySelectorAll<HTMLButtonElement>('[data-kb-mode]');
+    const eulerBtn = root.querySelector<HTMLButtonElement>('[data-kb-euler]')!;
+    const undoBtn = root.querySelector<HTMLButtonElement>('[data-kb-undo]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-kb-reset]')!;
+    const countEl = root.querySelector<HTMLElement>('[data-kb-count]')!;
+    const degreesEl = root.querySelector<HTMLElement>('[data-kb-degrees]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-kb-status]')!;
+    const svg = root.querySelector<SVGSVGElement>('[data-kb-svg]')!;
+    const bridgesLayer = root.querySelector<SVGGElement>('[data-kb-bridges]')!;
+    const eulerEdgesLayer = root.querySelector<SVGGElement>('[data-kb-euler-edges]')!;
+    const zonesLayer = root.querySelector<SVGGElement>('[data-kb-zones]')!;
+
+    let mode: KonigsbergMode = 'classic-1736';
+    let eulerView = false;
+    let currentZone: ZoneId | null = null;
+    let history: Array<{ edgeId: string; from: ZoneId; to: ZoneId }> = [];
+
+    const usedSet = () => new Set(history.map((h) => h.edgeId));
+
+    const resetWalk = () => {
+      currentZone = null;
+      history = [];
+      render();
+    };
+
+    const setMode = (next: KonigsbergMode) => {
+      mode = next;
+      modeBtns.forEach((b) => {
+        const on = b.dataset.kbMode === next;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      resetWalk();
+    };
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.kbMode as KonigsbergMode));
+    });
+
+    eulerBtn.addEventListener('click', () => {
+      eulerView = !eulerView;
+      eulerBtn.classList.toggle('is-active', eulerView);
+      eulerBtn.setAttribute('aria-pressed', String(eulerView));
+      eulerBtn.textContent = eulerView
+        ? '🗺️ Volver al mapa histórico'
+        : '✨ Visión de Euler: Mapa → Grafo';
+      svg.classList.toggle('is-euler', eulerView);
+      render();
+    });
+
+    undoBtn.addEventListener('click', () => {
+      const last = history.pop();
+      if (!last) return;
+      currentZone = history.length === 0 ? null : last.from;
+      render();
+    });
+
+    resetBtn.addEventListener('click', resetWalk);
+
+    const handleBridgeClick = (edge: BridgeEdge) => {
+      const used = usedSet();
+      if (used.has(edge.id)) return;
+
+      if (!currentZone) {
+        // Si aún no ha empezado, arranca desde `edge.a` y cruza a `edge.b`
+        currentZone = edge.b;
+        history.push({ edgeId: edge.id, from: edge.a, to: edge.b });
+        render();
+        return;
+      }
+
+      const dest = crossBridge(edge, currentZone);
+      if (!dest) return;
+      history.push({ edgeId: edge.id, from: currentZone, to: dest });
+      currentZone = dest;
+      render();
+    };
+
+    const handleZoneClick = (zone: ZoneId) => {
+      if (history.length === 0) {
+        currentZone = zone;
+        render();
+      }
+    };
+
+    const renderDegrees = () => {
+      const analysis = analyzeEulerGraph(mode);
+      degreesEl.textContent = '';
+
+      (['N', 'I', 'S', 'E'] as ZoneId[]).forEach((z) => {
+        const deg = analysis.degrees[z];
+        const isOdd = deg % 2 !== 0;
+        const pill = document.createElement('div');
+        pill.className = `kb-deg-pill ${isOdd ? 'is-odd' : 'is-even'}${currentZone === z ? ' is-here' : ''}`;
+
+        const name = document.createElement('span');
+        name.className = 'kb-deg-name';
+        name.textContent = ZONES[z].label;
+
+        const val = document.createElement('strong');
+        val.textContent = `${deg} puentes · ${isOdd ? 'IMPAR' : 'PAR'}`;
+
+        pill.append(name, val);
+        degreesEl.appendChild(pill);
+      });
+    };
+
+    const renderStatus = () => {
+      const analysis = analyzeEulerGraph(mode);
+      const used = usedSet();
+      const crossed = history.length;
+      const total = analysis.totalBridges;
+
+      countEl.textContent = `Puentes cruzados: ${crossed} / ${total}`;
+      undoBtn.disabled = crossed === 0;
+      statusEl.className = 'kb-status';
+
+      if (crossed === total) {
+        statusEl.classList.add('is-win');
+        statusEl.innerHTML =
+          `🎉 <strong>¡Paseo euleriano completado (${crossed}/${total})!</strong> Empezaste en una zona impar y terminaste en la otra impar: exactamente como predijo Euler.`;
+        return;
+      }
+
+      if (!currentZone) {
+        if (analysis.verdict === 'impossible') {
+          statusEl.innerHTML =
+            'Pulsa <strong>cualquier orilla o puente</strong> para empezar. ¿Crees que podrás cruzar los 7 puentes sin repetir ninguno?';
+        } else {
+          const oddNames = analysis.oddZones.map((z) => ZONES[z].label).join(' o ');
+          statusEl.innerHTML =
+            `<strong>¡Aquí SÍ hay solución!</strong> Solo hay <strong>2 zonas impares</strong>. Pista de Euler: empieza en <strong>${oddNames}</strong>.`;
+        }
+        return;
+      }
+
+      const nextOptions = availableBridgesFrom(mode, currentZone, used);
+      if (nextOptions.length === 0) {
+        const left = total - crossed;
+        statusEl.classList.add('is-stuck');
+        if (analysis.verdict === 'impossible') {
+          statusEl.innerHTML =
+            `🔒 <strong>¡Atrapado en ${ZONES[currentZone].label}!</strong> Te ${left === 1 ? 'falta 1 puente' : `faltan ${left} puentes`} por cruzar. No es tu culpa: con <strong>4 zonas impares</strong> es matemáticamente imposible.`;
+        } else {
+          const oddNames = analysis.oddZones.map((z) => ZONES[z].label).join(' o ');
+          statusEl.innerHTML =
+            `🔒 <strong>¡Te quedaste sin salida en ${ZONES[currentZone].label}!</strong> Prueba a pulsar «Reiniciar paseo» y arrancar en <strong>${oddNames}</strong>.`;
+        }
+        return;
+      }
+
+      statusEl.innerHTML =
+        `Estás en <strong>${ZONES[currentZone].label}</strong>. Tienes <strong>${nextOptions.length}</strong> ${nextOptions.length === 1 ? 'puente disponible' : 'puentes disponibles'} (brillan en dorado).`;
+    };
+
+    const render = () => {
+      const bridges = getBridgesForMode(mode);
+      const analysis = analyzeEulerGraph(mode);
+      const used = usedSet();
+      const stepByEdge = new Map(history.map((h, i) => [h.edgeId, i + 1]));
+      const activeSet = new Set(
+        currentZone ? availableBridgesFrom(mode, currentZone, used).map((b) => b.id) : bridges.map((b) => b.id),
+      );
+
+      bridgesLayer.textContent = '';
+      eulerEdgesLayer.textContent = '';
+      zonesLayer.textContent = '';
+
+      const geomSource = eulerView ? EULER_EDGE_PATHS : MAP_BRIDGE_PATHS;
+
+      // Puentes (con área clicable cómoda)
+      bridges.forEach((edge) => {
+        const geom = geomSource[edge.id];
+        if (!geom) return;
+        const isUsed = used.has(edge.id);
+        const isAvail = !isUsed && activeSet.has(edge.id);
+        const stepNum = stepByEdge.get(edge.id);
+
+        const g = el('g', {
+          class: `kb-bridge${isUsed ? ' is-used' : ''}${isAvail ? ' is-avail' : ''}${edge.id === 'b8' ? ' is-new' : ''}`,
+        });
+        g.setAttribute('role', 'button');
+        g.setAttribute('tabindex', isAvail ? '0' : '-1');
+        g.setAttribute('aria-label', edge.name);
+
+        // Área invisible ancha para clic fácil en móvil
+        g.appendChild(el('path', { d: geom.d, class: 'kb-bridge-hit' }));
+        // Borde base oscuro
+        g.appendChild(el('path', { d: geom.d, class: 'kb-bridge-base' }));
+        // Trazo principal
+        g.appendChild(el('path', { d: geom.d, class: 'kb-bridge-stroke' }));
+
+        if (isUsed && stepNum) {
+          g.appendChild(el('circle', { cx: geom.lx, cy: geom.ly, r: 10, class: 'kb-step-dot' }));
+          const t = el('text', { x: geom.lx, y: geom.ly + 4, class: 'kb-step-txt' });
+          t.textContent = String(stepNum);
+          g.appendChild(t);
+        } else if (edge.id === 'b8') {
+          const t = el('text', { x: geom.lx + 24, y: geom.ly, class: 'kb-new-lbl' });
+          t.textContent = '+8.º';
+          g.appendChild(t);
+        }
+
+        g.addEventListener('click', () => handleBridgeClick(edge));
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleBridgeClick(edge);
+          }
+        });
+        bridgesLayer.appendChild(g);
+      });
+
+      // Zonas / nodos
+      (['N', 'I', 'S', 'E'] as ZoneId[]).forEach((z) => {
+        const pos = NODE_POS[z];
+        const deg = analysis.degrees[z];
+        const isOdd = deg % 2 !== 0;
+        const isHere = currentZone === z;
+
+        const g = el('g', {
+          class: `kb-zone${isHere ? ' is-here' : ''}${isOdd ? ' is-odd' : ' is-even'}`,
+        });
+        g.setAttribute('role', 'button');
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('aria-label', `${ZONES[z].label}, ${deg} puentes`);
+
+        if (isHere) {
+          g.appendChild(el('circle', { cx: pos.x, cy: pos.y, r: 29, class: 'kb-zone-pulse' }));
+        }
+        g.appendChild(el('circle', { cx: pos.x, cy: pos.y, r: eulerView ? 22 : 18, class: 'kb-zone-circle' }));
+
+        const txt = el('text', { x: pos.x, y: pos.y + 5, class: 'kb-zone-id' });
+        txt.textContent = eulerView ? String(deg) : z;
+        g.appendChild(txt);
+
+        const lblY = z === 'N' ? pos.y - 26 : z === 'S' ? pos.y + 34 : pos.y + 34;
+        const lbl = el('text', { x: pos.x, y: lblY, class: 'kb-zone-lbl' });
+        lbl.textContent = eulerView ? `${ZONES[z].short} (${isOdd ? 'impar' : 'par'})` : ZONES[z].label;
+        g.appendChild(lbl);
+
+        g.addEventListener('click', () => handleZoneClick(z));
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleZoneClick(z);
+          }
+        });
+        zonesLayer.appendChild(g);
+      });
+
+      renderDegrees();
+      renderStatus();
+    };
+
+    render();
+  });
+</script>
+
+<style>
+  .kb-lab {
+    --kb-accent: #be123c;
+    --kb-gold: #b45309;
+    --kb-ok: #047857;
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.1rem;
+  }
+
+  :global([data-theme="dark"]) .kb-lab {
+    --kb-accent: #fb7185;
+    --kb-gold: #fbbf24;
+    --kb-ok: #6ee7b7;
+  }
+
+  .kb-modes {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kb-mode-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+    padding: 0.68rem 0.8rem;
+    text-align: left;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .kb-mode-btn strong {
+    color: var(--ink-strong);
+    font-family: var(--display);
+    font-size: 0.88rem;
+  }
+
+  .kb-mode-btn small {
+    color: var(--muted);
+    font: 600 0.66rem/1.2 var(--mono);
+  }
+
+  .kb-mode-btn.is-active {
+    background: color-mix(in srgb, var(--kb-accent) 13%, var(--bg-raised));
+    border-color: var(--kb-accent);
+  }
+
+  .kb-toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: space-between;
+  }
+
+  .kb-toolbar-left,
+  .kb-toolbar-right {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .kb-euler-toggle {
+    background: color-mix(in srgb, var(--kb-gold) 14%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--kb-gold) 55%, var(--line));
+    border-radius: 999px;
+    color: var(--kb-gold);
+    cursor: pointer;
+    font: 800 0.7rem/1 var(--mono);
+    padding: 0.5rem 0.88rem;
+  }
+
+  .kb-euler-toggle.is-active {
+    background: #fbbf24;
+    border-color: #fbbf24;
+    color: #1c1104;
+  }
+
+  .kb-count {
+    color: var(--muted);
+    font: 700 0.72rem/1 var(--mono);
+  }
+
+  .kb-action-btn {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.7rem/1 var(--mono);
+    padding: 0.46rem 0.8rem;
+  }
+
+  .kb-action-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.42;
+  }
+
+  .kb-stage {
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .kb-svg {
+    background: #14080e;
+    display: block;
+    height: auto;
+    width: 100%;
+  }
+
+  .kb-map-layer {
+    transition: opacity 0.35s ease;
+  }
+
+  .kb-svg.is-euler .kb-map-layer {
+    opacity: 0.14;
+  }
+
+  .kb-land {
+    fill: #2d201c;
+    stroke: #fbbf24;
+    stroke-opacity: 0.32;
+    stroke-width: 1.5;
+  }
+
+  .kb-island {
+    fill: #372520;
+  }
+
+  .kb-cathedral {
+    fill: #fde68a;
+  }
+
+  .kb-water-lbl {
+    fill: #bae6fd;
+    font: 700 9.5px/1 "Geist Mono", ui-monospace, monospace;
+    letter-spacing: 0.14em;
+  }
+
+  .kb-river-txt {
+    fill: rgba(186, 230, 253, 0.36);
+    font: italic 13px/1 "Instrument Serif", Georgia, serif;
+  }
+
+  /* PUENTES */
+  .kb-lab :global(.kb-bridge) {
+    cursor: default;
+  }
+
+  .kb-lab :global(.kb-bridge.is-avail) {
+    cursor: pointer;
+  }
+
+  .kb-lab :global(.kb-bridge-hit) {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 24;
+  }
+
+  .kb-lab :global(.kb-bridge-base) {
+    fill: none;
+    stroke: rgba(15, 7, 10, 0.9);
+    stroke-linecap: round;
+    stroke-width: 11;
+  }
+
+  .kb-lab :global(.kb-bridge-stroke) {
+    fill: none;
+    stroke: #94a3b8;
+    stroke-linecap: round;
+    stroke-width: 5;
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+
+  .kb-lab :global(.kb-bridge.is-avail .kb-bridge-stroke) {
+    stroke: #fbbf24;
+    stroke-width: 6;
+  }
+
+  .kb-lab :global(.kb-bridge.is-avail:hover .kb-bridge-stroke) {
+    stroke: #fef08a;
+    stroke-width: 8;
+  }
+
+  .kb-lab :global(.kb-bridge.is-new .kb-bridge-stroke) {
+    stroke: #34d399;
+  }
+
+  .kb-lab :global(.kb-bridge.is-used .kb-bridge-stroke) {
+    stroke: #fb7185;
+    stroke-dasharray: 6 5;
+    stroke-width: 4.5;
+  }
+
+  .kb-lab :global(.kb-step-dot) {
+    fill: #fb7185;
+    stroke: #fff1f2;
+    stroke-width: 1.5;
+  }
+
+  .kb-lab :global(.kb-step-txt) {
+    fill: #1f050d;
+    font: 800 11px/1 "Geist Mono", ui-monospace, monospace;
+    text-anchor: middle;
+  }
+
+  .kb-lab :global(.kb-new-lbl) {
+    fill: #6ee7b7;
+    font: 800 11px/1 "Geist Mono", ui-monospace, monospace;
+    text-anchor: middle;
+  }
+
+  /* ZONAS */
+  .kb-lab :global(.kb-zone) {
+    cursor: pointer;
+  }
+
+  .kb-lab :global(.kb-zone-pulse) {
+    fill: none;
+    stroke: #fde047;
+    stroke-opacity: 0.7;
+    stroke-width: 2.4;
+  }
+
+  .kb-lab :global(.kb-zone-circle) {
+    fill: #1b0a12;
+    stroke: #fb7185;
+    stroke-width: 2.8;
+    transition: fill 0.16s ease, stroke 0.16s ease;
+  }
+
+  .kb-lab :global(.kb-zone.is-even .kb-zone-circle) {
+    stroke: #34d399;
+  }
+
+  .kb-lab :global(.kb-zone.is-here .kb-zone-circle) {
+    fill: #881337;
+    stroke: #fde047;
+    stroke-width: 3.4;
+  }
+
+  .kb-lab :global(.kb-zone-id) {
+    fill: #fff1f2;
+    font: 800 14px/1 "Geist Mono", ui-monospace, monospace;
+    text-anchor: middle;
+  }
+
+  .kb-lab :global(.kb-zone-lbl) {
+    fill: #fef3c7;
+    font: 700 10.5px/1 "Geist Mono", ui-monospace, monospace;
+    text-anchor: middle;
+  }
+
+  /* GRADOS */
+  .kb-degrees {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .kb-lab :global(.kb-deg-pill) {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    padding: 0.55rem 0.72rem;
+  }
+
+  .kb-lab :global(.kb-deg-pill.is-odd) {
+    border-left: 3px solid #fb7185;
+  }
+
+  .kb-lab :global(.kb-deg-pill.is-even) {
+    border-left: 3px solid #10b981;
+  }
+
+  .kb-lab :global(.kb-deg-pill.is-here) {
+    background: color-mix(in srgb, var(--kb-gold) 14%, var(--bg-raised));
+    border-color: var(--kb-gold);
+  }
+
+  .kb-lab :global(.kb-deg-name) {
+    color: var(--muted);
+    font: 600 0.66rem/1 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .kb-lab :global(.kb-deg-pill strong) {
+    color: var(--ink-strong);
+    font: 800 0.78rem/1.2 var(--mono);
+  }
+
+  /* BANNER DE ESTADO */
+  .kb-status {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--kb-gold);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    padding: 0.78rem 0.95rem;
+  }
+
+  .kb-status.is-stuck {
+    background: color-mix(in srgb, #f43f5e 10%, var(--bg-sunken));
+    border-left-color: #f43f5e;
+  }
+
+  .kb-status.is-win {
+    background: color-mix(in srgb, #10b981 12%, var(--bg-sunken));
+    border-left-color: #10b981;
+  }
+
+  @media (max-width: 720px) {
+    .kb-modes {
+      grid-template-columns: 1fr;
+    }
+    .kb-degrees {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,2236 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import { SOUND_SCENES } from '../lib/noiseCancelMath';
+
+// Laboratorio interactivo paso a paso: Cancelación activa de ruido (ANC)
+// Paso 01: Aire y ondas opuestas (moléculas longitudinales + osciloscopio + audio real)
+// Paso 02: Fase y fasores (vectores rotatorios + proyección a ondas + sonda interactiva)
+// Paso 03: Dentro del auricular (corte transversal animado, micro -> DSP x(-1) -> driver -> tímpano)
+// Paso 04: ¿Por qué falla con las voces? (espectro logarítmico 50–2400 Hz, Δt y almohadillas)
+
+const formulaSumHtml = katex.renderToString(
+  '\\sin(\\omega t) + \\sin(\\omega t + \\varphi) = 2\\cos\\!\\left(\\frac{\\varphi}{2}\\right)\\sin\\!\\left(\\omega t + \\frac{\\varphi}{2}\\right)',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaAmpHtml = katex.renderToString(
+  'A_{\\text{res}} = \\sqrt{A_1^2 + A_2^2 + 2A_1A_2\\cos\\varphi}',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaLatencyHtml = katex.renderToString(
+  '\\varepsilon = 360^\\circ \\cdot f \\cdot \\Delta t \\;\\Longrightarrow\\; \\text{cancela si } \\varepsilon < 60^\\circ \\iff f < \\frac{1}{6\\,\\Delta t}',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="anclab" data-anc-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="anclab-tabs" role="tablist" aria-label="Pasos del laboratorio de cancelación de ruido">
+    <button type="button" role="tab" aria-selected="true" class="anclab-tab is-active" data-anc-tab="intro">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Aire y ondas opuestas</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="anclab-tab" data-anc-tab="phase">
+      <span class="tab-num">02</span>
+      <span class="tab-label">Fase y fasores</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="anclab-tab" data-anc-tab="headphone">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Dentro del auricular</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="anclab-tab" data-anc-tab="limits">
+      <span class="tab-num">04</span>
+      <span class="tab-label">¿Por qué falla con las voces?</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: AIRE Y ONDAS OPUESTAS ==================== -->
+  <div class="anclab-panel is-active" data-anc-panel="intro" role="tabpanel">
+    <div class="anclab-card">
+      <div class="anclab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · La idea en 10 segundos</span>
+          <h2>¿Cómo puedes crear <span class="hl-lime">silencio</span> añadiendo <span class="hl-cyan">más sonido</span>?</h2>
+          <p class="subdesc">
+            El sonido no es más que aire empujando y retrocediendo como una ola. Si justo cuando el ruido <strong>empuja</strong> hacia la derecha, tus auriculares <strong>tiran</strong> igual hacia la izquierda, las partículas de aire frente a tu oído se quedan completamente quietas: <strong>ruido + antirruido = silencio</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de onda opuesta">
+          <div class="sb-group">
+            <button type="button" class="sb-audio-btn" data-audio-toggle aria-pressed="false">
+              🔊 Escuchar sonido en vivo
+            </button>
+            <small class="sb-hint">Con auriculares o altavoces notarás cómo el tono desaparece al subir el antirruido.</small>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-toggle-btn is-off" data-i-anc-toggle aria-pressed="false">
+              🎧 Cancelación activa: OFF
+            </button>
+            <div class="slider-top">
+              <span class="sb-label">Intensidad antirruido</span>
+              <strong class="slider-pill is-cyan" data-i-strength-lbl>0 %</strong>
+            </div>
+            <input type="range" min="0" max="100" step="1" value="0" class="lab-slider is-cyan" data-i-strength aria-label="Porcentaje de antirruido aplicado" />
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Tono de prueba</span>
+            <div class="vol-grid" role="group" aria-label="Elegir frecuencia de prueba">
+              <button type="button" class="mini-btn is-active" data-i-freq="110">✈️ 110 Hz</button>
+              <button type="button" class="mini-btn" data-i-freq="180">🚆 180 Hz</button>
+              <button type="button" class="mini-btn" data-i-freq="320">🔔 320 Hz</button>
+            </div>
+            <button type="button" class="sb-btn" data-i-pause aria-pressed="false">⏸️ Pausar instante</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Ruido entrante</span>
+                <strong class="hl-rose" data-i-in-lbl>100 % (0,0 dB)</strong>
+              </div>
+              <div class="m-card">
+                <span>Lo que oye tu oído</span>
+                <strong class="hl-rose" data-i-out-lbl>100 % (0,0 dB)</strong>
+              </div>
+              <div class="m-card">
+                <span>Reducción lograda</span>
+                <strong class="hl-lime" data-i-red-lbl>0 %</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-intro
+            aria-label="Animación sincronizada de partículas de aire y ondas de ruido, antirruido y suma resultante"
+          ></canvas>
+          <div class="canvas-badge-tl" data-i-badge>Sin antirruido · El aire vibra al 100 %</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>Truco para verlo aún más claro: pulsa «Pausar instante»</strong>
+        <p>
+          Con el tiempo congelado, busca cualquier pico rosa del ruido (por ejemplo <code>+1</code>). Justo debajo verás el valle cian exacto del antirruido (<code>−1</code>). Como los sonidos se suman en el aire, la línea verde lima marca <code>(+1) + (−1) = 0</code> en todos los puntos a la vez.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-anc-goto="phase">
+          Siguiente: Fase y fasores →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: FASE Y FASORES ==================== -->
+  <div class="anclab-panel" data-anc-panel="phase" role="tabpanel">
+    <div class="anclab-card">
+      <div class="anclab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Trigonometría en movimiento</span>
+          <h2>Un círculo girando explica por qué <span class="hl-amber">180°</span> borra y <span class="hl-rose">0°</span> duplica</h2>
+          <p class="subdesc">
+            A la izquierda dos flechas giran a la misma velocidad: el ángulo <code>φ</code> entre ellas es el <strong>desfase</strong>. La altura de cada flecha dibuja la onda senoidal de la derecha. Mueve el ángulo o arrastra la sonda vertical para ver la suma exacta en cualquier punto.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de fase y fasores">
+          <div class="sb-group">
+            <button type="button" class="sb-audio-btn" data-audio-toggle aria-pressed="false">
+              🔊 Escuchar interferencia
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Ángulos clave</span>
+            <div class="preset-grid-2">
+              <button type="button" class="mini-btn" data-ph-preset="0">💥 0° Doble</button>
+              <button type="button" class="mini-btn" data-ph-preset="90">🌀 90°</button>
+              <button type="button" class="mini-btn" data-ph-preset="120">⚖️ 120°</button>
+              <button type="button" class="mini-btn is-active" data-ph-preset="180">✨ 180° Silencio</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Desfase φ</span>
+              <strong class="slider-pill is-lime" data-ph-deg-lbl>180°</strong>
+            </div>
+            <input type="range" min="0" max="360" step="1" value="180" class="lab-slider is-lime" data-ph-deg aria-label="Ángulo de desfase en grados" />
+
+            <div class="slider-top" style="margin-top:0.3rem;">
+              <span class="sb-label">Amplitud antirruido A₂</span>
+              <strong class="slider-pill is-cyan" data-ph-amp-lbl>100 %</strong>
+            </div>
+            <input type="range" min="0" max="150" step="1" value="100" class="lab-slider is-cyan" data-ph-amp aria-label="Amplitud relativa de la segunda onda" />
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-btn" data-ph-pause aria-pressed="false">⏸️ Pausar giro</button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Amplitud resultante</span>
+                <strong class="hl-lime" data-ph-res-lbl>0,00 (0 %)</strong>
+              </div>
+              <div class="m-card">
+                <span>Cambio en volumen</span>
+                <strong class="hl-cyan" data-ph-db-lbl>−∞ dB</strong>
+              </div>
+              <div class="m-card">
+                <span>Tipo de interferencia</span>
+                <strong class="hl-lime" data-ph-kind-lbl>Destructiva total</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-draggable"
+            data-canvas-phase
+            aria-label="Círculo de fasores giratorios proyectando las ondas senoidales y su suma vectorial"
+          ></canvas>
+          <div class="canvas-badge-tl" data-ph-badge>φ = 180° · Las flechas se anulan</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">Identidad de suma de senos (cuando A₁ = A₂)</span>
+          <div class="df-math" set:html={formulaSumHtml} />
+          <small>Si <code>φ = 180°</code>, entonces <code>cos(90°) = 0</code>: la onda entera se multiplica por cero. Si <code>φ = 0°</code>, <code>cos(0°) = 1</code> y suena el doble.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Ley del coseno para los fasores (A₁ y A₂ cualesquiera)</span>
+          <div class="df-math" set:html={formulaAmpHtml} />
+          <small>Es literalmente la longitud de la diagonal del paralelogramo. Curiosidad: en <code>120°</code> la suma mide exactamente lo mismo que cada onda (<code>+0 dB</code>).</small>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-anc-goto="intro">
+          ← Anterior: Aire y ondas opuestas
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-anc-goto="headphone">
+          Siguiente: Dentro del auricular →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: DENTRO DEL AURICULAR ==================== -->
+  <div class="anclab-panel" data-anc-panel="headphone" role="tabpanel">
+    <div class="anclab-card">
+      <div class="anclab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · Corte transversal en tiempo real</span>
+          <h2>Una carrera a toda velocidad contra el <span class="hl-amber">reloj del sonido</span></h2>
+          <p class="subdesc">
+            El sonido recorre el grosor de la copa del auricular en muy pocos milisegundos. En ese suspiro, el <strong>micrófono exterior</strong> escucha la ola, el <strong>chip DSP</strong> la invierte (<code>× −1</code>) y el <strong>altavoz interno</strong> dispara la onda opuesta antes de que llegue a tu tímpano.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del auricular ANC">
+          <div class="sb-group">
+            <span class="sb-label">Entorno exterior</span>
+            <div class="preset-grid-2">
+              {SOUND_SCENES.map((sc) => (
+                <button
+                  type="button"
+                  class={`mini-btn ${sc.id === 'plane' ? 'is-active' : ''}`}
+                  data-hp-scene={sc.id}
+                >
+                  {sc.emoji} {sc.name}
+                </button>
+              ))}
+            </div>
+            <small class="sb-hint" data-hp-scene-desc>Zumbido grave constante de turbinas (105 Hz).</small>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-toggle-btn is-on" data-hp-anc aria-pressed="true">
+              🎧 ANC activada: ON
+            </button>
+            <button type="button" class="sb-audio-btn" data-audio-toggle aria-pressed="false">
+              🔊 Escuchar cabina en vivo
+            </button>
+            <button type="button" class="sb-btn" data-hp-chime aria-pressed="false">
+              🗣️ Añadir aviso agudo
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Retardo del chip Δt</span>
+              <strong class="slider-pill is-amber" data-hp-lat-lbl>0,25 ms</strong>
+            </div>
+            <input type="range" min="0.05" max="1.5" step="0.05" value="0.25" class="lab-slider is-amber" data-hp-lat aria-label="Retardo de procesamiento del chip en milisegundos" />
+            <div class="slider-ends">
+              <small>0,05 ms (top)</small>
+              <small>1,50 ms (lento)</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Error de fase ε</span>
+                <strong class="hl-cyan" data-hp-err-lbl>9,5°</strong>
+              </div>
+              <div class="m-card">
+                <span>Reducción real (sin filtro)</span>
+                <strong class="hl-lime" data-hp-db-lbl>−15,7 dB</strong>
+              </div>
+              <div class="m-card">
+                <span>Veredicto</span>
+                <strong class="hl-lime" data-hp-verdict>✅ Silencio eficaz</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-hp
+            aria-label="Corte transversal animado de un auricular con cancelación activa desde el micrófono hasta el tímpano"
+          ></canvas>
+          <div class="canvas-badge-tl" data-hp-badge>✈️ Avión (105 Hz) · Δt = 0,25 ms</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>Prueba a cambiar de «Avión» a «Voz» con el mismo chip de 0,25 ms</strong>
+        <p>
+          Con el avión (<code>105 Hz</code>), un retraso de <code>0,25 ms</code> apenas desplaza la onda <strong>9,5°</strong>: ¡casi perfecto! Pero con un tono de voz agudo (<code>950 Hz</code>), ese <em>mismo</em> retraso se convierte en <strong>85,5°</strong> de error: la onda antirruido llega tarde y <strong>¡amplifica el ruido en vez de borrarlo!</strong>
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-anc-goto="phase">
+          ← Anterior: Fase y fasores
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-anc-goto="limits">
+          Siguiente: ¿Por qué falla con las voces? →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: ¿POR QUÉ FALLA CON LAS VOCES? ==================== -->
+  <div class="anclab-panel" data-anc-panel="limits" role="tabpanel">
+    <div class="anclab-card">
+      <div class="anclab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Espectro real y equipo perfecto</span>
+          <h2>La electrónica borra los <span class="hl-cyan">graves</span>; la espuma borra los <span class="hl-amber">agudos</span></h2>
+          <p class="subdesc">
+            Unos buenos auriculares ANC son un trabajo en equipo. Clica cualquier sonido del gráfico (o arrastra el cursor por el espectro) y juega con el retardo <code>Δt</code> para ver cómo se reparten las frecuencias.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del espectro ANC">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Retardo del chip Δt</span>
+              <strong class="slider-pill is-amber" data-lm-lat-lbl>0,25 ms</strong>
+            </div>
+            <input type="range" min="0.1" max="1.0" step="0.05" value="0.25" class="lab-slider is-amber" data-lm-lat aria-label="Retardo del chip en la gráfica de espectro" />
+            <div class="slider-ends">
+              <small>0,10 ms</small>
+              <small>1,00 ms</small>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-btn is-active" data-lm-passive aria-pressed="true">
+              🧱 Añadir almohadillas (pasiva)
+            </button>
+            <small class="sb-hint">Desactívalo para ver el límite puro de la cancelación electrónica.</small>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Sonidos reales</span>
+            <div class="preset-grid-2">
+              <button type="button" class="mini-btn is-active" data-lm-freq="105">✈️ Avión</button>
+              <button type="button" class="mini-btn" data-lm-freq="200">🚆 Metro</button>
+              <button type="button" class="mini-btn" data-lm-freq="850">🗣️ Voz</button>
+              <button type="button" class="mini-btn" data-lm-freq="2000">👏 Palmada</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Límite ANC f_max</span>
+                <strong class="hl-cyan" data-lm-fcut-lbl>667 Hz</strong>
+              </div>
+              <div class="m-card">
+                <span>Longitud de onda λ</span>
+                <strong class="hl-amber" data-lm-wave-lbl>3,27 m</strong>
+              </div>
+              <div class="m-card">
+                <span>Atenuación total</span>
+                <strong class="hl-lime" data-lm-tot-lbl>−16,5 dB</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-draggable"
+            data-canvas-limits
+            aria-label="Gráfica logarítmica de atenuación en decibelios frente a la frecuencia para ANC, almohadillas pasivas y combinación total"
+          ></canvas>
+          <div class="canvas-badge-tl" data-lm-badge>✈️ 105 Hz · λ = 3,27 m · ANC domina</div>
+        </div>
+      </div>
+
+      <div class="df-card">
+        <span class="df-label">La regla de oro del retardo</span>
+        <div class="df-math" set:html={formulaLatencyHtml} />
+        <small>Cuando el error alcanza <strong>60°</strong>, sumar las dos ondas da exactamente la misma amplitud que no hacer nada (<code>0 dB</code>). Por eso los chips llevan un filtro pasa-bajos que apaga la ANC antes de esa frontera.</small>
+      </div>
+
+      <div class="eng-cards">
+        <article class="w-card is-info">
+          <span class="w-kicker">Graves · 50–300 Hz</span>
+          <h3>Ondas gigantes (1 a 6 metros)</h3>
+          <p>El motor del avión vibra muy despacio y atraviesa fácilmente la espuma. Pero precisamente por ser tan largo y repetitivo, el chip lo predice y borra de maravilla.</p>
+        </article>
+        <article class="w-card">
+          <span class="w-kicker">Agudos · 1.000+ Hz</span>
+          <h3>Ondas cortas (centímetros)</h3>
+          <p>Un pequeño error de décimas de milisegundo arruina la fase. Por suerte, las ondas cortas chocan y se frenan muy bien en la espuma y silicona del auricular.</p>
+        </article>
+        <article class="w-card is-con">
+          <span class="w-kicker">Ruidos bruscos</span>
+          <h3>Conversaciones y palmadas</h3>
+          <p>Además de agudas, las voces cambian de tono y volumen cada milisegundo. Ningún chip puede predecir qué sílaba vas a pronunciar antes de que llegue al micrófono.</p>
+        </article>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-anc-goto="headphone">
+          ← Anterior: Dentro del auricular
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-anc-goto="intro">
+          ↺ Volver al Paso 1
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    SOUND_SCENES,
+    SPEED_OF_SOUND_MPS,
+    ancCutoffFreqHz,
+    ancPerformanceAtFreq,
+    combinedAttenuationDb,
+    degToRad,
+    superposeWaves,
+    type SceneId,
+  } from '../lib/noiseCancelMath';
+
+  const root = document.querySelector<HTMLElement>('[data-anc-lab]');
+  if (root) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmt = (n: number, dec = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    // ==================== ESTADO COMPARTIDO ====================
+    let activeTab = 'intro';
+    let isVisible = true;
+    let simTime = 0;
+
+    // Paso 01
+    let introStrength = 0; // 0..1
+    let introFreq = 110;
+    let introPaused = reduceMotion;
+
+    // Paso 02
+    let phaseDeg = 180;
+    let phaseAmp2 = 1.0; // 0..1.5
+    let phasePaused = reduceMotion;
+    let phaseProbeNorm = 0.45; // 0..1 dentro del panel de ondas
+
+    // Paso 03
+    let hpSceneId: SceneId = 'plane';
+    let hpAncOn = true;
+    let hpLatencyMs = 0.25;
+    let hpChimeOn = false;
+    let chimeTimer = 0;
+
+    // Paso 04
+    let lmLatencyMs = 0.25;
+    let lmPassiveOn = true;
+    let lmSelectedFreq = 105;
+
+    // ==================== AUDIO WEB AUDIO (SIN DESFASE) ====================
+    let audioCtx: AudioContext | null = null;
+    let masterGain: GainNode | null = null;
+    let interfGain: GainNode | null = null;
+    let cabinGain: GainNode | null = null;
+    let oscSin: OscillatorNode | null = null;
+    let oscCos: OscillatorNode | null = null;
+    let gainSin1: GainNode | null = null;
+    let gainSin2: GainNode | null = null;
+    let gainCos2: GainNode | null = null;
+    let cabinOscs: Array<{ osc: OscillatorNode; gain: GainNode; mult: number; baseAmp: number }> = [];
+    let audioOn = false;
+    let chimeInterval = 0;
+
+    const getScene = (id: SceneId) => SOUND_SCENES.find((s) => s.id === id) || SOUND_SCENES[0];
+
+    const ensureAudioGraph = () => {
+      if (audioCtx) return;
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.2;
+      masterGain.connect(audioCtx.destination);
+
+      interfGain = audioCtx.createGain();
+      interfGain.gain.value = 0;
+      interfGain.connect(masterGain);
+
+      cabinGain = audioCtx.createGain();
+      cabinGain.gain.value = 0;
+      cabinGain.connect(masterGain);
+
+      // Dos ondas exactamente ortogonales (sin y cos) bloqueadas en fase desde t0
+      const sineWave = audioCtx.createPeriodicWave(new Float32Array([0, 0]), new Float32Array([0, 1]), {
+        disableNormalization: true,
+      });
+      const cosWave = audioCtx.createPeriodicWave(new Float32Array([0, 1]), new Float32Array([0, 0]), {
+        disableNormalization: true,
+      });
+
+      oscSin = audioCtx.createOscillator();
+      oscCos = audioCtx.createOscillator();
+      oscSin.setPeriodicWave(sineWave);
+      oscCos.setPeriodicWave(cosWave);
+      oscSin.frequency.value = introFreq;
+      oscCos.frequency.value = introFreq;
+
+      gainSin1 = audioCtx.createGain();
+      gainSin2 = audioCtx.createGain();
+      gainCos2 = audioCtx.createGain();
+
+      oscSin.connect(gainSin1);
+      oscSin.connect(gainSin2);
+      oscCos.connect(gainCos2);
+
+      gainSin1.connect(interfGain);
+      gainSin2.connect(interfGain);
+      gainCos2.connect(interfGain);
+
+      const t0 = audioCtx.currentTime + 0.02;
+      oscSin.start(t0);
+      oscCos.start(t0);
+
+      // Banco de armónicos para la escena de cabina del Paso 03
+      cabinOscs = [0, 1, 2].map((idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        g.gain.value = 0;
+        osc.connect(g);
+        g.connect(cabinGain!);
+        osc.start(t0);
+        return { osc, gain: g, mult: idx + 1, baseAmp: idx === 0 ? 0.65 : idx === 1 ? 0.25 : 0.1 };
+      });
+    };
+
+    const playChimePulse = () => {
+      if (!audioCtx || !masterGain || !audioOn || !hpChimeOn || activeTab !== 'headphone') return;
+      const now = audioCtx.currentTime;
+      [880, 1174.66].forEach((freq, i) => {
+        const o = audioCtx!.createOscillator();
+        const g = audioCtx!.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now + i * 0.18);
+        g.gain.setValueAtTime(0.0001, now + i * 0.18);
+        g.gain.linearRampToValueAtTime(0.18, now + i * 0.18 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.18 + 0.32);
+        o.connect(g);
+        g.connect(masterGain!);
+        o.start(now + i * 0.18);
+        o.stop(now + i * 0.18 + 0.36);
+      });
+    };
+
+    const syncAudioParams = () => {
+      if (!audioCtx || !interfGain || !cabinGain || !oscSin || !oscCos || !gainSin1 || !gainSin2 || !gainCos2) return;
+      const now = audioCtx.currentTime;
+      const tc = 0.025;
+
+      if (!audioOn) {
+        interfGain.gain.setTargetAtTime(0, now, tc);
+        cabinGain.gain.setTargetAtTime(0, now, tc);
+        return;
+      }
+
+      if (activeTab === 'intro' || activeTab === 'phase') {
+        const f = activeTab === 'intro' ? introFreq : 165;
+        const a2 = activeTab === 'intro' ? introStrength : phaseAmp2;
+        const phi = activeTab === 'intro' ? Math.PI : degToRad(phaseDeg);
+
+        oscSin.frequency.setTargetAtTime(f, now, 0.015);
+        oscCos.frequency.setTargetAtTime(f, now, 0.015);
+        gainSin1.gain.setTargetAtTime(0.65, now, tc);
+        gainSin2.gain.setTargetAtTime(0.65 * a2 * Math.cos(phi), now, tc);
+        gainCos2.gain.setTargetAtTime(0.65 * a2 * Math.sin(phi), now, tc);
+
+        interfGain.gain.setTargetAtTime(1, now, tc);
+        cabinGain.gain.setTargetAtTime(0, now, tc);
+      } else if (activeTab === 'headphone') {
+        interfGain.gain.setTargetAtTime(0, now, tc);
+        cabinGain.gain.setTargetAtTime(1, now, tc);
+        const sc = getScene(hpSceneId);
+        cabinOscs.forEach((item, idx) => {
+          const hAmp = sc.harmonics[idx] ?? 0;
+          const hFreq = sc.freqHz * item.mult;
+          item.osc.frequency.setTargetAtTime(hFreq, now, 0.02);
+          let factor = 1;
+          if (hpAncOn) {
+            const perf = ancPerformanceAtFreq(hFreq, hpLatencyMs, 1);
+            // Cap suave para que sea cómodo al oído si la voz se amplifica
+            factor = Math.min(1.45, Math.max(0.01, perf.ratio));
+          }
+          item.gain.gain.setTargetAtTime(hAmp * 0.58 * factor, now, tc);
+        });
+      } else {
+        // Paso 04: reproducir tono seleccionado con atenuación real combinada
+        interfGain.gain.setTargetAtTime(0, now, tc);
+        cabinGain.gain.setTargetAtTime(1, now, tc);
+        const combo = combinedAttenuationDb(lmSelectedFreq, lmLatencyMs, true, lmPassiveOn);
+        const gainMul = Math.pow(10, Math.max(-32, combo.totalDb) / 20);
+        cabinOscs.forEach((item, idx) => {
+          item.osc.frequency.setTargetAtTime(lmSelectedFreq * item.mult, now, 0.02);
+          item.gain.gain.setTargetAtTime(idx === 0 ? 0.55 * gainMul : 0, now, tc);
+        });
+      }
+    };
+
+    const audioBtns = root.querySelectorAll<HTMLButtonElement>('[data-audio-toggle]');
+    const syncAudioButtons = () => {
+      audioBtns.forEach((b) => {
+        b.classList.toggle('is-playing', audioOn);
+        b.setAttribute('aria-pressed', String(audioOn));
+        b.textContent = audioOn ? '🔇 Silenciar audio' : activeTab === 'headphone' ? '🔊 Escuchar cabina en vivo' : activeTab === 'phase' ? '🔊 Escuchar interferencia' : '🔊 Escuchar sonido en vivo';
+      });
+    };
+
+    audioBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ensureAudioGraph();
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioOn = !audioOn;
+        if (audioOn && hpChimeOn && !chimeInterval) {
+          playChimePulse();
+          chimeInterval = window.setInterval(playChimePulse, 2400);
+        } else if (!audioOn && chimeInterval) {
+          window.clearInterval(chimeInterval);
+          chimeInterval = 0;
+        }
+        syncAudioButtons();
+        syncAudioParams();
+      });
+    });
+
+    // ==================== HELPERS CANVAS HIDPI ====================
+    const setupCanvas = (canvas: HTMLCanvasElement, W: number, H: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const tw = Math.round(W * dpr);
+      const th = Math.round(H * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      return ctx;
+    };
+
+    const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    // Partículas de aire pre-generadas para el Paso 01
+    const AIR_COLS = 26;
+    const AIR_ROWS = 7;
+    const airParticles: Array<{ bx: number; by: number; jx: number; jy: number }> = [];
+    for (let r = 0; r < AIR_ROWS; r++) {
+      for (let c = 0; c < AIR_COLS; c++) {
+        airParticles.push({
+          bx: 96 + (c / (AIR_COLS - 1)) * 612,
+          by: 66 + (r / (AIR_ROWS - 1)) * 96,
+          jx: Math.sin(c * 12.9898 + r * 78.233) * 4.5,
+          jy: Math.cos(c * 31.7 + r * 19.3) * 3.8,
+        });
+      }
+    }
+
+    // ==================== RENDER PASO 01: AIRE + OSCILOSCOPIO ====================
+    const introCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-intro]')!;
+    const iAncToggle = root.querySelector<HTMLButtonElement>('[data-i-anc-toggle]')!;
+    const iStrengthInput = root.querySelector<HTMLInputElement>('[data-i-strength]')!;
+    const iStrengthLbl = root.querySelector<HTMLElement>('[data-i-strength-lbl]')!;
+    const iInLbl = root.querySelector<HTMLElement>('[data-i-in-lbl]')!;
+    const iOutLbl = root.querySelector<HTMLElement>('[data-i-out-lbl]')!;
+    const iRedLbl = root.querySelector<HTMLElement>('[data-i-red-lbl]')!;
+    const iBadgeEl = root.querySelector<HTMLElement>('[data-i-badge]')!;
+    const iPauseBtn = root.querySelector<HTMLButtonElement>('[data-i-pause]')!;
+
+    const renderIntro = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(introCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const sup = superposeWaves(1, introStrength, 180);
+      const speedMul = introFreq / 110;
+      const k = 0.022 * (0.75 + speedMul * 0.25);
+      const phaseOffset = simTime * (2.6 + speedMul * 1.4);
+      const gateX = 398;
+
+      // Banda superior: física del aire
+      roundRect(ctx, 18, 42, W - 36, 146, 14);
+      ctx.fillStyle = 'rgba(7, 24, 32, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('AIRE EN MOVIMIENTO · RUIDO ENTRANTE', 100, 58);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = sup.isTotalSilence ? '#a3e635' : '#cbd5e1';
+      ctx.fillText(sup.isTotalSilence ? '✨ ZONA TRANQUILA (SILENCIO)' : 'ZONA PROTEGIDA (CON ANTIRRUIDO)', 708, 58);
+
+      // Barrera ANC (auricular)
+      ctx.save();
+      ctx.strokeStyle = introStrength > 0.01 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(148, 163, 184, 0.32)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(gateX, 46);
+      ctx.lineTo(gateX, 184);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      roundRect(ctx, gateX - 54, 169, 108, 18, 9);
+      ctx.fillStyle = '#082f49';
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '800 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`ANTIRRUIDO ${Math.round(introStrength * 100)} %`, gateX, 181);
+      ctx.restore();
+
+      // Altavoz izquierdo
+      const spkPulse = Math.sin(-phaseOffset) * 5;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(36, 90, 20, 48);
+      ctx.beginPath();
+      ctx.moveTo(56, 90);
+      ctx.lineTo(76 + spkPulse, 74);
+      ctx.lineTo(76 + spkPulse, 154);
+      ctx.lineTo(56, 138);
+      ctx.closePath();
+      ctx.fillStyle = '#fb7185';
+      ctx.fill();
+
+      // Oído derecho vibrando con sup.resultAmp
+      const earPulse = Math.sin(710 * k - phaseOffset) * 6 * sup.resultAmp;
+      ctx.strokeStyle = sup.isTotalSilence ? '#a3e635' : '#e2e8f0';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(746 + earPulse * 0.4, 114, 24, -Math.PI * 0.62, Math.PI * 0.62);
+      ctx.stroke();
+      ctx.strokeStyle = sup.isTotalSilence ? '#a3e635' : '#fb7185';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(736, 96);
+      ctx.quadraticCurveTo(726 - earPulse * 1.4, 114, 736, 132);
+      ctx.stroke();
+
+      // Partículas de aire
+      airParticles.forEach((p) => {
+        const afterGate = p.bx > gateX;
+        const blend = afterGate ? Math.min(1, (p.bx - gateX) / 28) : 0;
+        const ampHere = 1 - blend * introStrength;
+        const wave = Math.sin(p.bx * k - phaseOffset);
+        const dx = wave * 12 * ampHere;
+        const x = p.bx + p.jx * 0.35 + dx;
+        const y = p.by + p.jy * 0.35;
+        // Compresión ocurre donde d(dx)/dx < 0 -> cos negativo
+        const comp = Math.max(0, -Math.cos(p.bx * k - phaseOffset)) * ampHere;
+
+        ctx.beginPath();
+        ctx.arc(x, y, 2.3 + comp * 1.8, 0, Math.PI * 2);
+        if (afterGate && introStrength > 0.85) {
+          ctx.fillStyle = `rgba(163, 230, 53, ${0.52 + 0.35 * (1 - ampHere)})`;
+        } else {
+          ctx.fillStyle = comp > 0.35
+            ? `rgba(251, 113, 133, ${0.55 + comp * 0.42})`
+            : `rgba(148, 163, 184, ${0.38 + (1 - ampHere) * 0.2})`;
+        }
+        ctx.fill();
+      });
+
+      // Banda inferior: Osciloscopio sincronizado
+      const ox = 28;
+      const oy = 212;
+      const ow = 668;
+      const oh = 196;
+      const midY = oy + oh / 2;
+      const ampPx = 68;
+
+      roundRect(ctx, ox, oy, ow, oh, 14);
+      ctx.fillStyle = 'rgba(5, 19, 26, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Eje cero
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(ox + 16, midY);
+      ctx.lineTo(ox + ow - 16, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const plotL = ox + 24;
+      const plotW = ow - 48;
+
+      // Barras verticales cuando está pausado para ver (+y) + (-y) = 0
+      if (introPaused && introStrength > 0.05) {
+        for (let i = 1; i <= 10; i++) {
+          const sx = plotL + (plotW * i) / 11;
+          const w1 = Math.sin(sx * k - phaseOffset);
+          const w2 = -w1 * introStrength;
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.38)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sx, midY - w1 * ampPx);
+          ctx.lineTo(sx, midY - w2 * ampPx);
+          ctx.stroke();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(sx, midY - (w1 + w2) * ampPx, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Onda 1: ruido entrante (rosa)
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const sx = plotL + (plotW * i) / 200;
+        const val = Math.sin(sx * k - phaseOffset);
+        const sy = midY - val * ampPx;
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Onda 2: antirruido (cian discontinua)
+      if (introStrength > 0.01) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        for (let i = 0; i <= 200; i++) {
+          const sx = plotL + (plotW * i) / 200;
+          const val = -Math.sin(sx * k - phaseOffset) * introStrength;
+          const sy = midY - val * ampPx;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Suma total: lo que oye tu oído (lima brillante)
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const sx = plotL + (plotW * i) / 200;
+        const val = Math.sin(sx * k - phaseOffset) * (1 - introStrength);
+        const sy = midY - val * ampPx;
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Leyenda inferior
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('— Ruido (+y₁)', plotL, oy + 20);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('--- Antirruido (−y₂)', plotL + 128, oy + 20);
+      ctx.fillStyle = '#a3e635';
+      ctx.fillText('━ Resultado (y₁ + y₂)', plotL + 292, oy + 20);
+
+      // Vúmetro derecho
+      const vx = 714;
+      const vy = 212;
+      const vw = 84;
+      const vh = 196;
+      roundRect(ctx, vx, vy, vw, vh, 14);
+      ctx.fillStyle = 'rgba(7, 24, 32, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('NIVEL', vx + vw / 2, vy + 20);
+
+      const barH = 122;
+      const barY = vy + 34;
+      // Barra entrante fija 100 %
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.18)';
+      ctx.fillRect(vx + 18, barY, 18, barH);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillRect(vx + 18, barY, 18, barH);
+      // Barra saliente viva
+      ctx.fillStyle = 'rgba(163, 230, 53, 0.14)';
+      ctx.fillRect(vx + 48, barY, 18, barH);
+      const outFillH = barH * Math.min(1, sup.resultAmp);
+      ctx.fillStyle = sup.resultAmp < 0.2 ? '#a3e635' : sup.resultAmp < 0.7 ? '#fbbf24' : '#fb7185';
+      ctx.fillRect(vx + 48, barY + barH - outFillH, 18, outFillH);
+
+      ctx.font = '700 8.5px ui-monospace, monospace';
+      ctx.fillStyle = '#fda4af';
+      ctx.fillText('IN', vx + 27, barY + barH + 16);
+      ctx.fillStyle = '#bef264';
+      ctx.fillText('OUT', vx + 57, barY + barH + 16);
+
+      // Sidebar metrics
+      iStrengthLbl.textContent = `${Math.round(introStrength * 100)} %`;
+      const isOn = introStrength > 0.01;
+      iAncToggle.classList.toggle('is-on', introStrength >= 0.99);
+      iAncToggle.classList.toggle('is-off', !isOn);
+      iAncToggle.setAttribute('aria-pressed', String(isOn));
+      iAncToggle.textContent = introStrength >= 0.99
+        ? '🎧 Cancelación activa: ON (100 %)'
+        : isOn
+          ? `🎧 Cancelación activa: ${Math.round(introStrength * 100)} %`
+          : '🎧 Cancelación activa: OFF';
+
+      iInLbl.textContent = '100 % (0,0 dB)';
+      iOutLbl.textContent = sup.isTotalSilence
+        ? '0 % (−∞ dB · silencio)'
+        : `${fmt(sup.resultAmp * 100, 0)} % (${fmt(sup.deltaDb, 1)} dB)`;
+      iOutLbl.className = sup.resultAmp < 0.25 ? 'hl-lime' : sup.resultAmp < 0.75 ? 'hl-amber' : 'hl-rose';
+      iRedLbl.textContent = `${fmt(Math.max(0, sup.reductionPct), 0)} %`;
+      iBadgeEl.textContent = sup.isTotalSilence
+        ? '✨ Silencio total · (+y) + (−y) = 0'
+        : isOn
+          ? `Antirruido al ${Math.round(introStrength * 100)} % · Aire reducido`
+          : 'Sin antirruido · El aire vibra al 100 %';
+    };
+
+    // ==================== RENDER PASO 02: FASE Y FASORES ====================
+    const phaseCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-phase]')!;
+    const phDegInput = root.querySelector<HTMLInputElement>('[data-ph-deg]')!;
+    const phDegLbl = root.querySelector<HTMLElement>('[data-ph-deg-lbl]')!;
+    const phAmpInput = root.querySelector<HTMLInputElement>('[data-ph-amp]')!;
+    const phAmpLbl = root.querySelector<HTMLElement>('[data-ph-amp-lbl]')!;
+    const phResLbl = root.querySelector<HTMLElement>('[data-ph-res-lbl]')!;
+    const phDbLbl = root.querySelector<HTMLElement>('[data-ph-db-lbl]')!;
+    const phKindLbl = root.querySelector<HTMLElement>('[data-ph-kind-lbl]')!;
+    const phBadgeEl = root.querySelector<HTMLElement>('[data-ph-badge]')!;
+    const phPauseBtn = root.querySelector<HTMLButtonElement>('[data-ph-pause]')!;
+
+    const drawArrow = (
+      ctx: CanvasRenderingContext2D,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      color: string,
+      width = 3,
+    ) => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      const head = Math.min(11, Math.max(6, len * 0.25));
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const renderPhase = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(phaseCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const sup = superposeWaves(1, phaseAmp2, phaseDeg);
+      const omega = 1.9;
+      const theta1 = simTime * omega;
+      const phiRad = degToRad(phaseDeg);
+      const theta2 = theta1 + phiRad;
+
+      const cx = 178;
+      const cy = 228;
+      const unitR = 64;
+
+      // Panel izquierdo: Círculo de fasores
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('VECTORES GIRATORIOS (FASORES)', cx, 46);
+
+      // Ejes y anillos 1x y 2x
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      [1, 2].forEach((m) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, unitR * m, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.beginPath();
+      ctx.moveTo(cx - unitR * 2.15, cy);
+      ctx.lineTo(cx + unitR * 2.15, cy);
+      ctx.moveTo(cx, cy - unitR * 2.15);
+      ctx.lineTo(cx, cy + unitR * 2.15);
+      ctx.stroke();
+
+      const x1 = cx + Math.cos(theta1) * unitR;
+      const y1 = cy - Math.sin(theta1) * unitR;
+      const x2 = cx + Math.cos(theta2) * unitR * phaseAmp2;
+      const y2 = cy - Math.sin(theta2) * unitR * phaseAmp2;
+      const xr = x1 + (x2 - cx);
+      const yr = y1 + (y2 - cy);
+
+      // Arco del ángulo φ
+      if (phaseDeg > 2 && phaseDeg < 358 && phaseAmp2 > 0.08) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 26, -theta2, -theta1, false);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Paralelogramo punteado
+      ctx.save();
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(xr, yr);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Panel derecho: Ondas proyectadas
+      const plotX = 352;
+      const plotW = 440;
+      const ampPx = unitR;
+
+      roundRect(ctx, plotX - 10, 62, plotW + 20, 332, 14);
+      ctx.fillStyle = 'rgba(5, 19, 26, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PROYECCIÓN A ONDAS (ARRASTRA LA SONDA)', plotX + plotW / 2, 46);
+
+      // Eje cero horizontal
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(plotX, cy);
+      ctx.lineTo(plotX + plotW, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Líneas de proyección desde el círculo al origen de la gráfica (t=0)
+      const drawProj = (px: number, py: number, color: string) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(plotX, py);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawProj(x1, y1, 'rgba(251, 113, 133, 0.45)');
+      drawProj(x2, y2, 'rgba(56, 189, 248, 0.45)');
+      drawProj(xr, yr, 'rgba(163, 230, 53, 0.65)');
+
+      // Dibujar ondas (2 ciclos completos en plotW)
+      const cycles = 2 * Math.PI * 2;
+      const drawWave = (fn: (a: number) => number, color: string, width: number, dash: number[] = []) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let i = 0; i <= 180; i++) {
+          const frac = i / 180;
+          const sx = plotX + frac * plotW;
+          const sy = cy - fn(theta1 + frac * cycles) * ampPx;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawWave((a) => Math.sin(a), '#fb7185', 2.2);
+      drawWave((a) => phaseAmp2 * Math.sin(a + phiRad), '#38bdf8', 2.2, [6, 4]);
+      drawWave((a) => Math.sin(a) + phaseAmp2 * Math.sin(a + phiRad), '#a3e635', 3.4);
+
+      // Sonda vertical interactiva
+      const probeX = plotX + phaseProbeNorm * plotW;
+      const probeAng = theta1 + phaseProbeNorm * cycles;
+      const val1 = Math.sin(probeAng);
+      const val2 = phaseAmp2 * Math.sin(probeAng + phiRad);
+      const valR = val1 + val2;
+
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(probeX, 74);
+      ctx.lineTo(probeX, 380);
+      ctx.stroke();
+
+      [
+        [val1, '#fb7185'],
+        [val2, '#38bdf8'],
+        [valR, '#a3e635'],
+      ].forEach(([v, col]) => {
+        ctx.beginPath();
+        ctx.arc(probeX, cy - (v as number) * ampPx, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = col as string;
+        ctx.fill();
+        ctx.strokeStyle = '#041217';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      // Pastilla numérica en la sonda
+      const pillW = 192;
+      const pxClamped = Math.max(plotX + 4, Math.min(plotX + plotW - pillW - 4, probeX - pillW / 2));
+      roundRect(ctx, pxClamped, 360, pillW, 24, 12);
+      ctx.fillStyle = 'rgba(4, 18, 23, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `${fmt(val1, 2)} + (${fmt(val2, 2)}) = ${fmt(valR, 2)}`,
+        pxClamped + pillW / 2,
+        375,
+      );
+
+      // Vectores sobre el círculo (al final para nítida jerarquía)
+      drawArrow(ctx, cx, cy, x1, y1, '#fb7185', 2.8);
+      drawArrow(ctx, cx, cy, x2, y2, '#38bdf8', 2.8);
+      if (sup.resultAmp > 0.04) {
+        drawArrow(ctx, cx, cy, xr, yr, '#a3e635', 3.6);
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#a3e635';
+        ctx.fill();
+      }
+
+      // Métricas
+      phDegLbl.textContent = `${phaseDeg}°`;
+      phAmpLbl.textContent = `${Math.round(phaseAmp2 * 100)} %`;
+      phResLbl.textContent = `${fmt(sup.resultAmp, 2)} (${fmt(sup.resultAmp * 100, 0)} %)`;
+      phDbLbl.textContent = sup.isTotalSilence
+        ? '−∞ dB'
+        : `${sup.deltaDb >= 0 ? '+' : '−'}${fmt(Math.abs(sup.deltaDb), 1)} dB`;
+
+      const kindMap = {
+        destructive: ['Destructiva total ✨', 'hl-lime'],
+        partial: ['Cancelación parcial', 'hl-cyan'],
+        neutral: ['Neutra (mismo volumen)', 'hl-amber'],
+        constructive: ['Constructiva (amplifica)', 'hl-rose'],
+      } as const;
+      phKindLbl.textContent = kindMap[sup.kind][0];
+      phKindLbl.className = kindMap[sup.kind][1];
+      phResLbl.className = kindMap[sup.kind][1];
+      phBadgeEl.textContent = `φ = ${phaseDeg}° · ${kindMap[sup.kind][0]}`;
+    };
+
+    // Interacción con la sonda vertical del Paso 02
+    let draggingProbe = false;
+    const updateProbe = (ev: PointerEvent) => {
+      const rect = phaseCanvas.getBoundingClientRect();
+      const xl = ((ev.clientX - rect.left) / rect.width) * 820;
+      phaseProbeNorm = Math.max(0.02, Math.min(0.98, (xl - 352) / 440));
+      renderPhase();
+    };
+    phaseCanvas.addEventListener('pointerdown', (ev) => {
+      const rect = phaseCanvas.getBoundingClientRect();
+      const xl = ((ev.clientX - rect.left) / rect.width) * 820;
+      if (xl >= 340) {
+        draggingProbe = true;
+        phaseCanvas.setPointerCapture(ev.pointerId);
+        updateProbe(ev);
+      }
+    });
+    phaseCanvas.addEventListener('pointermove', (ev) => { if (draggingProbe) updateProbe(ev); });
+    phaseCanvas.addEventListener('pointerup', () => { draggingProbe = false; });
+    phaseCanvas.addEventListener('pointercancel', () => { draggingProbe = false; });
+
+    // ==================== RENDER PASO 03: DENTRO DEL AURICULAR ====================
+    const hpCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-hp]')!;
+    const hpSceneDesc = root.querySelector<HTMLElement>('[data-hp-scene-desc]')!;
+    const hpAncBtn = root.querySelector<HTMLButtonElement>('[data-hp-anc]')!;
+    const hpChimeBtn = root.querySelector<HTMLButtonElement>('[data-hp-chime]')!;
+    const hpLatInput = root.querySelector<HTMLInputElement>('[data-hp-lat]')!;
+    const hpLatLbl = root.querySelector<HTMLElement>('[data-hp-lat-lbl]')!;
+    const hpErrLbl = root.querySelector<HTMLElement>('[data-hp-err-lbl]')!;
+    const hpDbLbl = root.querySelector<HTMLElement>('[data-hp-db-lbl]')!;
+    const hpVerdict = root.querySelector<HTMLElement>('[data-hp-verdict]')!;
+    const hpBadge = root.querySelector<HTMLElement>('[data-hp-badge]')!;
+
+    const renderHeadphone = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(hpCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const sc = getScene(hpSceneId);
+      const perf = ancPerformanceAtFreq(sc.freqHz, hpLatencyMs, hpAncOn ? 1 : 0);
+      const effectiveAmp = hpAncOn ? Math.min(1.8, perf.ratio) : 1;
+      const waveFreqVis = sc.id === 'voice' ? 0.06 : sc.id === 'train' ? 0.036 : sc.id === 'plane' ? 0.028 : 0.022;
+      const phaseSpeed = simTime * (sc.id === 'voice' ? 7.2 : sc.id === 'train' ? 4.4 : 3.4);
+
+      // Frentes de onda exteriores llegando desde la izquierda
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(20, 44, 240, 340);
+      ctx.clip();
+      for (let i = 0; i < 6; i++) {
+        const travel = ((simTime * (sc.id === 'voice' ? 140 : 88) + i * 52) % 290);
+        const alpha = Math.max(0.08, 0.72 * (1 - travel / 290));
+        ctx.strokeStyle = `rgba(251, 113, 133, ${alpha})`;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(36, 214, travel, -0.75, 0.75);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Icono de fuente exterior
+      roundRect(ctx, 22, 166, 90, 96, 16);
+      ctx.fillStyle = 'rgba(69, 10, 10, 0.55)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.font = '32px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(sc.emoji, 67, 212);
+      ctx.fillStyle = '#fecdd3';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText(sc.name.toUpperCase(), 67, 236);
+      ctx.fillText(`${sc.freqHz} Hz`, 67, 251);
+
+      // Carcasa exterior del auricular (corte transversal)
+      roundRect(ctx, 236, 62, 246, 304, 58);
+      ctx.fillStyle = '#0f232c';
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Almohadilla / espuma viscoelástica
+      roundRect(ctx, 456, 78, 56, 72, 24);
+      ctx.fillStyle = '#334155';
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      roundRect(ctx, 456, 278, 56, 72, 24);
+      ctx.fillStyle = '#334155';
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Micrófono exterior
+      const micPulse = 0.5 + 0.5 * Math.sin(phaseSpeed);
+      ctx.beginPath();
+      ctx.arc(240, 138, 12 + micPulse * 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.25)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(240, 138, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#fb7185';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fecdd3';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('1. MICRÓFONO', 258, 134);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('captura el ruido', 258, 146);
+
+      // Cable del circuito: mic -> DSP -> driver
+      ctx.strokeStyle = hpAncOn ? '#38bdf8' : '#475569';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(249, 138);
+      ctx.lineTo(298, 138);
+      ctx.lineTo(298, 186);
+      ctx.moveTo(352, 260);
+      ctx.lineTo(352, 290);
+      ctx.lineTo(432, 290);
+      ctx.lineTo(432, 240);
+      ctx.stroke();
+
+      // Pulsos eléctricos viajando por el circuito
+      if (hpAncOn) {
+        const p1 = (simTime * 1.4) % 1;
+        const px1 = p1 < 0.5 ? 249 + p1 * 2 * 49 : 298;
+        const py1 = p1 < 0.5 ? 138 : 138 + (p1 - 0.5) * 2 * 48;
+        ctx.beginPath();
+        ctx.arc(px1, py1, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fb7185';
+        ctx.fill();
+
+        const p2 = ((simTime * 1.4) + 0.5) % 1;
+        let px2 = 352;
+        let py2 = 260;
+        if (p2 < 0.25) py2 = 260 + p2 * 4 * 30;
+        else if (p2 < 0.72) { px2 = 352 + ((p2 - 0.25) / 0.47) * 80; py2 = 290; }
+        else { px2 = 432; py2 = 290 - ((p2 - 0.72) / 0.28) * 50; }
+        ctx.beginPath();
+        ctx.arc(px2, py2, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+      }
+
+      // Chip DSP con mini osciloscopio interno
+      roundRect(ctx, 276, 184, 152, 78, 12);
+      ctx.fillStyle = hpAncOn ? '#082f49' : '#1e293b';
+      ctx.fill();
+      ctx.strokeStyle = hpAncOn ? '#38bdf8' : '#475569';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = hpAncOn ? '#7dd3fc' : '#64748b';
+      ctx.font = '800 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(hpAncOn ? '2. CHIP DSP · × (−1)' : '2. CHIP DSP · APAGADO', 352, 201);
+
+      // Mini gráfica dentro del DSP
+      const mx = 290;
+      const my = 230;
+      const mw = 124;
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx + mw, my);
+      ctx.stroke();
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 50; i++) {
+        const fx = i / 50;
+        const y = my - Math.sin(fx * 10 - phaseSpeed) * 14;
+        if (i === 0) ctx.moveTo(mx + fx * mw, y);
+        else ctx.lineTo(mx + fx * mw, y);
+      }
+      ctx.stroke();
+      if (hpAncOn) {
+        const errRad = degToRad(perf.phaseErrorDeg);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const fx = i / 50;
+          const y = my - Math.sin(fx * 10 - phaseSpeed + Math.PI + errRad) * 14;
+          if (i === 0) ctx.moveTo(mx + fx * mw, y);
+          else ctx.lineTo(mx + fx * mw, y);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 8.5px ui-monospace, monospace';
+      ctx.fillText(`Retardo Δt = ${fmt(hpLatencyMs, 2)} ms`, 352, 255);
+
+      // Driver / Altavoz interno
+      const driverShake = hpAncOn ? Math.sin(phaseSpeed + Math.PI) * 3.5 : 0;
+      roundRect(ctx, 434 + driverShake, 168, 22, 92, 6);
+      ctx.fillStyle = hpAncOn ? '#38bdf8' : '#475569';
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('3. ALTAVOZ', 442, 158);
+
+      // Cavidad del oído: zona de colisión y ondas resultantes
+      roundRect(ctx, 488, 128, 212, 172, 18);
+      ctx.fillStyle = 'rgba(5, 19, 26, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = perf.kind === 'destructive' && hpAncOn ? '#a3e635' : 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.fillText('4. CAVIDAD · SUMA EN EL AIRE', 594, 148);
+
+      const cy = 214;
+      const errRad = degToRad(perf.phaseErrorDeg);
+      // Ruido
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.72)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const x = 498 + (186 * i) / 80;
+        const y = cy - Math.sin(x * waveFreqVis - phaseSpeed) * 30;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      // Antirruido
+      if (hpAncOn) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const x = 498 + (186 * i) / 80;
+          const y = cy - Math.sin(x * waveFreqVis - phaseSpeed + Math.PI + errRad) * 30;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // Suma resultante
+      ctx.strokeStyle = hpAncOn && perf.deltaDb < -6 ? '#a3e635' : hpAncOn && perf.deltaDb > 0 ? '#fb7185' : '#fde047';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const x = 498 + (186 * i) / 80;
+        const w1 = Math.sin(x * waveFreqVis - phaseSpeed);
+        const w2 = hpAncOn ? Math.sin(x * waveFreqVis - phaseSpeed + Math.PI + errRad) : 0;
+        const y = cy - (w1 + w2) * 28;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Pulso visual del aviso agudo si está activo
+      if (hpChimeOn) {
+        chimeTimer = (chimeTimer + 0.04) % (Math.PI * 2);
+        const ring = 0.5 + 0.5 * Math.sin(chimeTimer);
+        roundRect(ctx, 520, 266, 148, 22, 11);
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.18 + ring * 0.25})`;
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '700 9px ui-monospace, monospace';
+        ctx.fillText('🗣️ Aviso agudo pasa igual', 594, 280);
+      }
+
+      // Canal y tímpano animado a la derecha
+      const drumVib = Math.sin(phaseSpeed) * 10 * effectiveAmp;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(702, 184);
+      ctx.lineTo(754, 184);
+      ctx.moveTo(702, 244);
+      ctx.lineTo(754, 244);
+      ctx.stroke();
+
+      ctx.strokeStyle = effectiveAmp < 0.25 ? '#a3e635' : effectiveAmp > 1.05 ? '#fb7185' : '#fbbf24';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(756, 180);
+      ctx.quadraticCurveTo(756 + drumVib, 214, 756, 248);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('5. TÍMPANO', 756, 268);
+      ctx.fillStyle = effectiveAmp < 0.25 ? '#a3e635' : effectiveAmp > 1.05 ? '#fb7185' : '#fbbf24';
+      ctx.fillText(effectiveAmp < 0.25 ? 'calma' : effectiveAmp > 1.05 ? '¡vibra más!' : 'vibra', 756, 282);
+
+      // Barra resumen inferior dentro del canvas
+      roundRect(ctx, 24, 384, W - 48, 36, 12);
+      ctx.fillStyle = 'rgba(7, 24, 32, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      const statusMsg = !hpAncOn
+        ? `ANC apagada · El zumbido de ${sc.freqHz} Hz entra completo al tímpano.`
+        : perf.deltaDb < -12
+          ? `¡Éxito! Error de fase ε = ${fmt(perf.phaseErrorDeg)}° → ${fmt(perf.deltaDb)} dB de silencio.`
+          : perf.deltaDb < 0
+            ? `Cancelación parcial: ε = ${fmt(perf.phaseErrorDeg)}° → ${fmt(perf.deltaDb)} dB.`
+            : `¡Llega tarde! ε = ${fmt(perf.phaseErrorDeg)}° (> 60°) → amplifica +${fmt(perf.deltaDb)} dB.`;
+      ctx.fillText(statusMsg, W / 2, 406);
+
+      // Sidebar metrics
+      hpSceneDesc.textContent = `${sc.shortDesc} (${sc.freqHz} Hz · λ = ${fmt(SPEED_OF_SOUND_MPS / sc.freqHz, 2)} m).`;
+      hpAncBtn.classList.toggle('is-on', hpAncOn);
+      hpAncBtn.classList.toggle('is-off', !hpAncOn);
+      hpAncBtn.setAttribute('aria-pressed', String(hpAncOn));
+      hpAncBtn.textContent = hpAncOn ? '🎧 ANC activada: ON' : '🎧 ANC activada: OFF';
+      hpLatLbl.textContent = `${fmt(hpLatencyMs, 2)} ms`;
+      hpErrLbl.textContent = hpAncOn ? `${fmt(perf.phaseErrorDeg)}°` : '—';
+      hpDbLbl.textContent = !hpAncOn
+        ? '0,0 dB (apagada)'
+        : `${perf.deltaDb >= 0 ? '+' : '−'}${fmt(Math.abs(perf.deltaDb))} dB`;
+      hpDbLbl.className = !hpAncOn ? 'hl-amber' : perf.deltaDb < -8 ? 'hl-lime' : perf.deltaDb < 0 ? 'hl-cyan' : 'hl-rose';
+
+      if (!hpAncOn) {
+        hpVerdict.textContent = '⏸️ Sin cancelación';
+        hpVerdict.className = 'hl-amber';
+      } else if (perf.deltaDb < -10) {
+        hpVerdict.textContent = '✅ Silencio eficaz';
+        hpVerdict.className = 'hl-lime';
+      } else if (perf.deltaDb < 0) {
+        hpVerdict.textContent = '⚠️ Cancelación débil';
+        hpVerdict.className = 'hl-cyan';
+      } else {
+        hpVerdict.textContent = '❌ Amplifica el ruido';
+        hpVerdict.className = 'hl-rose';
+      }
+      hpBadge.textContent = `${sc.emoji} ${sc.name} (${sc.freqHz} Hz) · Δt = ${fmt(hpLatencyMs, 2)} ms`;
+    };
+
+    // ==================== RENDER PASO 04: ESPECTRO Y LÍMITES ====================
+    const limCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-limits]')!;
+    const lmLatInput = root.querySelector<HTMLInputElement>('[data-lm-lat]')!;
+    const lmLatLbl = root.querySelector<HTMLElement>('[data-lm-lat-lbl]')!;
+    const lmPassiveBtn = root.querySelector<HTMLButtonElement>('[data-lm-passive]')!;
+    const lmFCutLbl = root.querySelector<HTMLElement>('[data-lm-fcut-lbl]')!;
+    const lmWaveLbl = root.querySelector<HTMLElement>('[data-lm-wave-lbl]')!;
+    const lmTotLbl = root.querySelector<HTMLElement>('[data-lm-tot-lbl]')!;
+    const lmBadge = root.querySelector<HTMLElement>('[data-lm-badge]')!;
+
+    const F_MIN = 50;
+    const F_MAX = 2400;
+    const DB_MIN = -32;
+    const DB_MAX = 8;
+    const lPadL = 68;
+    const lPadR = 32;
+    const lPadT = 48;
+    const lPadB = 56;
+
+    const xOfFreq = (f: number) =>
+      lPadL + (Math.log10(f / F_MIN) / Math.log10(F_MAX / F_MIN)) * (820 - lPadL - lPadR);
+    const freqOfX = (x: number) =>
+      F_MIN * Math.pow(F_MAX / F_MIN, Math.max(0, Math.min(1, (x - lPadL) / (820 - lPadL - lPadR))));
+    const yOfDb = (db: number) =>
+      lPadT + (1 - (Math.max(DB_MIN, Math.min(DB_MAX, db)) - DB_MIN) / (DB_MAX - DB_MIN)) * (440 - lPadT - lPadB);
+
+    const LM_MARKERS = [
+      { freq: 105, emoji: '✈️', label: 'Avión' },
+      { freq: 200, emoji: '🚆', label: 'Metro' },
+      { freq: 850, emoji: '🗣️', label: 'Voz' },
+      { freq: 2000, emoji: '👏', label: 'Palmada' },
+    ];
+
+    const renderLimits = () => {
+      const W = 820;
+      const H = 440;
+      const plotW = W - lPadL - lPadR;
+      const plotH = H - lPadT - lPadB;
+      const ctx = setupCanvas(limCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const fCut = ancCutoffFreqHz(lmLatencyMs);
+      const cutX = Math.max(lPadL, Math.min(W - lPadR, xOfFreq(Math.min(F_MAX, fCut))));
+
+      // Zona verde (ANC cancela) y zona roja (error > 60°, amplificaría sin filtro)
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.08)';
+      ctx.fillRect(lPadL, yOfDb(0), cutX - lPadL, yOfDb(DB_MIN) - yOfDb(0));
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+      ctx.fillRect(lPadL, lPadT, plotW, yOfDb(0) - lPadT);
+
+      // Rejilla horizontal dB
+      [6, 0, -6, -12, -18, -24, -30].forEach((db) => {
+        const y = yOfDb(db);
+        ctx.strokeStyle = db === 0 ? 'rgba(226, 232, 240, 0.45)' : 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = db === 0 ? 1.6 : 1;
+        ctx.beginPath();
+        ctx.moveTo(lPadL, y);
+        ctx.lineTo(W - lPadR, y);
+        ctx.stroke();
+        ctx.fillStyle = db > 0 ? '#fda4af' : '#94a3b8';
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${db > 0 ? '+' : ''}${db} dB`, lPadL - 8, y + 4);
+      });
+
+      // Rejilla logarítmica Hz
+      [50, 100, 200, 500, 1000, 2000].forEach((f) => {
+        const x = xOfFreq(f);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, lPadT);
+        ctx.lineTo(x, H - lPadB);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`, x, H - lPadB + 18);
+      });
+
+      // Etiquetas de ejes
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Frecuencia del sonido (escala logarítmica · graves ← → agudos)', lPadL + plotW / 2, H - 14);
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('↑ ZONA DE AMPLIFICACIÓN (ERROR > 60°)', W - lPadR - 8, lPadT + 18);
+
+      // Línea vertical f_max
+      if (fCut >= F_MIN && fCut <= F_MAX) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cutX, lPadT);
+        ctx.lineTo(cutX, H - lPadB);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`f_max = ${Math.round(fCut)} Hz`, cutX, lPadT - 10);
+      }
+
+      // Clip interior del gráfico
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(lPadL, lPadT, plotW, plotH);
+      ctx.clip();
+
+      const steps = 200;
+      const drawSpecCurve = (getDb: (f: number) => number, color: string, width: number, dash: number[] = []) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const f = F_MIN * Math.pow(F_MAX / F_MIN, i / steps);
+          const x = xOfFreq(f);
+          const y = yOfDb(getDb(f));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // ANC pura (cruda, muestra el peligro de amplificar si supera f_max)
+      drawSpecCurve(
+        (f) => Math.max(-28, ancPerformanceAtFreq(f, lmLatencyMs, 1).deltaDb),
+        '#38bdf8',
+        2.1,
+        [6, 4],
+      );
+
+      // Almohadillas pasivas
+      if (lmPassiveOn) {
+        drawSpecCurve(
+          (f) => combinedAttenuationDb(f, lmLatencyMs, false, true).passiveDb,
+          '#fbbf24',
+          2.1,
+          [4, 4],
+        );
+      }
+
+      // Protección total combinada (realista)
+      drawSpecCurve(
+        (f) => combinedAttenuationDb(f, lmLatencyMs, true, lmPassiveOn).totalDb,
+        '#a3e635',
+        3.4,
+      );
+
+      ctx.restore();
+
+      // Marcadores de sonidos reales
+      LM_MARKERS.forEach((m) => {
+        const mx = xOfFreq(m.freq);
+        const combo = combinedAttenuationDb(m.freq, lmLatencyMs, true, lmPassiveOn);
+        const my = yOfDb(combo.totalDb);
+        const isSel = Math.abs(lmSelectedFreq - m.freq) < 25;
+        ctx.beginPath();
+        ctx.arc(mx, my, isSel ? 7 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = isSel ? '#fde047' : '#a3e635';
+        ctx.fill();
+        ctx.strokeStyle = '#041217';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = isSel ? '#fef08a' : '#cbd5e1';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${m.emoji} ${m.label}`, mx, Math.max(lPadT + 34, my - 12));
+      });
+
+      // Línea guía de la frecuencia seleccionada si no es exactamente uno de los 4 presets
+      const selX = xOfFreq(lmSelectedFreq);
+      const selCombo = combinedAttenuationDb(lmSelectedFreq, lmLatencyMs, true, lmPassiveOn);
+      const selY = yOfDb(selCombo.totalDb);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(selX, selY);
+      ctx.lineTo(selX, H - lPadB);
+      ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(selX, selY, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.strokeStyle = '#041217';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Leyenda compacta inferior izquierda
+      roundRect(ctx, lPadL + 10, H - lPadB - 58, 250, 48, 10);
+      ctx.fillStyle = 'rgba(4, 18, 23, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#a3e635';
+      ctx.fillText('━ Total real (ANC + almohadillas)', lPadL + 20, H - lPadB - 38);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('--- ANC pura', lPadL + 20, H - lPadB - 22);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('--- Pasiva (espuma)', lPadL + 124, H - lPadB - 22);
+
+      // Sidebar metrics
+      const lambda = SPEED_OF_SOUND_MPS / lmSelectedFreq;
+      lmLatLbl.textContent = `${fmt(lmLatencyMs, 2)} ms`;
+      lmFCutLbl.textContent = fCut > 5000 ? '> 5 kHz' : `${Math.round(fCut)} Hz`;
+      lmWaveLbl.textContent = lambda >= 1 ? `${fmt(lambda, 2)} m` : `${Math.round(lambda * 100)} cm`;
+      lmTotLbl.textContent = `${fmt(selCombo.totalDb, 1)} dB`;
+      lmTotLbl.className = selCombo.totalDb < -12 ? 'hl-lime' : selCombo.totalDb < -5 ? 'hl-cyan' : 'hl-amber';
+      lmBadge.textContent = `${Math.round(lmSelectedFreq)} Hz · λ = ${lambda >= 1 ? `${fmt(lambda, 2)} m` : `${Math.round(lambda * 100)} cm`} · ${selCombo.ancClampedDb < selCombo.passiveDb ? 'ANC domina' : 'Espuma domina'}`;
+    };
+
+    // Clic/arrastre directo sobre la gráfica de espectro
+    let draggingLim = false;
+    const setFreqFromPointer = (ev: PointerEvent) => {
+      const rect = limCanvas.getBoundingClientRect();
+      const xl = ((ev.clientX - rect.left) / rect.width) * 820;
+      lmSelectedFreq = Math.round(freqOfX(xl));
+      root.querySelectorAll<HTMLButtonElement>('[data-lm-freq]').forEach((b) => {
+        b.classList.toggle('is-active', Math.abs(Number(b.dataset.lmFreq) - lmSelectedFreq) < 25);
+      });
+      renderLimits();
+      syncAudioParams();
+    };
+    limCanvas.addEventListener('pointerdown', (ev) => {
+      draggingLim = true;
+      limCanvas.setPointerCapture(ev.pointerId);
+      setFreqFromPointer(ev);
+    });
+    limCanvas.addEventListener('pointermove', (ev) => { if (draggingLim) setFreqFromPointer(ev); });
+    limCanvas.addEventListener('pointerup', () => { draggingLim = false; });
+    limCanvas.addEventListener('pointercancel', () => { draggingLim = false; });
+
+    // ==================== PESTAÑAS Y EVENTOS ====================
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-anc-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-anc-panel]');
+
+    const renderActiveTab = () => {
+      if (activeTab === 'intro') renderIntro();
+      else if (activeTab === 'phase') renderPhase();
+      else if (activeTab === 'headphone') renderHeadphone();
+      else renderLimits();
+    };
+
+    const setTab = (id: string) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.ancTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.ancPanel === id));
+      syncAudioButtons();
+      syncAudioParams();
+      renderActiveTab();
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => setTab(t.dataset.ancTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-anc-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        setTab(b.dataset.ancGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Paso 01 eventos
+    iAncToggle.addEventListener('click', () => {
+      introStrength = introStrength > 0.5 ? 0 : 1;
+      iStrengthInput.value = String(Math.round(introStrength * 100));
+      renderIntro();
+      syncAudioParams();
+    });
+    iStrengthInput.addEventListener('input', () => {
+      introStrength = Number(iStrengthInput.value) / 100;
+      renderIntro();
+      syncAudioParams();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-i-freq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        introFreq = Number(btn.dataset.iFreq);
+        root.querySelectorAll<HTMLButtonElement>('[data-i-freq]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderIntro();
+        syncAudioParams();
+      });
+    });
+    iPauseBtn.addEventListener('click', () => {
+      introPaused = !introPaused;
+      iPauseBtn.classList.toggle('is-active', introPaused);
+      iPauseBtn.setAttribute('aria-pressed', String(introPaused));
+      iPauseBtn.textContent = introPaused ? '▶️ Reanudar onda' : '⏸️ Pausar instante';
+      renderIntro();
+    });
+
+    // Paso 02 eventos
+    root.querySelectorAll<HTMLButtonElement>('[data-ph-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        phaseDeg = Number(btn.dataset.phPreset);
+        phDegInput.value = String(phaseDeg);
+        root.querySelectorAll<HTMLButtonElement>('[data-ph-preset]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderPhase();
+        syncAudioParams();
+      });
+    });
+    phDegInput.addEventListener('input', () => {
+      phaseDeg = Number(phDegInput.value);
+      root.querySelectorAll<HTMLButtonElement>('[data-ph-preset]').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.phPreset) === phaseDeg));
+      renderPhase();
+      syncAudioParams();
+    });
+    phAmpInput.addEventListener('input', () => {
+      phaseAmp2 = Number(phAmpInput.value) / 100;
+      renderPhase();
+      syncAudioParams();
+    });
+    phPauseBtn.addEventListener('click', () => {
+      phasePaused = !phasePaused;
+      phPauseBtn.classList.toggle('is-active', phasePaused);
+      phPauseBtn.setAttribute('aria-pressed', String(phasePaused));
+      phPauseBtn.textContent = phasePaused ? '▶️ Reanudar giro' : '⏸️ Pausar giro';
+      renderPhase();
+    });
+
+    // Paso 03 eventos
+    root.querySelectorAll<HTMLButtonElement>('[data-hp-scene]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hpSceneId = btn.dataset.hpScene as SceneId;
+        root.querySelectorAll<HTMLButtonElement>('[data-hp-scene]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderHeadphone();
+        syncAudioParams();
+      });
+    });
+    hpAncBtn.addEventListener('click', () => {
+      hpAncOn = !hpAncOn;
+      renderHeadphone();
+      syncAudioParams();
+    });
+    hpChimeBtn.addEventListener('click', () => {
+      hpChimeOn = !hpChimeOn;
+      hpChimeBtn.classList.toggle('is-active', hpChimeOn);
+      hpChimeBtn.setAttribute('aria-pressed', String(hpChimeOn));
+      hpChimeBtn.textContent = hpChimeOn ? '🗣️ Quitar aviso agudo' : '🗣️ Añadir aviso agudo';
+      if (hpChimeOn && audioOn && !chimeInterval) {
+        playChimePulse();
+        chimeInterval = window.setInterval(playChimePulse, 2400);
+      } else if (!hpChimeOn && chimeInterval) {
+        window.clearInterval(chimeInterval);
+        chimeInterval = 0;
+      }
+      renderHeadphone();
+    });
+    hpLatInput.addEventListener('input', () => {
+      hpLatencyMs = Number(hpLatInput.value);
+      renderHeadphone();
+      syncAudioParams();
+    });
+
+    // Paso 04 eventos
+    lmLatInput.addEventListener('input', () => {
+      lmLatencyMs = Number(lmLatInput.value);
+      renderLimits();
+      syncAudioParams();
+    });
+    lmPassiveBtn.addEventListener('click', () => {
+      lmPassiveOn = !lmPassiveOn;
+      lmPassiveBtn.classList.toggle('is-active', lmPassiveOn);
+      lmPassiveBtn.setAttribute('aria-pressed', String(lmPassiveOn));
+      renderLimits();
+      syncAudioParams();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-lm-freq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lmSelectedFreq = Number(btn.dataset.lmFreq);
+        root.querySelectorAll<HTMLButtonElement>('[data-lm-freq]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderLimits();
+        syncAudioParams();
+      });
+    });
+
+    // ==================== BUCLE DE ANIMACIÓN 60 FPS OPTIMIZADO ====================
+    let lastTs = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      if (!isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+
+      const shouldAdvance =
+        (activeTab === 'intro' && !introPaused) ||
+        (activeTab === 'phase' && !phasePaused) ||
+        (activeTab === 'headphone' && !reduceMotion);
+
+      if (shouldAdvance) {
+        simTime += dt;
+        renderActiveTab();
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      lastTs = performance.now();
+      if (!rafId && isVisible && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries.some((e) => e.isIntersecting);
+          if (isVisible) startLoop();
+        },
+        { threshold: 0.02 },
+      );
+      io.observe(root);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) startLoop();
+    });
+
+    // Render inicial de todas las vistas para que estén listas al cambiar de pestaña
+    renderIntro();
+    renderPhase();
+    renderHeadphone();
+    renderLimits();
+    startLoop();
+  }
+</script>
+
+<style>
+  .anclab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .anclab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .anclab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .anclab :global(.hl-lime) { color: #a3e635; }
+  .anclab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .anclab :global(.hl-cyan) { color: #38bdf8; }
+  .anclab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .anclab :global(.hl-amber) { color: #fbbf24; }
+  .anclab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .anclab :global(.hl-rose) { color: #fb7185; }
+
+  .anclab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .anclab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.4rem;
+    padding: 0.56rem 0.9rem;
+    white-space: nowrap;
+  }
+  .anclab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.66rem; padding: 0.18rem 0.42rem; }
+
+  .anclab-panel { display: none; }
+  .anclab-panel.is-active { display: block; }
+
+  .anclab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .anclab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 268px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .vol-grid { display: grid; gap: 0.35rem; grid-template-columns: repeat(3, 1fr); }
+  .preset-grid-2 { display: grid; gap: 0.35rem; grid-template-columns: repeat(2, 1fr); }
+
+  .mini-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.71rem/1.15 var(--mono);
+    padding: 0.5rem 0.35rem;
+  }
+  .mini-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .sb-btn, .sb-audio-btn, .sb-toggle-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.72rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: center;
+    padding: 0.56rem 0.74rem;
+    transition: all 0.18s ease;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-audio-btn { background: color-mix(in srgb, #38bdf8 14%, var(--bg-raised)); border-color: #38bdf8; color: #0369a1; }
+  :global([data-theme="dark"]) .sb-audio-btn { color: #7dd3fc; }
+  .sb-audio-btn.is-playing { background: #38bdf8; border-color: #38bdf8; color: #041523; }
+  .sb-toggle-btn.is-on { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-toggle-btn.is-off { background: color-mix(in srgb, #f43f5e 12%, var(--bg-raised)); border-color: color-mix(in srgb, #f43f5e 52%, var(--line)); color: #be123c; }
+  :global([data-theme="dark"]) .sb-toggle-btn.is-off { color: #fda4af; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.7rem/1 var(--mono); padding: 0.24rem 0.56rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-cyan { background: color-mix(in srgb, #38bdf8 18%, transparent); border: 1px solid #38bdf8; color: #0369a1; }
+  :global([data-theme="dark"]) .slider-pill.is-cyan { color: #7dd3fc; }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .slider-ends { color: var(--muted); display: flex; font-size: 0.68rem; justify-content: space-between; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-cyan { accent-color: #38bdf8; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .anclab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .anclab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .anclab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.84rem/1.15 var(--mono); }
+
+  .canvas-shell { align-items: center; background: #041217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-draggable { cursor: ew-resize; touch-action: none; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 22, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  .formula-grid-2 { display: grid; gap: 0.8rem; grid-template-columns: repeat(2, 1fr); }
+  .eng-cards { display: grid; gap: 0.8rem; grid-template-columns: repeat(3, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.92rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .w-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--world-accent);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.95rem 1.1rem;
+  }
+  .w-card.is-con { border-top-color: #f43f5e; }
+  .w-card.is-info { border-top-color: #38bdf8; }
+  .w-kicker { color: var(--muted); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .w-card h3 { color: var(--ink-strong); font-family: var(--display); font-size: 0.98rem; line-height: 1.28; margin: 0; }
+  .w-card p { color: var(--muted); font-size: 0.85rem; line-height: 1.56; margin: 0; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-2, .eng-cards { grid-template-columns: 1fr; }
+  }
+</style>

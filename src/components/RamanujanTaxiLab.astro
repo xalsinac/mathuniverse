@@ -1,0 +1,509 @@
+---
+import { PI_SPEED_BENCHMARKS, TAXI_PRESETS } from '../lib/ramanujanMath';
+---
+
+<!-- ============ WIDGET 1: CAZADOR DE NÚMEROS TAXICAB ============ -->
+<div class="rt-lab" data-taxi-lab>
+  <div class="rt-head">
+    <div>
+      <span class="rt-kicker">Laboratorio interactivo · Teoría de números</span>
+      <h3>El cazador de números Taxicab</h3>
+      <p class="rt-sub">
+        Prueba los clásicos de la familia de <strong>1729</strong> o escribe cualquier entero positivo (entre 2 y 100 000) para comprobar de cuántas formas se descompone como <code>a³ + b³</code>.
+      </p>
+    </div>
+  </div>
+
+  <div class="rt-presets" role="group" aria-label="Números Taxicab famosos">
+    {TAXI_PRESETS.map((p) => (
+      <button
+        type="button"
+        class={`rt-p-btn ${p.value === 1729 ? 'is-active' : ''}`}
+        data-tl-preset={p.value}
+      >
+        {p.label}
+      </button>
+    ))}
+  </div>
+
+  <form class="rt-form" data-tl-form>
+    <label for="tl-input">Probar otro número:</label>
+    <input id="tl-input" type="number" min="2" max="100000" value="1729" data-tl-input />
+    <button type="submit" class="rt-submit">Comprobar</button>
+  </form>
+
+  <div class="rt-result">
+    <div class="rt-res-head">
+      <div class="rt-num-big" data-tl-num>1 729</div>
+      <span class="rt-verdict is-taxi" data-tl-verdict>¡Número Taxicab! · 2 formas</span>
+    </div>
+    <p class="rt-note" data-tl-note>
+      El menor entero positivo que es suma de dos cubos positivos de dos formas distintas.
+    </p>
+    <div class="rt-bars" data-tl-bars></div>
+  </div>
+</div>
+
+<!-- ============ WIDGET 2: EL SUPERPODER DE RAMANUJAN CON π ============ -->
+<div class="rt-pi-lab" data-rama-pi>
+  <div class="rt-head is-compact">
+    <div>
+      <span class="rt-kicker">Bonus · Fórmulas infinitas (1914)</span>
+      <h3>El superpoder de Ramanujan: π en un solo paso</h3>
+      <p class="rt-sub">
+        Compara cuánto trabajo cuesta acercarse a <code>3,141592653589793</code> con tres métodos distintos. En verde ves los decimales ya clavados.
+      </p>
+    </div>
+  </div>
+
+  <div class="rt-presets" role="tablist" aria-label="Comparar velocidad de cálculo de pi">
+    {PI_SPEED_BENCHMARKS.map((b, i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={i === 2 ? 'true' : 'false'}
+        class={`rt-p-btn ${i === 2 ? 'is-active' : ''}`}
+        data-rp-btn={b.id}
+      >
+        {b.buttonLabel}
+      </button>
+    ))}
+  </div>
+
+  <div class="rt-pi-card">
+    <div class="rt-pi-meta">
+      <strong data-rp-author>Srinivasa Ramanujan (1914)</strong>
+      <span data-rp-effort>Solo k = 0 (una fracción)</span>
+    </div>
+    <div class="rt-pi-val" data-rp-val></div>
+    <div class="rt-pi-footer">
+      <span class="rt-pi-count" data-rp-count>6 decimales exactos</span>
+      <p data-rp-note></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import {
+    PI_SPEED_BENCHMARKS,
+    TAXI_PRESETS,
+    findTwoCubeDecompositions,
+  } from '../lib/ramanujanMath';
+
+  const fmtInt = (n: number) => n.toLocaleString('es-ES');
+  const COLORS = ['#0284c7', '#be123c', '#b45309', '#7c3aed'];
+
+  // ---------- WIDGET 1: CAZADOR TAXICAB ----------
+  const taxiRoot = document.querySelector<HTMLElement>('[data-taxi-lab]');
+  if (taxiRoot) {
+    const presetBtns = Array.from(taxiRoot.querySelectorAll<HTMLButtonElement>('[data-tl-preset]'));
+    const form = taxiRoot.querySelector<HTMLFormElement>('[data-tl-form]')!;
+    const input = taxiRoot.querySelector<HTMLInputElement>('[data-tl-input]')!;
+    const numEl = taxiRoot.querySelector<HTMLElement>('[data-tl-num]')!;
+    const verdictEl = taxiRoot.querySelector<HTMLElement>('[data-tl-verdict]')!;
+    const noteEl = taxiRoot.querySelector<HTMLElement>('[data-tl-note]')!;
+    const barsEl = taxiRoot.querySelector<HTMLElement>('[data-tl-bars]')!;
+
+    const renderNum = (raw: number) => {
+      const n = Math.max(2, Math.round(raw));
+      const pairs = findTwoCubeDecompositions(n);
+      const preset = TAXI_PRESETS.find((p) => p.value === n);
+
+      presetBtns.forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.tlPreset) === n);
+      });
+      if (n <= 100000) input.value = String(n);
+
+      numEl.textContent = fmtInt(n);
+
+      if (pairs.length >= 2) {
+        verdictEl.className = 'rt-verdict is-taxi';
+        verdictEl.textContent = `¡Número Taxicab! · ${pairs.length} formas`;
+        noteEl.textContent = preset
+          ? preset.note
+          : `¡Encontraste otro Taxicab! Se escribe como suma de dos cubos positivos de ${pairs.length} maneras distintas.`;
+      } else if (pairs.length === 1) {
+        verdictEl.className = 'rt-verdict is-one';
+        verdictEl.textContent = '1 única suma de cubos';
+        noteEl.textContent = preset
+          ? preset.note
+          : 'Solo tiene una pareja de cubos positivos. Prueba 1729, 4104, 13832 o 20683.';
+      } else {
+        verdictEl.className = 'rt-verdict is-none';
+        verdictEl.textContent = 'No es suma de dos cubos positivos';
+        noteEl.textContent = 'Ninguna pareja de enteros positivos a³ + b³ suma exactamente este número. Prueba 1729, 4104 o 39312.';
+      }
+
+      if (pairs.length === 0) {
+        barsEl.innerHTML = `<div class="rt-empty">Sin descomposiciones a³ + b³ para ${fmtInt(n)}.</div>`;
+        return;
+      }
+
+      barsEl.innerHTML = pairs
+        .map(([a, b], i) => {
+          const a3 = a * a * a;
+          const b3 = b * b * b;
+          const pA = Math.max(2, (a3 / n) * 100);
+          const pB = 100 - pA;
+          const colA = COLORS[i % COLORS.length];
+          const colB = i % 2 === 0 ? '#d97706' : '#0ea5e9';
+          return `
+            <div class="rt-pair-row">
+              <div class="rt-pair-eq">
+                <strong>${a}³ + ${b}³</strong>
+                <span>${fmtInt(a3)} + ${fmtInt(b3)} = ${fmtInt(n)}</span>
+              </div>
+              <div class="rt-bar-track" aria-hidden="true">
+                <div class="rt-bar-a" style="width:${pA.toFixed(1)}%;background:${colA}"></div>
+                <div class="rt-bar-b" style="width:${pB.toFixed(1)}%;background:${colB}"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    };
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => renderNum(Number(btn.dataset.tlPreset)));
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = Number(input.value);
+      if (Number.isFinite(val)) renderNum(val);
+    });
+
+    renderNum(1729);
+  }
+
+  // ---------- WIDGET 2: SERIE DE RAMANUJAN ----------
+  const piRoot = document.querySelector<HTMLElement>('[data-rama-pi]');
+  if (piRoot) {
+    const btns = Array.from(piRoot.querySelectorAll<HTMLButtonElement>('[data-rp-btn]'));
+    const authorEl = piRoot.querySelector<HTMLElement>('[data-rp-author]')!;
+    const effortEl = piRoot.querySelector<HTMLElement>('[data-rp-effort]')!;
+    const valEl = piRoot.querySelector<HTMLElement>('[data-rp-val]')!;
+    const countEl = piRoot.querySelector<HTMLElement>('[data-rp-count]')!;
+    const noteEl = piRoot.querySelector<HTMLElement>('[data-rp-note]')!;
+
+    const renderBench = (id: string) => {
+      const b = PI_SPEED_BENCHMARKS.find((x) => x.id === id);
+      if (!b) return;
+      btns.forEach((btn) => {
+        const on = btn.dataset.rpBtn === id;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+
+      authorEl.textContent = b.author;
+      effortEl.textContent = b.effort;
+      const [intPart, decPart = ''] = b.valueStr.split(',');
+      const ok = decPart.slice(0, b.matchedDecimals);
+      const rest = decPart.slice(b.matchedDecimals);
+      valEl.innerHTML = `<span class="rp-ok">${intPart},${ok}</span><span class="rp-rest">${rest}</span>`;
+      countEl.textContent =
+        b.matchedDecimals === 1
+          ? '1 decimal exacto'
+          : `${b.matchedDecimals} decimales exactos`;
+      noteEl.textContent = b.note;
+    };
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.rpBtn) renderBench(btn.dataset.rpBtn);
+      });
+    });
+
+    renderBench('rama1');
+  }
+</script>
+
+<style>
+  .rt-lab,
+  .rt-pi-lab {
+    --rt-accent: #be123c;
+    --rt-gold: #b45309;
+    --rt-ok: #059669;
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  :global([data-theme="dark"]) .rt-lab,
+  :global([data-theme="dark"]) .rt-pi-lab {
+    --rt-accent: #fb7185;
+    --rt-gold: #fbbf24;
+    --rt-ok: #10b981;
+  }
+
+  .rt-pi-lab {
+    margin-top: 1.4rem;
+  }
+
+  .rt-head {
+    margin-bottom: 0.9rem;
+  }
+
+  .rt-kicker {
+    color: var(--rt-accent);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .rt-lab h3,
+  .rt-pi-lab h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.38rem, 2.2vw, 1.72rem);
+    font-weight: 400;
+    line-height: 1.12;
+    margin: 0 0 0.3rem;
+  }
+
+  .rt-sub {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin: 0;
+    max-width: 62ch;
+  }
+
+  .rt-sub code {
+    color: var(--ink-strong);
+    font-family: var(--mono);
+    font-size: 0.88em;
+  }
+
+  .rt-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .rt-p-btn {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.71rem/1 var(--mono);
+    padding: 0.48rem 0.84rem;
+  }
+
+  .rt-p-btn.is-active {
+    background: color-mix(in srgb, var(--rt-gold) 20%, var(--bg-raised));
+    border-color: var(--rt-gold);
+    color: var(--ink-strong);
+  }
+
+  .rt-form {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+    padding: 0.58rem 0.75rem;
+  }
+
+  .rt-form label {
+    color: var(--muted);
+    font: 600 0.72rem/1 var(--mono);
+  }
+
+  .rt-form input {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 7px;
+    color: var(--ink-strong);
+    font: 700 0.86rem/1 var(--mono);
+    padding: 0.45rem 0.62rem;
+    width: 132px;
+  }
+
+  .rt-submit {
+    background: linear-gradient(135deg, #be123c, #b45309);
+    border: 0;
+    border-radius: 8px;
+    color: #fff8eb;
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.52rem 0.92rem;
+  }
+
+  .rt-result,
+  .rt-pi-card {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+
+  .rt-res-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.9rem;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+  }
+
+  .rt-num-big {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .rt-verdict {
+    border-radius: 999px;
+    font: 800 0.68rem/1 var(--mono);
+    letter-spacing: 0.04em;
+    padding: 0.42rem 0.76rem;
+    text-transform: uppercase;
+  }
+
+  .rt-verdict.is-taxi {
+    background: color-mix(in srgb, var(--rt-ok) 18%, var(--bg-raised));
+    border: 1px solid var(--rt-ok);
+    color: var(--rt-ok);
+  }
+
+  .rt-verdict.is-one {
+    background: color-mix(in srgb, var(--rt-gold) 18%, var(--bg-raised));
+    border: 1px solid var(--rt-gold);
+    color: var(--rt-gold);
+  }
+
+  .rt-verdict.is-none {
+    background: color-mix(in srgb, var(--rt-accent) 16%, var(--bg-raised));
+    border: 1px solid var(--rt-accent);
+    color: var(--rt-accent);
+  }
+
+  .rt-note {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.48;
+    margin: 0 0 0.85rem;
+  }
+
+  .rt-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  :global(.rt-pair-row) {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 9px;
+    padding: 0.65rem 0.8rem;
+  }
+
+  :global(.rt-pair-eq) {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    font: 700 0.8rem/1.2 var(--mono);
+    gap: 0.4rem 0.8rem;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+  }
+
+  :global(.rt-pair-eq strong) {
+    color: var(--ink-strong);
+    font-size: 0.94rem;
+  }
+
+  :global(.rt-pair-eq span) {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  :global(.rt-bar-track) {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border-radius: 999px;
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+  }
+
+  :global(.rt-bar-a),
+  :global(.rt-bar-b) {
+    height: 100%;
+  }
+
+  :global(.rt-empty) {
+    color: var(--muted);
+    font: 600 0.82rem/1.4 var(--mono);
+    padding: 0.5rem 0;
+  }
+
+  /* WIDGET 2 */
+  .rt-pi-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    font: 700 0.72rem/1.2 var(--mono);
+    gap: 0.4rem 0.8rem;
+    justify-content: space-between;
+    margin-bottom: 0.55rem;
+  }
+
+  .rt-pi-meta strong {
+    color: var(--ink-strong);
+  }
+
+  .rt-pi-meta span {
+    color: var(--rt-gold);
+  }
+
+  .rt-pi-val {
+    font: 800 clamp(1.1rem, 2.5vw, 1.55rem)/1.25 var(--mono);
+    margin-bottom: 0.6rem;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.rt-pi-val .rp-ok) {
+    color: var(--rt-ok);
+  }
+
+  :global(.rt-pi-val .rp-rest) {
+    color: var(--muted);
+    opacity: 0.58;
+  }
+
+  .rt-pi-footer {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+  }
+
+  .rt-pi-count {
+    background: color-mix(in srgb, var(--rt-ok) 16%, var(--bg-raised));
+    border: 1px solid var(--rt-ok);
+    border-radius: 999px;
+    color: var(--rt-ok);
+    font: 800 0.66rem/1 var(--mono);
+    padding: 0.34rem 0.68rem;
+    white-space: nowrap;
+  }
+
+  .rt-pi-footer p {
+    color: var(--ink);
+    flex: 1 1 280px;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+</style>

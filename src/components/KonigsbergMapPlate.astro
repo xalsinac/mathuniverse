@@ -1,0 +1,241 @@
+---
+interface Props {
+  variant?: 'cover' | 'hero';
+}
+
+const { variant = 'hero' } = Astro.props;
+const uid = variant === 'cover' ? 'kbm-c' : 'kbm-h';
+---
+
+<svg
+  viewBox="0 0 820 420"
+  class={`kmp-svg is-${variant}`}
+  role="img"
+  aria-label="Mapa grabado de Königsberg en 1736 mostrando el río Pregel, sus cuatro zonas y los siete puentes históricos numerados del I al VII"
+>
+  <defs>
+    <!-- Fondo pergamino antiguo -->
+    <linearGradient id={`${uid}-parch`} x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4ead2" />
+      <stop offset="52%" stop-color="#e8d8b5" />
+      <stop offset="100%" stop-color="#d7c196" />
+    </linearGradient>
+
+    <!-- Río Pregel azul pizarra prusiano -->
+    <linearGradient id={`${uid}-river`} x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2c4a5e" />
+      <stop offset="50%" stop-color="#3a6078" />
+      <stop offset="100%" stop-color="#284356" />
+    </linearGradient>
+
+    <!-- Sombra suave de orillas -->
+    <radialGradient id={`${uid}-vignette`} cx="50%" cy="50%" r="72%">
+      <stop offset="60%" stop-color="#2a1a10" stop-opacity="0" />
+      <stop offset="100%" stop-color="#2a1a10" stop-opacity="0.34" />
+    </radialGradient>
+
+    <!-- Rayado de bloques urbanos barrocos -->
+    <pattern id={`${uid}-hatch`} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#7d5c3b" stroke-opacity="0.22" stroke-width="1.2" />
+    </pattern>
+
+    <!-- Ondas finas hidrográficas -->
+    <pattern id={`${uid}-waves`} width="48" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 9 Q12 4 24 9 T48 9" fill="none" stroke="#dbeafe" stroke-opacity="0.16" stroke-width="0.9" />
+    </pattern>
+  </defs>
+
+  <!-- Pergamino base -->
+  <rect width="820" height="420" fill={`url(#${uid}-parch)`} />
+
+  <!-- Río Pregel ocupando la banda central -->
+  <rect x="20" y="92" width="780" height="236" fill={`url(#${uid}-river)`} />
+  <rect x="20" y="92" width="780" height="236" fill={`url(#${uid}-waves)`} />
+
+  <!-- Contornos hidrográficos suaves -->
+  <g fill="none" stroke="#dbeafe" stroke-opacity="0.2" stroke-width="1">
+    <path d="M22,126 C110,120 180,136 280,122 C390,114 470,136 560,124 C660,114 740,126 798,120" />
+    <path d="M22,294 C110,300 180,284 280,298 C390,306 470,284 560,296 C660,306 740,294 798,300" />
+    <ellipse cx="300" cy="210" rx="152" ry="70" />
+    <ellipse cx="300" cy="210" rx="164" ry="80" stroke-dasharray="5 5" />
+  </g>
+
+  <!-- 1. Orilla Norte (Altstadt) -->
+  <path
+    d="M20,20 L800,20 L800,104 C700,114 600,98 510,108 C430,116 340,102 250,110 C160,118 90,100 20,112 Z"
+    fill={`url(#${uid}-parch)`}
+    stroke="#5c3f26"
+    stroke-width="2"
+  />
+  <!-- Manzanas grabadas Norte -->
+  <g fill={`url(#${uid}-hatch)`} stroke="#8c6742" stroke-opacity="0.35" stroke-width="0.9">
+    <rect x="260" y="34" width="66" height="44" rx="2" />
+    <rect x="336" y="38" width="58" height="40" rx="2" />
+    <rect x="406" y="34" width="74" height="46" rx="2" />
+    <rect x="494" y="36" width="68" height="42" rx="2" />
+    <rect x="576" y="32" width="84" height="48" rx="2" />
+    <rect x="674" y="38" width="96" height="42" rx="2" />
+  </g>
+
+  <!-- 2. Orilla Sur (Vorstadt) -->
+  <path
+    d="M20,308 C90,320 160,302 250,310 C340,318 430,304 510,312 C600,322 700,306 800,316 L800,400 L20,400 Z"
+    fill={`url(#${uid}-parch)`}
+    stroke="#5c3f26"
+    stroke-width="2"
+  />
+  <!-- Manzanas grabadas Sur -->
+  <g fill={`url(#${uid}-hatch)`} stroke="#8c6742" stroke-opacity="0.35" stroke-width="0.9">
+    <rect x="176" y="336" width="74" height="42" rx="2" />
+    <rect x="264" y="338" width="66" height="40" rx="2" />
+    <rect x="344" y="334" width="82" height="44" rx="2" />
+    <rect x="440" y="338" width="72" height="40" rx="2" />
+    <rect x="526" y="334" width="88" height="44" rx="2" />
+    <rect x="628" y="336" width="112" height="42" rx="2" />
+  </g>
+
+  <!-- 3. Isla central (Kneiphof) -->
+  <ellipse cx="300" cy="210" rx="138" ry="59" fill={`url(#${uid}-parch)`} stroke="#5c3f26" stroke-width="2.2" />
+  <ellipse cx="300" cy="210" rx="129" ry="51" fill="none" stroke="#8c6742" stroke-opacity="0.38" stroke-width="0.9" stroke-dasharray="4 3" />
+  <!-- Bloques urbanos de la isla -->
+  <g fill={`url(#${uid}-hatch)`} stroke="#8c6742" stroke-opacity="0.4" stroke-width="0.9">
+    <rect x="196" y="190" width="44" height="40" rx="2" />
+    <rect x="352" y="188" width="48" height="44" rx="2" />
+    <rect x="252" y="176" width="28" height="22" rx="1.5" />
+    <rect x="314" y="176" width="26" height="22" rx="1.5" />
+  </g>
+  <!-- Catedral Gótica de Königsberg en Kneiphof -->
+  <g transform="translate(297, 200)">
+    <rect x="-12" y="-12" width="24" height="14" rx="1" fill="#7c2d12" fill-opacity="0.72" stroke="#3f1e0e" stroke-width="0.8" />
+    <polygon points="-7,-12 0,-30 7,-12" fill="#9a3412" stroke="#3f1e0e" stroke-width="0.8" />
+    <line x1="0" y1="-34" x2="0" y2="-30" stroke="#3f1e0e" stroke-width="1.2" />
+  </g>
+
+  <!-- 4. Península Este (Lomse) -->
+  <path
+    d="M542,158 C590,142 695,142 800,150 L800,270 C695,278 590,278 542,262 C528,238 528,182 542,158 Z"
+    fill={`url(#${uid}-parch)`}
+    stroke="#5c3f26"
+    stroke-width="2.2"
+  />
+  <!-- Bloques grabados Este -->
+  <g fill={`url(#${uid}-hatch)`} stroke="#8c6742" stroke-opacity="0.38" stroke-width="0.9">
+    <rect x="572" y="170" width="58" height="36" rx="2" />
+    <rect x="646" y="168" width="66" height="38" rx="2" />
+    <rect x="724" y="172" width="58" height="34" rx="2" />
+    <rect x="582" y="218" width="76" height="34" rx="2" />
+    <rect x="674" y="218" width="96" height="34" rx="2" />
+  </g>
+
+  <!-- === LOS 7 PUENTES HISTÓRICOS (Carmín y oro antiguo) === -->
+  <g stroke-linecap="round" fill="none">
+    <!-- I: N–I izquierda (Krämerbrücke) -->
+    <path d="M238,108 L238,162" stroke="#3a120d" stroke-width="15" />
+    <path d="M238,108 L238,162" stroke="#9f1239" stroke-width="10" />
+    <path d="M238,108 L238,162" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+
+    <!-- II: N–I derecha (Schmiedebrücke) -->
+    <path d="M358,106 L358,160" stroke="#3a120d" stroke-width="15" />
+    <path d="M358,106 L358,160" stroke="#9f1239" stroke-width="10" />
+    <path d="M358,106 L358,160" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+
+    <!-- III: S–I izquierda (Grüne Brücke) -->
+    <path d="M238,258 L238,312" stroke="#3a120d" stroke-width="15" />
+    <path d="M238,258 L238,312" stroke="#9f1239" stroke-width="10" />
+    <path d="M238,258 L238,312" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+
+    <!-- IV: S–I derecha (Köttelbrücke) -->
+    <path d="M358,260 L358,314" stroke="#3a120d" stroke-width="15" />
+    <path d="M358,260 L358,314" stroke="#9f1239" stroke-width="10" />
+    <path d="M358,260 L358,314" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+
+    <!-- V: I–E (Honigbrücke) -->
+    <path d="M435,210 L536,210" stroke="#3a120d" stroke-width="15" />
+    <path d="M435,210 L536,210" stroke="#9f1239" stroke-width="10" />
+    <path d="M435,210 L536,210" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+
+    <!-- VI: N–E (Holzbrücke) -->
+    <path d="M518,106 L608,152" stroke="#3a120d" stroke-width="15" />
+    <path d="M518,106 L608,152" stroke="#9f1239" stroke-width="10" />
+    <path d="M518,106 L608,152" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+
+    <!-- VII: S–E (Hohe Brücke) -->
+    <path d="M518,314 L608,268" stroke="#3a120d" stroke-width="15" />
+    <path d="M518,314 L608,268" stroke="#9f1239" stroke-width="10" />
+    <path d="M518,314 L608,268" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+  </g>
+
+  <!-- Medallones romanos I..VII sobre cada puente -->
+  <g font-family="Geist Mono, ui-monospace, monospace" font-weight="800" font-size="9.5" text-anchor="middle">
+    <g transform="translate(238, 135)"><circle r="10.5" fill="#1e0a12" stroke="#fbbf24" stroke-width="1.3" /><text y="3.5" fill="#fde68a">I</text></g>
+    <g transform="translate(358, 133)"><circle r="10.5" fill="#1e0a12" stroke="#fbbf24" stroke-width="1.3" /><text y="3.5" fill="#fde68a">II</text></g>
+    <g transform="translate(238, 285)"><circle r="10.5" fill="#1e0a12" stroke="#fbbf24" stroke-width="1.3" /><text y="3.5" fill="#fde68a">III</text></g>
+    <g transform="translate(358, 287)"><circle r="10.5" fill="#1e0a12" stroke="#fbbf24" stroke-width="1.3" /><text y="3.5" fill="#fde68a">IV</text></g>
+    <g transform="translate(486, 210)"><circle r="10.5" fill="#1e0a12" stroke="#fbbf24" stroke-width="1.3" /><text y="3.5" fill="#fde68a">V</text></g>
+    <g transform="translate(563, 129)"><circle r="10.5" fill="#1e0a12" stroke="#fbbf24" stroke-width="1.3" /><text y="3.5" fill="#fde68a">VI</text></g>
+    <g transform="translate(563, 291)"><circle r="10.5" fill="#1e0a12" stroke="#fbbf24" stroke-width="1.3" /><text y="3.5" fill="#fde68a">VII</text></g>
+  </g>
+
+  <!-- Etiquetas cartográficas clásicas -->
+  <g font-family="Instrument Serif, Georgia, serif" font-style="italic" fill="#3a2312">
+    <text x="415" y="96" font-size="17" text-anchor="middle" opacity="0.86">Altstadt · Orilla Norte</text>
+    <text x="298" y="236" font-size="16.5" text-anchor="middle" opacity="0.9">Kneiphof (Isla)</text>
+    <text x="415" y="328" font-size="17" text-anchor="middle" opacity="0.86">Vorstadt · Orilla Sur</text>
+    <text x="678" y="214" font-size="16.5" text-anchor="middle" opacity="0.86">Lomse (Este)</text>
+  </g>
+  <text x="86" y="216" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="16" fill="#dbeafe" fill-opacity="0.72" text-anchor="middle">Río Pregel</text>
+
+  <!-- Cartucho clásico superior izquierdo -->
+  <g transform="translate(36, 30)">
+    <rect width="206" height="54" rx="4" fill="#f7efdd" stroke="#5c3f26" stroke-width="1.8" />
+    <rect x="4" y="4" width="198" height="46" rx="2" fill="none" stroke="#9f1239" stroke-opacity="0.55" stroke-width="0.9" />
+    <text x="103" y="26" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="19.5" letter-spacing="1.4" fill="#2c190c">KÖNIGSBERG · 1736</text>
+    <text x="103" y="41" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="8.2" letter-spacing="1.4" fill="#7c2d12">RÍO PREGEL · 7 PUENTES</text>
+  </g>
+
+  <!-- Rosa de los vientos grabada inferior izquierda -->
+  <g transform="translate(92, 354)">
+    <circle r="31" fill="#f5ecd8" fill-opacity="0.86" stroke="#5c3f26" stroke-width="1.2" />
+    <circle r="27" fill="none" stroke="#8c6742" stroke-opacity="0.55" stroke-width="0.8" stroke-dasharray="2 2" />
+    <!-- Puntas diagonales -->
+    <polygon points="0,-16 4,-4 16,0 4,4 0,16 -4,4 -16,0 -4,-4" fill="#b45309" fill-opacity="0.45" transform="rotate(45)" />
+    <!-- Puntas cardinales -->
+    <polygon points="0,-24 4.2,-4.2 0,0" fill="#2c190c" />
+    <polygon points="0,-24 -4.2,-4.2 0,0" fill="#9f1239" />
+    <polygon points="24,0 4.2,4.2 0,0" fill="#2c190c" />
+    <polygon points="24,0 4.2,-4.2 0,0" fill="#d6b98b" stroke="#2c190c" stroke-width="0.5" />
+    <polygon points="0,24 4.2,4.2 0,0" fill="#d6b98b" stroke="#2c190c" stroke-width="0.5" />
+    <polygon points="0,24 -4.2,4.2 0,0" fill="#2c190c" />
+    <polygon points="-24,0 -4.2,-4.2 0,0" fill="#2c190c" />
+    <polygon points="-24,0 -4.2,4.2 0,0" fill="#d6b98b" stroke="#2c190c" stroke-width="0.5" />
+    <text x="0" y="-26" dy="-1" text-anchor="middle" font-family="Geist Mono, monospace" font-size="7.2" font-weight="800" fill="#9f1239">N</text>
+    <text x="0" y="34" text-anchor="middle" font-family="Geist Mono, monospace" font-size="6.8" font-weight="700" fill="#3a2312">S</text>
+    <text x="31" y="2.5" text-anchor="middle" font-family="Geist Mono, monospace" font-size="6.8" font-weight="700" fill="#3a2312">E</text>
+    <text x="-31" y="2.5" text-anchor="middle" font-family="Geist Mono, monospace" font-size="6.8" font-weight="700" fill="#3a2312">O</text>
+  </g>
+
+  <!-- Viñeta de época -->
+  <rect width="820" height="420" fill={`url(#${uid}-vignette)`} pointer-events="none" />
+
+  <!-- Doble marco de plancha de cobre -->
+  <rect x="8" y="8" width="804" height="404" fill="none" stroke="#3a2312" stroke-width="2" />
+  <rect x="14" y="14" width="792" height="392" fill="none" stroke="#7c2d12" stroke-opacity="0.55" stroke-width="0.9" />
+</svg>
+
+<style>
+  .kmp-svg {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+
+  .kmp-svg.is-cover {
+    object-fit: cover;
+  }
+
+  .kmp-svg.is-hero {
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 6px;
+    height: auto;
+  }
+</style>

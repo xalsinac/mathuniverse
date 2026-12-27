@@ -3,7 +3,7 @@ import LogoMark from './LogoMark.astro';
 import CommandPalette from './CommandPalette.astro';
 
 interface Props {
-  activePage?: 'home' | 'selectividad' | 'herramientas' | 'gym' | 'craft' | 'academy' | 'challenge' | 'simulator' | 'world';
+  activePage?: 'home' | 'rutas' | 'stories' | 'selectividad' | 'herramientas' | 'gym' | 'craft' | 'academy' | 'challenge' | 'simulator' | 'world';
   statusText?: string;
   ctaHref?: string;
   ctaLabel?: string;
@@ -11,7 +11,7 @@ interface Props {
 
 const {
   activePage = 'home',
-  statusText = 'En construcción',
+  statusText = '',
   ctaHref = '/#recursos',
   ctaLabel = 'Explorar Apps',
 } = Astro.props;
@@ -32,14 +32,17 @@ const isHome = activePage === 'home';
         <a href={isHome ? '#recursos' : '/#recursos'}>
           <span>Recursos</span>
         </a>
+        <a href="/rutas" class:list={{ 'is-active': activePage === 'rutas' }}>
+          <span>Rutas</span>
+        </a>
         {
           isHome && (
             <>
               <a href="#universo">
                 <span>El proyecto</span>
               </a>
-              <a href="#principios">
-                <span>Principios</span>
+              <a href="#contacto">
+                <span>Contacto</span>
               </a>
             </>
           )
@@ -271,9 +274,7 @@ const isHome = activePage === 'home';
           if (url.origin === window.location.origin || url.hostname.includes('vercel.app')) {
             url.searchParams.set('theme', theme);
             if (url.origin === window.location.origin && !href.startsWith('http')) {
-              const relativePath = href.split('?')[0].split('#')[0];
-              const hash = href.includes('#') ? '#' + href.split('#')[1] : '';
-              a.setAttribute('href', `${relativePath}?theme=${theme}${hash}`);
+              a.setAttribute('href', `${url.pathname}${url.search}${url.hash}`);
             } else {
               a.setAttribute('href', url.toString());
             }

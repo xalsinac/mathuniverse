@@ -1,0 +1,1019 @@
+---
+import {
+  ARCHIMEDES_DOUBLINGS,
+  PI_DIGITS_STR,
+  PI_SCALE_EXAMPLES,
+} from '../lib/piRaceMath';
+
+const scalePayload = JSON.stringify(PI_SCALE_EXAMPLES);
+---
+
+<!-- ============ WIDGET 1: EL SÁNDWICH DE ARQUÍMEDES ============ -->
+<div class="pi-lab" data-pi-lab>
+  <div class="pi-lab-head">
+    <div>
+      <span class="pi-kicker">Laboratorio interactivo · Geometría en vivo</span>
+      <h3>Atrapa a π entre dos polígonos</h3>
+      <p class="pi-sub">
+        Cada vez que doblas el número de lados, el polígono interior (oro) y el exterior (carmín) aprietan el círculo hasta acorralar los decimales reales de π.
+      </p>
+    </div>
+    <button type="button" class="pi-double-btn" data-pi-double>
+      ×2 Doblar lados
+    </button>
+  </div>
+
+  <!-- Controles de duplicación y deslizador fino -->
+  <div class="pi-controls">
+    <div class="pi-doublings" role="group" aria-label="Elegir número de lados de Arquímedes">
+      {ARCHIMEDES_DOUBLINGS.map((n) => (
+        <button
+          type="button"
+          class={`pi-n-btn ${n === 6 ? 'is-active' : ''}`}
+          data-pi-preset={n}
+        >
+          {n}{n === 96 ? ' ★' : ''}
+        </button>
+      ))}
+    </div>
+
+    <label class="pi-slider-wrap">
+      <span>Ajuste manual: <strong data-pi-slider-val>6</strong> lados</span>
+      <input
+        type="range"
+        min="3"
+        max="96"
+        step="1"
+        value="6"
+        data-pi-slider
+        aria-label="Número de lados del polígono"
+      />
+    </label>
+  </div>
+
+  <!-- Doble escenario SVG: círculo completo + lupa ×12 -->
+  <div class="pi-stage">
+    <figure class="pi-panel">
+      <div class="pi-panel-top">
+        <span>Vista completa</span>
+        <strong data-pi-n-badge>n = 6 lados</strong>
+      </div>
+      <svg viewBox="0 0 320 320" class="pi-svg" data-pi-svg-full aria-label="Círculo con polígonos regulares inscrito y circunscrito">
+        <defs>
+          <radialGradient id="pilab-bg" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="160" cy="160" r="142" fill="url(#pilab-bg)" />
+        <line x1="160" y1="14" x2="160" y2="306" class="pi-guide" />
+        <line x1="14" y1="160" x2="306" y2="160" class="pi-guide" />
+
+        <!-- Lupa indicador en el polo norte -->
+        <circle cx="160" cy="48" r="14" class="pi-loupe-ring" />
+
+        <!-- Capas dinámicas -->
+        <polygon data-pi-poly-out class="pi-poly-out" points="" />
+        <circle cx="160" cy="160" r="112" class="pi-circle-true" />
+        <polygon data-pi-poly-in class="pi-poly-in" points="" />
+        <g data-pi-verts></g>
+
+        <text x="160" y="172" text-anchor="middle" class="pi-center-sym">π</text>
+      </svg>
+      <figcaption class="pi-legend">
+        <span><i class="dot is-in"></i>Inscrito (&lt; π)</span>
+        <span><i class="dot is-circle"></i>Círculo (π)</span>
+        <span><i class="dot is-out"></i>Circunscrito (&gt; π)</span>
+      </figcaption>
+    </figure>
+
+    <figure class="pi-panel">
+      <div class="pi-panel-top">
+        <span>Lupa ×12 en el borde superior</span>
+        <strong data-pi-zoom-gap>Separación visible</strong>
+      </div>
+      <svg viewBox="0 0 320 320" class="pi-svg pi-svg-zoom" data-pi-svg-zoom aria-label="Zoom doce veces en el punto superior del círculo">
+        <defs>
+          <clipPath id="pilab-zoom-clip">
+            <rect x="8" y="8" width="304" height="304" rx="10" />
+          </clipPath>
+        </defs>
+        <g clip-path="url(#pilab-zoom-clip)">
+          <!-- Rejilla de microscopio -->
+          <g class="pi-micro-grid">
+            <line x1="160" y1="8" x2="160" y2="312" />
+            <line x1="8" y1="160" x2="312" y2="160" />
+            <line x1="8" y1="90" x2="312" y2="90" />
+            <line x1="8" y1="230" x2="312" y2="230" />
+          </g>
+
+          <!-- Banda sombreada entre polígono exterior e interior -->
+          <path data-pi-zoom-band class="pi-zoom-band" d="" />
+          <!-- Polígono exterior (tangente plana superior) -->
+          <path data-pi-zoom-out class="pi-poly-out is-zoom" d="" />
+          <!-- Arco exacto de la circunferencia -->
+          <path data-pi-zoom-arc class="pi-circle-true is-zoom" d="" />
+          <!-- Polígono interior (cuerda plana inferior) -->
+          <path data-pi-zoom-in class="pi-poly-in is-zoom" d="" />
+
+          <!-- Punto de tangencia superior -->
+          <circle cx="160" cy="104" r="4" class="pi-tangency-dot" />
+          <text x="160" y="84" text-anchor="middle" class="pi-zoom-label">Polo norte exacto (radio = 1)</text>
+        </g>
+        <rect x="8" y="8" width="304" height="304" rx="10" class="pi-zoom-frame" />
+      </svg>
+      <figcaption class="pi-legend pi-zoom-cap" data-pi-zoom-note>
+        Con pocos lados el «hueco» entre la cuerda interior y la tangente exterior es enorme.
+      </figcaption>
+    </figure>
+  </div>
+
+  <!-- Cotas numéricas en tiempo real -->
+  <div class="pi-bounds-grid">
+    <div class="pi-bound is-in">
+      <small>Polígono inscrito (siempre &lt; π)</small>
+      <strong data-pi-lower>3,000000</strong>
+    </div>
+    <div class="pi-bound is-mid">
+      <small>Valor real de π (dígitos asegurados)</small>
+      <strong class="pi-digits-display" data-pi-digits data-source={PI_DIGITS_STR}>3,14159265…</strong>
+    </div>
+    <div class="pi-bound is-out">
+      <small>Polígono circunscrito (siempre &gt; π)</small>
+      <strong data-pi-upper>3,464102</strong>
+    </div>
+  </div>
+
+  <!-- Barra de colapso del intervalo -->
+  <div class="pi-interval-wrap">
+    <div class="pi-interval-head">
+      <span>Intervalo donde está atrapado π</span>
+      <strong data-pi-gap>Anchura: 0,464102</strong>
+    </div>
+    <div class="pi-interval-track" aria-hidden="true">
+      <div class="pi-interval-bar" data-pi-bar></div>
+      <div class="pi-interval-pin" data-pi-pin title="Valor exacto de π"></div>
+    </div>
+    <div class="pi-interval-ticks">
+      <span>2,95</span>
+      <span>3,10</span>
+      <span>π ≈ 3,14159</span>
+      <span>3,35</span>
+      <span>3,50</span>
+    </div>
+  </div>
+
+  <!-- Banner de hito -->
+  <div class="pi-banner" data-pi-banner>
+    <strong>Hexágono inicial (n = 6):</strong> solo con dividir un círculo en 6 triángulos equiláteros ya ves que <code>3 &lt; π &lt; 3,464</code>. Pulsa <strong>×2 Doblar lados</strong> para seguir los pasos de Arquímedes.
+  </div>
+</div>
+
+<!-- ============ WIDGET 2: ¿CUÁNTOS DECIMALES HACEN FALTA? ============ -->
+<div class="pi-scale-lab" data-pi-scale data-examples={scalePayload}>
+  <div class="pi-lab-head is-compact">
+    <div>
+      <span class="pi-kicker">Calculadora de perspectiva</span>
+      <h3>¿De verdad hace falta calcular billones de decimales?</h3>
+      <p class="pi-sub">Elige cuántos decimales de π usar y comprueba cuánto fallaría el contorno de objetos reales.</p>
+    </div>
+  </div>
+
+  <div class="pi-scale-tabs" role="tablist" aria-label="Precisión de pi">
+    {PI_SCALE_EXAMPLES.map((ex, i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={i === 0 ? 'true' : 'false'}
+        class={`pi-scale-btn ${i === 0 ? 'is-active' : ''}`}
+        data-pi-scale-btn={ex.id}
+      >
+        {ex.buttonLabel}
+      </button>
+    ))}
+  </div>
+
+  <div class="pi-scale-card" data-pi-scale-card>
+    <div class="pi-scale-meta">
+      <span class="pi-scale-verdict" data-ps-verdict>{PI_SCALE_EXAMPLES[0].verdict}</span>
+      <span class="pi-scale-target" data-ps-target>{PI_SCALE_EXAMPLES[0].target}</span>
+    </div>
+    <div class="pi-scale-digits" data-ps-digits>{PI_SCALE_EXAMPLES[0].piSample}</div>
+    <div class="pi-scale-row">
+      <div class="pi-scale-err-box">
+        <small data-ps-diam>{PI_SCALE_EXAMPLES[0].diameterLabel}</small>
+        <strong data-ps-err>{PI_SCALE_EXAMPLES[0].errorLabel}</strong>
+      </div>
+      <p class="pi-scale-summary" data-ps-summary>{PI_SCALE_EXAMPLES[0].summary}</p>
+    </div>
+    <div class="pi-scale-meter" aria-hidden="true">
+      <div class="pi-scale-fill" data-ps-fill style={`width: ${PI_SCALE_EXAMPLES[0].barPct}%`}></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import {
+    ARCHIMEDES_DOUBLINGS,
+    PI_DIGITS_STR,
+    polygonPiBounds,
+  } from '../lib/piRaceMath';
+
+  const fmtES = (val: number, dec = 6) =>
+    val.toFixed(dec).replace('.', ',');
+
+  // ---------- WIDGET 1: LABORATORIO DE ARQUÍMEDES ----------
+  const lab = document.querySelector<HTMLElement>('[data-pi-lab]');
+  if (lab) {
+    const presetBtns = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-pi-preset]'));
+    const doubleBtn = lab.querySelector<HTMLButtonElement>('[data-pi-double]')!;
+    const slider = lab.querySelector<HTMLInputElement>('[data-pi-slider]')!;
+    const sliderVal = lab.querySelector<HTMLElement>('[data-pi-slider-val]')!;
+    const nBadge = lab.querySelector<HTMLElement>('[data-pi-n-badge]')!;
+    const polyInEl = lab.querySelector<SVGPolygonElement>('[data-pi-poly-in]')!;
+    const polyOutEl = lab.querySelector<SVGPolygonElement>('[data-pi-poly-out]')!;
+    const vertsEl = lab.querySelector<SVGGElement>('[data-pi-verts]')!;
+
+    const zoomOutEl = lab.querySelector<SVGPathElement>('[data-pi-zoom-out]')!;
+    const zoomInEl = lab.querySelector<SVGPathElement>('[data-pi-zoom-in]')!;
+    const zoomArcEl = lab.querySelector<SVGPathElement>('[data-pi-zoom-arc]')!;
+    const zoomBandEl = lab.querySelector<SVGPathElement>('[data-pi-zoom-band]')!;
+    const zoomGapEl = lab.querySelector<HTMLElement>('[data-pi-zoom-gap]')!;
+    const zoomNoteEl = lab.querySelector<HTMLElement>('[data-pi-zoom-note]')!;
+
+    const lowerEl = lab.querySelector<HTMLElement>('[data-pi-lower]')!;
+    const upperEl = lab.querySelector<HTMLElement>('[data-pi-upper]')!;
+    const digitsEl = lab.querySelector<HTMLElement>('[data-pi-digits]')!;
+    const gapEl = lab.querySelector<HTMLElement>('[data-pi-gap]')!;
+    const barEl = lab.querySelector<HTMLElement>('[data-pi-bar]')!;
+    const pinEl = lab.querySelector<HTMLElement>('[data-pi-pin]')!;
+    const bannerEl = lab.querySelector<HTMLElement>('[data-pi-banner]')!;
+
+    let currentN = 6;
+    const CX = 160;
+    const CY = 160;
+    const R = 112;
+
+    const MIN_TRACK = 2.95;
+    const MAX_TRACK = 3.5;
+    const pctOnTrack = (v: number) =>
+      Math.max(0, Math.min(100, ((v - MIN_TRACK) / (MAX_TRACK - MIN_TRACK)) * 100));
+
+    // Posición fija del valor exacto de π en la barra
+    pinEl.style.left = `${pctOnTrack(Math.PI).toFixed(2)}%`;
+
+    const renderDigits = (locked: number) => {
+      const decimals = PI_DIGITS_STR.split('.')[1] ?? '';
+      const safe = decimals.slice(0, locked);
+      const rest = decimals.slice(locked, locked + 6);
+      digitsEl.innerHTML = `<span class="dig-lock">3,${safe}</span><span class="dig-blur">${rest}…</span>`;
+    };
+
+    const bannerCopy = (n: number, gap: number) => {
+      if (n === 6) {
+        return '<strong>Hexágono inicial (n = 6):</strong> solo con dividir un círculo en 6 triángulos equiláteros ya ves que <code>3 &lt; π &lt; 3,464</code>. Pulsa <strong>×2 Doblar lados</strong> para seguir los pasos de Arquímedes.';
+      }
+      if (n === 12) {
+        return '<strong>Primer doble (n = 12):</strong> la primera cifra decimal ya se acerca a 3,1. Fíjate en la lupa ×12 cómo se aplana el hueco superior.';
+      }
+      if (n === 24) {
+        return '<strong>Segundo doble (n = 24):</strong> ya tienes asegurado el <code>3,1…</code>. El arco azul empieza a parecerse a los polígonos.';
+      }
+      if (n === 48) {
+        return '<strong>Tercer doble (n = 48):</strong> la anchura del sándwich cae por debajo de <code>0,007</code>. Un solo doble más y llegamos al récord histórico de Siracusa.';
+      }
+      if (n === 96) {
+        return '<strong>¡Hito de Arquímedes (n = 96)!</strong> Con papel, compás y raíces cuadradas a mano, encerró π entre <code>223/71 (3,14084)</code> y <code>22/7 (3,14286)</code>. Los dos primeros decimales <strong>3,14</strong> quedan blindados.';
+      }
+      if (n === 192) {
+        return '<strong>Más allá de Arquímedes (n = 192):</strong> el hueco en la lupa ×12 es ya casi indistinguible a simple vista y se acerca al tercer decimal exacto.';
+      }
+      if (n === 384) {
+        return '<strong>Paso gigante (n = 384):</strong> tienes bloqueados <strong>3,141</strong>. Así es como matemáticos como Liu Hui y Zu Chongzhi fueron ganando cifra tras cifra durante siglos.';
+      }
+      return `<strong>Polígono de ${n} lados:</strong> el sándwich entre ambos perímetros mide ahora <code>${fmtES(gap, 6)}</code>.`;
+    };
+
+    const render = (rawN: number) => {
+      const n = Math.max(3, Math.round(rawN));
+      currentN = n;
+      const b = polygonPiBounds(n);
+
+      // Estado de controles
+      slider.value = String(Math.min(96, n));
+      sliderVal.textContent = String(n);
+      nBadge.textContent = `n = ${n} lados`;
+      presetBtns.forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.piPreset) === n);
+      });
+      doubleBtn.disabled = n >= 384;
+      doubleBtn.textContent = n >= 384 ? 'Tope (384 lados)' : `×2 → ${Math.min(384, n * 2)} lados`;
+
+      // Polígonos con cara superior plana centrada en el polo norte (-π/2)
+      const halfStep = Math.PI / n;
+      const rOut = R / Math.cos(halfStep);
+
+      const inPts: string[] = [];
+      const outPts: string[] = [];
+      const vertDots: string[] = [];
+
+      for (let k = 0; k < n; k++) {
+        const aIn = -Math.PI / 2 + halfStep + k * 2 * halfStep;
+        const ix = CX + R * Math.cos(aIn);
+        const iy = CY + R * Math.sin(aIn);
+        inPts.push(`${ix.toFixed(2)},${iy.toFixed(2)}`);
+
+        const ox = CX + rOut * Math.cos(aIn);
+        const oy = CY + rOut * Math.sin(aIn);
+        outPts.push(`${ox.toFixed(2)},${oy.toFixed(2)}`);
+
+        if (n <= 48) {
+          vertDots.push(`<circle cx="${ix.toFixed(1)}" cy="${iy.toFixed(1)}" r="${n <= 12 ? 3.1 : 2.1}" class="pi-vert-dot" />`);
+        }
+      }
+
+      polyInEl.setAttribute('points', inPts.join(' '));
+      polyOutEl.setAttribute('points', outPts.join(' '));
+      vertsEl.innerHTML = vertDots.join('');
+
+      // ---- LUPA ×12 EN EL POLO NORTE (0, -1) ----
+      // radio escalado 12× respecto al dibujo principal (R=112 → Rz=1344)
+      const ZCX = 160;
+      const ZTOP_Y = 104;
+      const Rz = 112 * 12; // 1344 px (×12 real)
+      const arcCenterY = ZTOP_Y + Rz;
+
+      // Ángulo visible en el ancho del visor (desde x = 8 hasta x = 312 => ±152 px)
+      const maxX = 168;
+      const alphaVis = Math.asin(Math.min(0.99, maxX / Rz));
+
+      // Camino continuo del arco del círculo
+      const arcLeftX = ZCX - Rz * Math.sin(alphaVis);
+      const arcRightX = ZCX + Rz * Math.sin(alphaVis);
+      const arcEdgeY = arcCenterY - Rz * Math.cos(alphaVis);
+      zoomArcEl.setAttribute(
+        'd',
+        `M ${arcLeftX.toFixed(1)} ${arcEdgeY.toFixed(1)} A ${Rz} ${Rz} 0 0 1 ${arcRightX.toFixed(1)} ${arcEdgeY.toFixed(1)}`,
+      );
+
+      // Puntos locales de ambos polígonos cerca del polo norte (índices alrededor de 0)
+      const buildZoomPath = (radius: number, useTangentOffset: boolean) => {
+        const pts: string[] = [];
+        // Determinamos cuántos lados caben en el visor + 1 margen
+        const count = Math.min(Math.floor(n / 2), Math.ceil(alphaVis / (2 * halfStep)) + 2);
+        const startK = -count;
+        const endK = count;
+        for (let k = startK; k <= endK; k++) {
+          const theta = -Math.PI / 2 + halfStep + k * 2 * halfStep;
+          const x = ZCX + radius * Math.cos(theta);
+          const y = arcCenterY + radius * Math.sin(theta);
+          pts.push(`${k === startK ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+        }
+        // Solo para asegurar trazo si count === 0
+        if (useTangentOffset && pts.length === 1) {
+          pts.push(`L ${(ZCX + maxX).toFixed(1)} ${ZTOP_Y.toFixed(1)}`);
+        }
+        return pts.join(' ');
+      };
+
+      const dIn = buildZoomPath(Rz, false);
+      const rOutZ = Rz / Math.cos(halfStep);
+      const dOut = buildZoomPath(rOutZ, true);
+
+      zoomInEl.setAttribute('d', dIn);
+      zoomOutEl.setAttribute('d', dOut);
+
+      // Banda sombreada entre el trazo exterior e interior en el vértice central
+      const chordY = arcCenterY - Rz * Math.cos(halfStep);
+      const gapPx = chordY - ZTOP_Y;
+      zoomBandEl.setAttribute(
+        'd',
+        `M 0 ${ZTOP_Y.toFixed(1)} L 320 ${ZTOP_Y.toFixed(1)} L 320 ${chordY.toFixed(1)} L 0 ${chordY.toFixed(1)} Z`,
+      );
+
+      if (gapPx > 18) {
+        zoomGapEl.textContent = `Cañón enorme (${gapPx.toFixed(0)} px)`;
+        zoomNoteEl.textContent = 'Con pocos lados las rectas quedan muy lejos de la curva del círculo.';
+      } else if (gapPx > 2.5) {
+        zoomGapEl.textContent = `Franja estrecha (${gapPx.toFixed(1)} px)`;
+        zoomNoteEl.textContent = 'Mira cómo la cuerda interior y la tangente exterior se aplastan contra el arco azul.';
+      } else {
+        zoomGapEl.textContent = `¡Casi indistinguible! (${gapPx.toFixed(2)} px)`;
+        zoomNoteEl.textContent = 'Incluso con lupa ×12, los polígonos y el círculo parecen casi la misma línea.';
+      }
+
+      // Lecturas numéricas
+      lowerEl.textContent = fmtES(b.lower, 6);
+      upperEl.textContent = fmtES(b.upper, 6);
+      gapEl.textContent = `Anchura: ${fmtES(b.gap, 6)}`;
+      renderDigits(b.lockedDigits);
+
+      // Barra de intervalo
+      const leftPct = pctOnTrack(b.lower);
+      const rightPct = pctOnTrack(b.upper);
+      barEl.style.left = `${leftPct.toFixed(2)}%`;
+      barEl.style.width = `${Math.max(0.8, rightPct - leftPct).toFixed(2)}%`;
+
+      bannerEl.innerHTML = bannerCopy(n, b.gap);
+    };
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => render(Number(btn.dataset.piPreset)));
+    });
+
+    slider.addEventListener('input', () => render(Number(slider.value)));
+
+    doubleBtn.addEventListener('click', () => {
+      const nextPreset = ARCHIMEDES_DOUBLINGS.find((d) => d > currentN);
+      render(nextPreset ?? Math.min(384, currentN * 2));
+    });
+
+    render(6);
+  }
+
+  // ---------- WIDGET 2: ESCALA DE PRECISIÓN ----------
+  const scaleRoot = document.querySelector<HTMLElement>('[data-pi-scale]');
+  if (scaleRoot) {
+    const raw = scaleRoot.dataset.examples;
+    const examples = raw ? (JSON.parse(raw) as Array<{
+      id: string;
+      piSample: string;
+      target: string;
+      diameterLabel: string;
+      errorLabel: string;
+      summary: string;
+      verdict: string;
+      barPct: number;
+    }>) : [];
+
+    const btns = Array.from(scaleRoot.querySelectorAll<HTMLButtonElement>('[data-pi-scale-btn]'));
+    const verdictEl = scaleRoot.querySelector<HTMLElement>('[data-ps-verdict]')!;
+    const targetEl = scaleRoot.querySelector<HTMLElement>('[data-ps-target]')!;
+    const digitsEl = scaleRoot.querySelector<HTMLElement>('[data-ps-digits]')!;
+    const diamEl = scaleRoot.querySelector<HTMLElement>('[data-ps-diam]')!;
+    const errEl = scaleRoot.querySelector<HTMLElement>('[data-ps-err]')!;
+    const sumEl = scaleRoot.querySelector<HTMLElement>('[data-ps-summary]')!;
+    const fillEl = scaleRoot.querySelector<HTMLElement>('[data-ps-fill]')!;
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = examples.find((ex) => ex.id === btn.dataset.piScaleBtn);
+        if (!found) return;
+        btns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        verdictEl.textContent = found.verdict;
+        targetEl.textContent = found.target;
+        digitsEl.textContent = found.piSample;
+        diamEl.textContent = found.diameterLabel;
+        errEl.textContent = found.errorLabel;
+        sumEl.textContent = found.summary;
+        fillEl.style.width = `${found.barPct}%`;
+      });
+    });
+  }
+</script>
+
+<style>
+  .pi-lab,
+  .pi-scale-lab {
+    --pl-in: #b45309;
+    --pl-out: #be123c;
+    --pl-circle: #0284c7;
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  :global([data-theme="dark"]) .pi-lab,
+  :global([data-theme="dark"]) .pi-scale-lab {
+    --pl-in: #fbbf24;
+    --pl-out: #fb7185;
+    --pl-circle: #38bdf8;
+  }
+
+  .pi-scale-lab {
+    margin-top: 1.4rem;
+  }
+
+  .pi-lab-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.25rem;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .pi-lab-head.is-compact {
+    margin-bottom: 0.85rem;
+  }
+
+  .pi-kicker {
+    color: var(--pl-out);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.32rem;
+    text-transform: uppercase;
+  }
+
+  .pi-lab h3,
+  .pi-scale-lab h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.38rem, 2.2vw, 1.72rem);
+    font-weight: 400;
+    line-height: 1.12;
+    margin: 0 0 0.3rem;
+  }
+
+  .pi-sub {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin: 0;
+    max-width: 58ch;
+  }
+
+  .pi-double-btn {
+    background: linear-gradient(135deg, #be123c, #b45309);
+    border: 0;
+    border-radius: 999px;
+    color: #fff8eb;
+    cursor: pointer;
+    font: 700 0.78rem/1 var(--mono);
+    letter-spacing: 0.04em;
+    padding: 0.72rem 1.15rem;
+    transition: transform 0.14s ease, filter 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .pi-double-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .pi-double-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.52;
+  }
+
+  /* CONTROLES */
+  .pi-controls {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.15rem;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding: 0.65rem 0.8rem;
+  }
+
+  .pi-doublings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .pi-n-btn {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+    border-radius: 7px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.44rem 0.64rem;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .pi-n-btn:hover {
+    border-color: var(--pl-in);
+  }
+
+  .pi-n-btn.is-active {
+    background: color-mix(in srgb, var(--pl-in) 22%, var(--bg-raised));
+    border-color: var(--pl-in);
+    color: var(--ink-strong);
+  }
+
+  .pi-slider-wrap {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    font: 600 0.72rem/1 var(--mono);
+    gap: 0.6rem;
+  }
+
+  .pi-slider-wrap strong {
+    color: var(--ink-strong);
+  }
+
+  .pi-slider-wrap input[type="range"] {
+    accent-color: #be123c;
+    cursor: pointer;
+    width: 120px;
+  }
+
+  /* ESCENARIO SVG */
+  .pi-stage {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pi-panel {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0.75rem;
+  }
+
+  .pi-panel-top {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    font: 600 0.68rem/1.2 var(--mono);
+    gap: 0.5rem;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+    text-transform: uppercase;
+  }
+
+  .pi-panel-top strong {
+    color: var(--ink-strong);
+    text-transform: none;
+  }
+
+  .pi-svg {
+    display: block;
+    height: auto;
+    margin: 0 auto;
+    max-width: 300px;
+    width: 100%;
+  }
+
+  .pi-guide {
+    stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+    stroke-dasharray: 4 4;
+    stroke-width: 1;
+  }
+
+  .pi-loupe-ring {
+    fill: color-mix(in srgb, var(--pl-circle) 10%, transparent);
+    stroke: var(--pl-circle);
+    stroke-dasharray: 3 3;
+    stroke-opacity: 0.65;
+    stroke-width: 1.2;
+  }
+
+  .pi-poly-out {
+    fill: color-mix(in srgb, var(--pl-out) 6%, transparent);
+    stroke: var(--pl-out);
+    stroke-dasharray: 6 4;
+    stroke-width: 2.2;
+  }
+
+  .pi-poly-out.is-zoom {
+    fill: none;
+    stroke-width: 2.6;
+  }
+
+  .pi-circle-true {
+    fill: none;
+    stroke: var(--pl-circle);
+    stroke-width: 2.6;
+  }
+
+  .pi-circle-true.is-zoom {
+    stroke-width: 3;
+  }
+
+  .pi-poly-in {
+    fill: color-mix(in srgb, var(--pl-in) 8%, transparent);
+    stroke: var(--pl-in);
+    stroke-width: 2.3;
+  }
+
+  .pi-poly-in.is-zoom {
+    fill: none;
+    stroke-width: 2.6;
+  }
+
+  :global(.pi-vert-dot) {
+    fill: var(--pl-in);
+  }
+
+  .pi-center-sym {
+    fill: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 46px;
+    font-style: italic;
+    opacity: 0.9;
+  }
+
+  .pi-micro-grid line {
+    stroke: color-mix(in srgb, var(--ink) 10%, transparent);
+    stroke-width: 1;
+  }
+
+  .pi-zoom-band {
+    fill: color-mix(in srgb, var(--pl-out) 11%, transparent);
+  }
+
+  .pi-tangency-dot {
+    fill: var(--pl-circle);
+    stroke: var(--bg-sunken);
+    stroke-width: 2;
+  }
+
+  .pi-zoom-label {
+    fill: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+
+  .pi-zoom-frame {
+    fill: none;
+    stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+    stroke-width: 1.2;
+  }
+
+  .pi-legend {
+    align-items: center;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    font: 600 0.68rem/1.3 var(--mono);
+    gap: 0.65rem 0.9rem;
+    justify-content: center;
+    margin-top: 0.5rem;
+  }
+
+  .pi-legend span {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.32rem;
+  }
+
+  .dot {
+    border-radius: 999px;
+    display: inline-block;
+    height: 8px;
+    width: 8px;
+  }
+
+  .dot.is-in { background: var(--pl-in); }
+  .dot.is-circle { background: var(--pl-circle); }
+  .dot.is-out { background: var(--pl-out); }
+
+  .pi-zoom-cap {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  /* COTAS Y DÍGITOS BLOQUEADOS */
+  .pi-bounds-grid {
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    margin-top: 0.95rem;
+  }
+
+  .pi-bound {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.68rem 0.85rem;
+  }
+
+  .pi-bound.is-in { border-top: 3px solid var(--pl-in); }
+  .pi-bound.is-mid { border-top: 3px solid var(--pl-circle); }
+  .pi-bound.is-out { border-top: 3px solid var(--pl-out); }
+
+  .pi-bound small {
+    color: var(--muted);
+    font: 600 0.64rem/1.2 var(--mono);
+  }
+
+  .pi-bound strong {
+    color: var(--ink-strong);
+    font: 800 1.08rem/1.2 var(--mono);
+  }
+
+  :global(.pi-digits-display .dig-lock) {
+    color: #10b981;
+  }
+
+  :global(.pi-digits-display .dig-blur) {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  /* BARRA DE INTERVALO */
+  .pi-interval-wrap {
+    margin-top: 0.9rem;
+  }
+
+  .pi-interval-head {
+    color: var(--muted);
+    display: flex;
+    font: 600 0.68rem/1.2 var(--mono);
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+  }
+
+  .pi-interval-head strong {
+    color: var(--ink-strong);
+  }
+
+  .pi-interval-track {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 999px;
+    height: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .pi-interval-bar {
+    background: linear-gradient(90deg, var(--pl-in), var(--pl-out));
+    border-radius: 999px;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    transition: left 0.28s ease, width 0.28s ease;
+  }
+
+  .pi-interval-pin {
+    background: var(--pl-circle);
+    bottom: 0;
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    width: 3px;
+    z-index: 2;
+  }
+
+  .pi-interval-ticks {
+    color: var(--muted);
+    display: flex;
+    font: 600 0.62rem/1 var(--mono);
+    justify-content: space-between;
+    margin-top: 0.3rem;
+  }
+
+  /* BANNER HITO */
+  .pi-banner {
+    background: color-mix(in srgb, var(--pl-in) 10%, var(--bg-sunken));
+    border-left: 3px solid var(--pl-in);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin-top: 0.9rem;
+    padding: 0.7rem 0.9rem;
+  }
+
+  .pi-banner code {
+    color: var(--ink-strong);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+  }
+
+  /* WIDGET 2: ESCALA DE PRECISIÓN */
+  .pi-scale-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .pi-scale-btn {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.5rem 0.82rem;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .pi-scale-btn:hover {
+    border-color: var(--pl-out);
+  }
+
+  .pi-scale-btn.is-active {
+    background: color-mix(in srgb, var(--pl-out) 18%, var(--bg-raised));
+    border-color: var(--pl-out);
+    color: var(--ink-strong);
+  }
+
+  .pi-scale-card {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    padding: 0.95rem 1rem;
+  }
+
+  .pi-scale-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.8rem;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+  }
+
+  .pi-scale-verdict {
+    color: var(--pl-in);
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .pi-scale-target {
+    color: var(--ink-strong);
+    font: 700 0.8rem/1.2 var(--display);
+  }
+
+  .pi-scale-digits {
+    color: var(--ink-strong);
+    font: 700 clamp(0.86rem, 1.8vw, 1.12rem)/1.3 var(--mono);
+    margin-bottom: 0.7rem;
+    overflow-wrap: anywhere;
+  }
+
+  .pi-scale-row {
+    align-items: center;
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: 0.95fr 1.25fr;
+  }
+
+  .pi-scale-err-box {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-left: 3px solid var(--pl-circle);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    padding: 0.65rem 0.8rem;
+  }
+
+  .pi-scale-err-box small {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  .pi-scale-err-box strong {
+    color: var(--ink-strong);
+    font: 800 0.94rem/1.2 var(--mono);
+  }
+
+  .pi-scale-summary {
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .pi-scale-meter {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border-radius: 999px;
+    height: 6px;
+    margin-top: 0.85rem;
+    overflow: hidden;
+  }
+
+  .pi-scale-fill {
+    background: linear-gradient(90deg, var(--pl-in), var(--pl-out), var(--pl-circle));
+    border-radius: 999px;
+    height: 100%;
+    transition: width 0.28s ease;
+  }
+
+  @media (max-width: 760px) {
+    .pi-stage,
+    .pi-bounds-grid,
+    .pi-scale-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,195 @@
+---
+interface Props {
+  variant?: 'cover' | 'hero';
+}
+
+const { variant = 'hero' } = Astro.props;
+const uid = variant === 'cover' ? 'hcp-c' : 'hcp-h';
+const isCover = variant === 'cover';
+const vb = isCover ? '150 22 520 356' : '0 0 820 420';
+---
+
+<svg
+  viewBox={vb}
+  class={`hcp-svg is-${variant}`}
+  role="img"
+  aria-label="Lámina grabada en plancha de cobre de Alejandría hacia el 415 d.C.: doble cono geométrico con las cuatro secciones cónicas —circunferencia, elipse, parábola e hipérbola— y anillos de astrolabio"
+>
+  <defs>
+    <!-- Pergamino antiguo -->
+    <linearGradient id={`${uid}-parch`} x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5ecd6" />
+      <stop offset="52%" stop-color="#ead9b6" />
+      <stop offset="100%" stop-color="#d8c194" />
+    </linearGradient>
+
+    <!-- Sombra suave interior del cono -->
+    <linearGradient id={`${uid}-cone`} x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#284356" stop-opacity="0.22" />
+      <stop offset="42%" stop-color="#284356" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#284356" stop-opacity="0.26" />
+    </linearGradient>
+
+    <!-- Viñeta de época -->
+    <radialGradient id={`${uid}-vignette`} cx="50%" cy="50%" r="72%">
+      <stop offset="56%" stop-color="#2a1a10" stop-opacity="0" />
+      <stop offset="100%" stop-color="#2a1a10" stop-opacity="0.34" />
+    </radialGradient>
+
+    <!-- Rayado técnico fino -->
+    <pattern id={`${uid}-hatch`} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#7d5c3b" stroke-opacity="0.14" stroke-width="0.9" />
+    </pattern>
+  </defs>
+
+  <!-- Pergamino base -->
+  <rect x="0" y="0" width="820" height="420" fill={`url(#${uid}-parch)`} />
+  <rect x="20" y="20" width="780" height="380" fill={`url(#${uid}-hatch)`} opacity="0.52" />
+
+  <!-- Anillos grabados de astrolabio / esfera armilar -->
+  <g transform="translate(410, 208)" fill="none" stroke="#5c3f26">
+    <circle r="172" stroke-opacity="0.16" stroke-width="1.2" />
+    <circle r="158" stroke-opacity="0.22" stroke-width="0.9" stroke-dasharray="4 5" />
+    <ellipse rx="172" ry="54" stroke-opacity="0.14" stroke-width="1" transform="rotate(-18)" />
+    <ellipse rx="172" ry="54" stroke-opacity="0.14" stroke-width="1" transform="rotate(24)" />
+    <line x1="-220" y1="0" x2="220" y2="0" stroke-opacity="0.16" stroke-dasharray="6 5" />
+    <line x1="0" y1="-182" x2="0" y2="182" stroke-opacity="0.2" stroke-dasharray="5 5" />
+    <!-- Marcas de grado del astrolabio -->
+    <circle r="165" stroke-opacity="0.3" stroke-width="5" stroke-dasharray="1.5 11.45" />
+  </g>
+
+  <!-- === DOBLE CONO CLÁSICO DE APOLONIO E HIPATIA === -->
+  <g transform="translate(410, 208)">
+    <!-- Cono superior -->
+    <polygon points="0,0 -92,-132 92,-132" fill={`url(#${uid}-cone)`} stroke="#284356" stroke-width="2" />
+    <ellipse cx="0" cy="-132" rx="92" ry="18" fill="#284356" fill-opacity="0.08" stroke="#284356" stroke-width="1.8" />
+
+    <!-- Cono inferior -->
+    <polygon points="0,0 -92,132 92,132" fill={`url(#${uid}-cone)`} stroke="#284356" stroke-width="2" />
+    <ellipse cx="0" cy="132" rx="92" ry="18" fill="#284356" fill-opacity="0.1" stroke="#284356" stroke-width="1.8" />
+
+    <!-- 1. Circunferencia (corte horizontal, azul prusiano) -->
+    <ellipse cx="0" cy="48" rx="34" ry="8" fill="#0284c7" fill-opacity="0.14" stroke="#284356" stroke-width="2.6" />
+
+    <!-- 2. Elipse (corte inclinado < pared, oro antiguo) -->
+    <g transform="translate(0, 86) rotate(-19)">
+      <ellipse cx="0" cy="0" rx="64" ry="16" fill="#b45309" fill-opacity="0.16" stroke="#b45309" stroke-width="2.8" />
+    </g>
+
+    <!-- 3. Parábola (paralela a la generatriz, carmín) -->
+    <path
+      d="M -78,132 Q -12,42 18,48 Q 38,52 68,132"
+      fill="none"
+      stroke="#9f1239"
+      stroke-width="2.9"
+      stroke-linecap="round"
+    />
+
+    <!-- 4. Hipérbola (dos ramas opuestas, violeta tinta discontinua) -->
+    <path
+      d="M 28,-132 Q 16,-62 32,-48 Q 48,-62 66,-132"
+      fill="none"
+      stroke="#6d28d9"
+      stroke-width="2.4"
+      stroke-dasharray="6 4"
+      stroke-linecap="round"
+    />
+    <path
+      d="M 28,132 Q 16,62 32,48 Q 48,62 66,132"
+      fill="none"
+      stroke="#6d28d9"
+      stroke-width="2.4"
+      stroke-dasharray="6 4"
+      stroke-linecap="round"
+    />
+
+    <!-- Vértice central -->
+    <circle cx="0" cy="0" r="4.5" fill="#f5ecd6" stroke="#2c190c" stroke-width="1.8" />
+    <circle cx="0" cy="0" r="1.8" fill="#9f1239" />
+  </g>
+
+  {!isCover ? (
+    <>
+      <!-- Cartucho superior izquierdo -->
+      <g transform="translate(34, 30)">
+        <rect width="246" height="58" rx="4" fill="#f8f1df" stroke="#5c3f26" stroke-width="1.8" />
+        <rect x="4" y="4" width="238" height="50" rx="2" fill="none" stroke="#9f1239" stroke-opacity="0.55" stroke-width="0.9" />
+        <text x="123" y="26" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="19.5" letter-spacing="1" fill="#2c190c">
+          ALEJANDRÍA · c. 415 d.C.
+        </text>
+        <text x="123" y="42" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="8.2" letter-spacing="1.2" fill="#9f1239">
+          HIPATIA Y LAS CÓNICAS
+        </text>
+      </g>
+
+      <!-- Leyenda grabada superior derecha -->
+      <g transform="translate(592, 34)" font-family="Geist Mono, ui-monospace, monospace" font-size="8.8" fill="#3a2312">
+        <rect width="194" height="90" rx="3" fill="#f8f1df" fill-opacity="0.94" stroke="#5c3f26" stroke-width="1.2" />
+        <line x1="14" y1="21" x2="36" y2="21" stroke="#284356" stroke-width="2.6" />
+        <text x="44" y="24">Circunferencia (e = 0)</text>
+        <line x1="14" y1="40" x2="36" y2="40" stroke="#b45309" stroke-width="2.6" />
+        <text x="44" y="43">Elipse (0 &lt; e &lt; 1)</text>
+        <line x1="14" y1="59" x2="36" y2="59" stroke="#9f1239" stroke-width="2.6" />
+        <text x="44" y="62">Parábola (e = 1)</text>
+        <line x1="14" y1="78" x2="36" y2="78" stroke="#6d28d9" stroke-width="2.2" stroke-dasharray="5 3" />
+        <text x="44" y="81">Hipérbola (e &gt; 1)</text>
+      </g>
+
+      <!-- Cartelas inferiores -->
+      <g transform="translate(34, 340)">
+        <rect width="206" height="46" rx="3" fill="#f8f1df" fill-opacity="0.94" stroke="#5c3f26" stroke-width="1.3" />
+        <text x="103" y="21" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="9.4" font-weight="700" fill="#2c190c">
+          APOLONIO · LIBROS I–VIII
+        </text>
+        <text x="103" y="36" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="12.5" fill="#7c2d12">
+          Comentario y edición de Hipatia
+        </text>
+      </g>
+
+      <g transform="translate(556, 340)">
+        <rect width="230" height="46" rx="3" fill="#f8f1df" fill-opacity="0.94" stroke="#5c3f26" stroke-width="1.3" />
+        <text x="115" y="21" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="8.2" letter-spacing="0.8" fill="#9f1239">
+          ASTROLABIO · GEOMETRÍA
+        </text>
+        <text x="115" y="36" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="9.2" font-weight="700" fill="#2c190c">
+          ASTRONOMÍA ALEJANDRINA
+        </text>
+      </g>
+
+      <!-- Viñeta y doble marco de cobre -->
+      <rect x="0" y="0" width="820" height="420" fill={`url(#${uid}-vignette)`} pointer-events="none" />
+      <rect x="8" y="8" width="804" height="404" fill="none" stroke="#3a2312" stroke-width="2" />
+      <rect x="14" y="14" width="792" height="392" fill="none" stroke="#7c2d12" stroke-opacity="0.55" stroke-width="0.9" />
+    </>
+  ) : (
+    <>
+      <!-- Placa inferior centrada para portada compacta 220x150 -->
+      <g transform="translate(292, 326)">
+        <rect width="236" height="34" rx="3" fill="#f8f1df" fill-opacity="0.95" stroke="#5c3f26" stroke-width="1.6" />
+        <text x="118" y="22" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="13.5" font-weight="700" letter-spacing="1.2" fill="#2c190c">
+          ALEJANDRÍA · 415 d.C.
+        </text>
+      </g>
+      <rect x="158" y="30" width="504" height="340" fill="none" stroke="#3a2312" stroke-width="3" />
+      <rect x="166" y="38" width="488" height="324" fill="none" stroke="#7c2d12" stroke-opacity="0.55" stroke-width="1.2" />
+    </>
+  )}
+</svg>
+
+<style>
+  .hcp-svg {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+
+  .hcp-svg.is-cover {
+    object-fit: cover;
+  }
+
+  .hcp-svg.is-hero {
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 6px;
+    height: auto;
+  }
+</style>

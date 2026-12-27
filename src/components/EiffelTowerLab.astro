@@ -1,0 +1,1726 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+// Laboratorio interactivo paso a paso: La curva de la Torre Eiffel
+// Paso 01: Túnel de viento (Recta vs Pirámide vs Eiffel en vivo)
+// Paso 02: La palanca del viento (arrastrar altura de corte y, F(y), d(y), tangente y M(y))
+// Paso 03: Ajusta la exponencial (x = a·e^(-ky), doble exponencial real y giro animado a ln)
+// Paso 04: Peso, aire y verano (lámina de 6 cm, balanza Aire vs Hierro, dilatación térmica)
+
+const formulaExpHtml = katex.renderToString(
+  '\\frac{dx}{dy} = -k\\,x \\;\\Longrightarrow\\; x(y) = a\\,e^{-k\\,y}',
+  { displayMode: true, throwOnError: false },
+);
+
+const formulaLogHtml = katex.renderToString(
+  'y(x) = -\\frac{1}{k}\\,\\ln\\!\\left(\\frac{x}{a}\\right)',
+  { displayMode: true, throwOnError: false },
+);
+---
+
+<section class="eiflab" data-eif-lab>
+  <!-- Navegación en 1 sola fila -->
+  <nav class="eiflab-tabs" role="tablist" aria-label="Pasos del laboratorio de la Torre Eiffel">
+    <button type="button" role="tab" aria-selected="true" class="eiflab-tab is-active" data-eif-tab="wind">
+      <span class="tab-num">01</span>
+      <span class="tab-label">Túnel de viento</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="eiflab-tab" data-eif-tab="lever">
+      <span class="tab-num">02</span>
+      <span class="tab-label">La palanca del viento</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="eiflab-tab" data-eif-tab="curve">
+      <span class="tab-num">03</span>
+      <span class="tab-label">Ajusta la exponencial</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="eiflab-tab" data-eif-tab="facts">
+      <span class="tab-num">04</span>
+      <span class="tab-label">Peso, aire y verano</span>
+    </button>
+  </nav>
+
+  <!-- ==================== PASO 01: TÚNEL DE VIENTO ==================== -->
+  <div class="eiflab-panel is-active" data-eif-panel="wind" role="tabpanel">
+    <div class="eiflab-card">
+      <div class="eiflab-head">
+        <div>
+          <span class="step-kicker">Paso 1 de 4 · El verdadero enemigo a 300 m</span>
+          <h2>La curva de Eiffel no es capricho: es una <span class="hl-cyan">armadura contra el viento</span></h2>
+          <p class="subdesc">
+            Sube la velocidad del viento y compara un <strong>rascacielos recto</strong>, una <strong>pirámide lineal</strong> y la <strong>silueta curva de Eiffel</strong>. La mancha roja cerca del suelo muestra la flexión que intenta doblar la torre; en Eiffel, la fuerza baja limpia por las patas.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del túnel de viento">
+          <div class="sb-group">
+            <span class="sb-label">Vista de comparación</span>
+            <div class="preset-grid-2">
+              <button type="button" class="mini-btn is-active" data-w-mode="all">⚖️ Las 3 juntas</button>
+              <button type="button" class="mini-btn" data-w-mode="eiffel">🗼 Eiffel</button>
+              <button type="button" class="mini-btn" data-w-mode="cone">🔺 Pirámide</button>
+              <button type="button" class="mini-btn" data-w-mode="rect">🏢 Recta</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Velocidad del viento</span>
+              <strong class="slider-pill is-cyan" data-w-speed-lbl>120 km/h</strong>
+            </div>
+            <input type="range" min="20" max="200" step="5" value="120" class="lab-slider is-cyan" data-w-speed aria-label="Velocidad del viento en kilómetros por hora" />
+            <div class="vol-grid">
+              <button type="button" class="mini-btn" data-w-preset="40">🍃 40</button>
+              <button type="button" class="mini-btn is-active" data-w-preset="120">🌬️ 120</button>
+              <button type="button" class="mini-btn" data-w-preset="180">🌪️ 180</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span data-w-m1-t>Empuje total (Eiffel)</span>
+                <strong class="hl-cyan" data-w-m1>2.388 kN</strong>
+              </div>
+              <div class="m-card">
+                <span data-w-m2-t>Momento flector en base</span>
+                <strong class="hl-lime" data-w-m2>235 MN·m</strong>
+              </div>
+              <div class="m-card">
+                <span data-w-m3-t>Balanceo en la cima</span>
+                <strong class="hl-amber" data-w-m3>4,2 cm</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-wind
+            aria-label="Túnel de viento animado comparando una torre recta, una pirámide lineal y la Torre Eiffel"
+          ></canvas>
+          <div class="canvas-badge-tl" data-w-badge>Viento 120 km/h · Comparativa geométrica</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>¿Por qué el viento gana al peso?</strong>
+        <p>
+          La Torre Eiffel es casi todo aire. Sus <code>7.300 toneladas</code> de hierro apenas generan presión sobre una base de <code>125 × 125 m</code>. En cambio, las ráfagas en altura actúan como una palanca gigante intentando doblarla por abajo: adelgazar rápido arriba y abrir las patas abajo es el secreto para cortar el esfuerzo flector casi a la mitad.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <span></span>
+        <button type="button" class="step-nav-btn is-next" data-eif-goto="lever">
+          Siguiente: La palanca del viento →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 02: LA PALANCA DEL VIENTO ==================== -->
+  <div class="eiflab-panel" data-eif-panel="lever" role="tabpanel">
+    <div class="eiflab-card">
+      <div class="eiflab-head">
+        <div>
+          <span class="step-kicker">Paso 2 de 4 · Momento flector y tangente</span>
+          <h2>Cuanto más bajas, <span class="hl-amber">más torre arriba</span> y <span class="hl-rose">más palanca</span></h2>
+          <p class="subdesc">
+            Arrastra el corte amarillo arriba y abajo directamente sobre la torre. Verás crecer el empuje acumulado <code>F(y)</code>, la longitud de la palanca <code>d(y)</code> y cómo la <strong>tangente de las patas</strong> se inclina justo para absorber esa fuerza en compresión pura.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de altura de corte">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Altura de corte y</span>
+              <strong class="slider-pill is-lime" data-lv-y-lbl>58 m</strong>
+            </div>
+            <input type="range" min="0" max="260" step="2" value="58" class="lab-slider is-lime" data-lv-y aria-label="Altura de corte en metros" />
+            <small class="sb-hint">También puedes arrastrar verticalmente sobre la torre en el gráfico.</small>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">Alturas clave</span>
+            <div class="preset-grid-2">
+              <button type="button" class="mini-btn" data-lv-preset="0">Suelo (0 m)</button>
+              <button type="button" class="mini-btn is-active" data-lv-preset="58">1.ª planta (58 m)</button>
+              <button type="button" class="mini-btn" data-lv-preset="116">2.ª planta (116 m)</button>
+              <button type="button" class="mini-btn" data-lv-preset="240">Cima (240 m)</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Viento acumulado F(y)</span>
+                <strong class="hl-cyan" data-lv-f>1.210 kN</strong>
+              </div>
+              <div class="m-card">
+                <span>Brazo de palanca d(y)</span>
+                <strong class="hl-amber" data-lv-d>93,4 m</strong>
+              </div>
+              <div class="m-card">
+                <span>Momento flector M(y)</span>
+                <strong class="hl-rose" data-lv-m>113 MN·m</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas is-vdrag"
+            data-canvas-lever
+            aria-label="Corte interactivo de la Torre Eiffel mostrando el viento acumulado, el brazo de palanca, la tangente de la pata y la gráfica del momento flector"
+          ></canvas>
+          <div class="canvas-badge-tl" data-lv-badge>Corte a y = 58 m · Arrastra la línea amarilla</div>
+        </div>
+      </div>
+
+      <div class="didactic-box">
+        <strong>La condición genial de Eiffel, Koechlin y Nouguier</strong>
+        <p>
+          En cada altura <code>y</code>, los ingenieros exigieron que la inclinación de las patas apuntara hacia donde se junta la fuerza del viento. Como el tramo más ancho arriba recoge más viento que uno estrecho, la pendiente necesaria resulta <strong>proporcional a la propia anchura</strong>: <code>dx/dy = −k·x</code>. Y de esa sencilla regla nace la exponencial.
+        </p>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-eif-goto="wind">
+          ← Anterior: Túnel de viento
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-eif-goto="curve">
+          Siguiente: Ajusta la exponencial →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 03: AJUSTA LA EXPONENCIAL ==================== -->
+  <div class="eiflab-panel" data-eif-panel="curve" role="tabpanel">
+    <div class="eiflab-card">
+      <div class="eiflab-head">
+        <div>
+          <span class="step-kicker">Paso 3 de 4 · Exponencial de pie, logaritmo tumbada</span>
+          <h2>Encaja la curva sobre los <span class="hl-lime">300 metros reales</span>… y <span class="hl-cyan">túmbala 90°</span></h2>
+          <p class="subdesc">
+            Mueve los parámetros <code>a</code> y <code>k</code> hasta clavar la silueta real de París. Después pulsa <strong>«Tumbar la torre»</strong>: al intercambiar los ejes, ¡la exponencial se transforma exactamente en su inversa, el <strong>logaritmo natural</strong>!
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles de ajuste exponencial">
+          <div class="sb-group">
+            <div class="slider-top">
+              <span class="sb-label">Semiancho base a</span>
+              <strong class="slider-pill is-lime" data-cv-a-lbl>62,5 m</strong>
+            </div>
+            <input type="range" min="35" max="85" step="0.5" value="62.5" class="lab-slider is-lime" data-cv-a aria-label="Semiancho de la base en metros" />
+
+            <div class="slider-top" style="margin-top:0.35rem;">
+              <span class="sb-label">Curvatura k</span>
+              <strong class="slider-pill is-amber" data-cv-k-lbl>0,0088 m⁻¹</strong>
+            </div>
+            <input type="range" min="0.004" max="0.016" step="0.0002" value="0.0088" class="lab-slider is-amber" data-cv-k aria-label="Parámetro de curvatura k" />
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-action-btn is-primary" data-cv-tilt aria-pressed="false">
+              🔄 Tumbar la torre (ver logaritmo)
+            </button>
+            <button type="button" class="sb-btn" data-cv-double aria-pressed="false">
+              ✨ Ver doble exponencial real
+            </button>
+            <button type="button" class="sb-btn" data-cv-opt>
+              🎯 Ajuste óptimo (1 exp)
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span>Error medio (RMSE)</span>
+                <strong class="hl-lime" data-cv-rmse>1,58 m</strong>
+              </div>
+              <div class="m-card">
+                <span>Precisión de ajuste</span>
+                <strong class="hl-cyan" data-cv-score>92,9 %</strong>
+              </div>
+              <div class="m-card">
+                <span>Ecuación activa</span>
+                <strong class="hl-amber" data-cv-eq style="font-size:0.74rem;">x = 62,5·e^(−0,0088·y)</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-curve
+            aria-label="Ajuste interactivo de una curva exponencial sobre la silueta real de la Torre Eiffel con opción de girarla 90 grados para ver el logaritmo"
+          ></canvas>
+          <div class="canvas-badge-tl" data-cv-badge>De pie: exponencial x(y) = a·e^(−ky)</div>
+        </div>
+      </div>
+
+      <div class="formula-grid-2">
+        <div class="df-card">
+          <span class="df-label">De pie · Semianchura en función de la altura</span>
+          <div class="df-math" set:html={formulaExpHtml} />
+          <small>El ritmo de cierre es proporcional al ancho actual: es el sello clásico de una función exponencial decreciente.</small>
+        </div>
+        <div class="df-card">
+          <span class="df-label">Tumbada 90° · Altura en función de la semianchura</span>
+          <div class="df-math" set:html={formulaLogHtml} />
+          <small>¡Es la misma curva! En 2004, Weidman y Pinelis comprobaron que Eiffel usó <strong>dos exponenciales empalmadas</strong>: abrió aún más los primeros 75 m como refuerzo extra.</small>
+        </div>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-eif-goto="lever">
+          ← Anterior: La palanca del viento
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-eif-goto="facts">
+          Siguiente: Peso, aire y verano →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASO 04: PESO, AIRE Y VERANO ==================== -->
+  <div class="eiflab-panel" data-eif-panel="facts" role="tabpanel">
+    <div class="eiflab-card">
+      <div class="eiflab-head">
+        <div>
+          <span class="step-kicker">Paso 4 de 4 · Consecuencias asombrosas</span>
+          <h2>Una torre tan ligera que el <span class="hl-cyan">aire que la rodea</span> pesa más que su hierro</h2>
+          <p class="subdesc">
+            Al diseñar la curva perfecta para el viento, Eiffel necesitó poquísimo metal. Elige cualquiera de los 3 experimentos interactivos para ver en escala real sus números más sorprendentes.
+          </p>
+        </div>
+      </div>
+
+      <div class="fact-selector" role="group" aria-label="Elegir curiosidad interactiva">
+        <button type="button" class="fact-chip is-active" data-fx-tab="slab">🧱 Lámina de 6 cm</button>
+        <button type="button" class="fact-chip" data-fx-tab="air">💨 Aire vs. Hierro</button>
+        <button type="button" class="fact-chip" data-fx-tab="summer">☀️ Crece 15 cm en verano</button>
+      </div>
+
+      <div class="lab-stage">
+        <aside class="lab-sidebar" aria-label="Controles del experimento">
+          <div class="sb-group" data-fx-ctrl="slab">
+            <div class="slider-top">
+              <span class="sb-label">Fundir el hierro</span>
+              <strong class="slider-pill is-amber" data-fx-melt-lbl>0 %</strong>
+            </div>
+            <input type="range" min="0" max="100" step="1" value="0" class="lab-slider is-amber" data-fx-melt aria-label="Porcentaje de fusión de la torre en una lámina plana" />
+            <small class="sb-hint">Desliza al 100 % para fundir las 7.300 t sobre el cuadrado de 125 × 125 m.</small>
+          </div>
+
+          <div class="sb-group" data-fx-ctrl="air" hidden>
+            <span class="sb-label">Comparativa de masa</span>
+            <p class="sb-hint" style="margin:0;">
+              El cilindro imaginario que envuelve la base (<code>Ø 176,8 m × 300 m</code>) encierra más de <strong>7,3 millones de m³</strong> de aire.
+            </p>
+          </div>
+
+          <div class="sb-group" data-fx-ctrl="summer" hidden>
+            <div class="slider-top">
+              <span class="sb-label">Temperatura en París</span>
+              <strong class="slider-pill is-amber" data-fx-temp-lbl>15 °C</strong>
+            </div>
+            <input type="range" min="-10" max="42" step="1" value="15" class="lab-slider is-amber" data-fx-temp aria-label="Temperatura en grados Celsius" />
+            <div class="vol-grid">
+              <button type="button" class="mini-btn" data-fx-tpreset="-5">❄️ −5°</button>
+              <button type="button" class="mini-btn is-active" data-fx-tpreset="15">🌤️ 15°</button>
+              <button type="button" class="mini-btn" data-fx-tpreset="38">🔥 38°</button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="metric-stack">
+              <div class="m-card">
+                <span data-fx-m1-t>Grosor de la lámina</span>
+                <strong class="hl-lime" data-fx-m1>5,99 cm</strong>
+              </div>
+              <div class="m-card">
+                <span data-fx-m2-t>Altura de una persona</span>
+                <strong class="hl-cyan" data-fx-m2>175 cm (29× más)</strong>
+              </div>
+              <div class="m-card">
+                <span data-fx-m3-t>Presión en el suelo</span>
+                <strong class="hl-amber" data-fx-m3>≈ 1 persona sentada</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="canvas-shell">
+          <canvas
+            class="lab-canvas"
+            data-canvas-facts
+            aria-label="Visualización interactiva de curiosidades físicas y geométricas de la Torre Eiffel"
+          ></canvas>
+          <div class="canvas-badge-tl" data-fx-badge>🧱 7.300 t fundidas sobre 125 × 125 m = 6 cm</div>
+        </div>
+      </div>
+
+      <div class="eng-cards">
+        <article class="w-card is-info">
+          <span class="w-kicker">1 · El motivo rey</span>
+          <h3>Viento y palanca</h3>
+          <p>La curva exponencial canaliza el empuje del viento por compresión dentro de las patas, evitando la flexión que tumbaría a un rascacielos convencional.</p>
+        </article>
+        <article class="w-card">
+          <span class="w-kicker">2 · Consecuencia económica</span>
+          <h3>Menos hierro, menos coste</h3>
+          <p>Sin vigas masivas para frenar el doblado, Eiffel ahorró miles de toneladas de hierro. Y al pesar menos, también ofreció menos freno al propio viento.</p>
+        </article>
+        <article class="w-card is-con">
+          <span class="w-kicker">3 · Bonus estructural</span>
+          <h3>Reparto perfecto del peso</h3>
+          <p>Abrir las 4 patas hasta 125 m reparte la carga sobre el suelo arenoso junto al Sena con una presión parecida a la de alguien sentado en una silla.</p>
+        </article>
+      </div>
+
+      <div class="stepper-footer">
+        <button type="button" class="step-nav-btn" data-eif-goto="curve">
+          ← Anterior: Ajusta la exponencial
+        </button>
+        <button type="button" class="step-nav-btn is-next" data-eif-goto="wind">
+          ↺ Volver al Paso 1
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    BASE_HALF_WIDTH_M,
+    EIFFEL_PLATFORMS,
+    REAL_EIFFEL_PROFILE,
+    TOWER_HEIGHT_M,
+    airVsIronStats,
+    doubleExpHalfWidth,
+    fitScorePct,
+    inverseLogHeight,
+    ironSlabThicknessCm,
+    profileRmseM,
+    singleExpHalfWidth,
+    singleExpSlope,
+    thermalExpansionCm,
+    towerShapeHalfWidth,
+    windStatsAtHeight,
+    type TowerShape,
+  } from '../lib/eiffelMath';
+
+  const root = document.querySelector<HTMLElement>('[data-eif-lab]');
+  if (root) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmt = (n: number, dec = 1) =>
+      n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const fmtInt = (n: number) => Math.round(n).toLocaleString('es-ES');
+
+    // Estado global
+    let activeTab = 'wind';
+    let isVisible = true;
+    let simTime = 0;
+
+    // Paso 01
+    let windMode: 'all' | TowerShape = 'all';
+    let windSpeedKmh = 120;
+
+    // Paso 02
+    let leverY = 58;
+
+    // Paso 03
+    let paramA = 62.5;
+    let paramK = 0.0088;
+    let showDouble = false;
+    let targetTilt = 0; // 0 = de pie (exp), 1 = tumbada (log)
+    let tilt = 0;
+
+    // Paso 04
+    let factTab: 'slab' | 'air' | 'summer' = 'slab';
+    let meltPct = 0;
+    let tempC = 15;
+
+    // ==================== HELPERS CANVAS ====================
+    const setupCanvas = (canvas: HTMLCanvasElement, W: number, H: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const tw = Math.round(W * dpr);
+      const th = Math.round(H * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      return ctx;
+    };
+
+    const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    };
+
+    // Dibuja una torre con celosía, balanceo físico y mapa de calor de flexión
+    const drawLatticeTower = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      baseY: number,
+      heightPx: number,
+      scaleX: number,
+      shape: TowerShape,
+      swayPx: number,
+      stress: number, // 0..100
+      opts?: { highlightFromY?: number; dimBelow?: boolean },
+    ) => {
+      const levels = 20;
+      const accent = shape === 'eiffel' ? '#a3e635' : shape === 'cone' ? '#fbbf24' : '#fb7185';
+
+      // Resplandor de estrés de flexión en la base
+      if (stress > 15) {
+        const intensity = Math.min(0.68, (stress - 12) / 110);
+        const glowColor = shape === 'eiffel' ? `rgba(163, 230, 53, ${intensity * 0.5})` : `rgba(244, 63, 94, ${intensity})`;
+        const g = ctx.createRadialGradient(cx, baseY - 12, 8, cx, baseY - 12, 74);
+        g.addColorStop(0, glowColor);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - 12, 74, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const ptAt = (yM: number, side: -1 | 1) => {
+        const frac = yM / TOWER_HEIGHT_M;
+        const dx = swayPx * frac * frac;
+        const hw = towerShapeHalfWidth(shape, yM) * scaleX;
+        return { x: cx + dx + side * hw, y: baseY - frac * heightPx };
+      };
+
+      // Relleno sutil del tramo superior resaltado (Paso 02)
+      if (opts?.highlightFromY !== undefined) {
+        const yCut = opts.highlightFromY;
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const y = yCut + ((TOWER_HEIGHT_M - yCut) * i) / 24;
+          const p = ptAt(y, -1);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        for (let i = 24; i >= 0; i--) {
+          const y = yCut + ((TOWER_HEIGHT_M - yCut) * i) / 24;
+          const p = ptAt(y, 1);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.fill();
+      }
+
+      // Celosía en X por niveles
+      for (let i = 0; i < levels; i++) {
+        const y0 = (TOWER_HEIGHT_M * i) / levels;
+        const y1 = (TOWER_HEIGHT_M * (i + 1)) / levels;
+        const l0 = ptAt(y0, -1);
+        const r0 = ptAt(y0, 1);
+        const l1 = ptAt(y1, -1);
+        const r1 = ptAt(y1, 1);
+
+        const isDim = opts?.dimBelow && opts?.highlightFromY !== undefined && y1 <= opts.highlightFromY;
+        ctx.strokeStyle = isDim ? 'rgba(148, 163, 184, 0.25)' : `${accent}66`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(l0.x, l0.y);
+        ctx.lineTo(r1.x, r1.y);
+        ctx.moveTo(r0.x, r0.y);
+        ctx.lineTo(l1.x, l1.y);
+        ctx.moveTo(l1.x, l1.y);
+        ctx.lineTo(r1.x, r1.y);
+        ctx.stroke();
+      }
+
+      // Contornos exteriores
+      ([-1, 1] as const).forEach((side) => {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const y = (TOWER_HEIGHT_M * i) / 40;
+          const p = ptAt(y, side);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      });
+
+      // Detalles característicos de Eiffel (arco + plataformas + faro)
+      if (shape === 'eiffel') {
+        const archW = towerShapeHalfWidth('eiffel', 0) * scaleX * 0.56;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, baseY, archW, Math.PI, 0, false);
+        ctx.stroke();
+
+        EIFFEL_PLATFORMS.forEach((pl) => {
+          const lp = ptAt(pl.yM, -1);
+          const rp = ptAt(pl.yM, 1);
+          ctx.fillStyle = '#ecfccb';
+          ctx.fillRect(lp.x - 2, lp.y - 2, rp.x - lp.x + 4, 4);
+        });
+
+        const top = ptAt(TOWER_HEIGHT_M, 1);
+        const topC = { x: cx + swayPx, y: baseY - heightPx };
+        ctx.strokeStyle = '#ecfccb';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(topC.x, top.y);
+        ctx.lineTo(topC.x, topC.y - 18);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(topC.x, topC.y - 16, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef08a';
+        ctx.fill();
+      }
+    };
+
+    // ==================== PASO 01: TÚNEL DE VIENTO ====================
+    const windCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-wind]')!;
+    const wSpeedInput = root.querySelector<HTMLInputElement>('[data-w-speed]')!;
+    const wSpeedLbl = root.querySelector<HTMLElement>('[data-w-speed-lbl]')!;
+    const wM1T = root.querySelector<HTMLElement>('[data-w-m1-t]')!;
+    const wM1 = root.querySelector<HTMLElement>('[data-w-m1]')!;
+    const wM2T = root.querySelector<HTMLElement>('[data-w-m2-t]')!;
+    const wM2 = root.querySelector<HTMLElement>('[data-w-m2]')!;
+    const wM3T = root.querySelector<HTMLElement>('[data-w-m3-t]')!;
+    const wM3 = root.querySelector<HTMLElement>('[data-w-m3]')!;
+    const wBadge = root.querySelector<HTMLElement>('[data-w-badge]')!;
+
+    const renderWind = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(windCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const baseY = 368;
+      // Suelo
+      ctx.fillStyle = '#082018';
+      ctx.fillRect(0, baseY, W, H - baseY);
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, baseY);
+      ctx.lineTo(W, baseY);
+      ctx.stroke();
+
+      // Líneas de viento animadas (más rápidas y densas arriba)
+      const speedPx = (windSpeedKmh / 120) * 185;
+      for (let i = 0; i < 14; i++) {
+        const y = 62 + (i / 13) * 288;
+        const heightFrac = 1 - (y - 62) / 288;
+        const rowSpeed = speedPx * (0.75 + heightFrac * 0.65);
+        const len = 36 + heightFrac * 44;
+        const count = 3;
+        for (let j = 0; j < count; j++) {
+          const x = ((simTime * rowSpeed + j * (W / count) + i * 91) % (W + 120)) - 60;
+          const alpha = 0.14 + heightFrac * 0.38;
+          ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+          ctx.lineWidth = 1.4 + heightFrac * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + len, y);
+          ctx.stroke();
+        }
+      }
+
+      const shapesToDraw: Array<{ shape: TowerShape; cx: number; scaleX: number; hPx: number; label: string }> =
+        windMode === 'all'
+          ? [
+              { shape: 'rect', cx: 162, scaleX: 1.15, hPx: 268, label: 'Recta' },
+              { shape: 'cone', cx: 410, scaleX: 1.15, hPx: 268, label: 'Pirámide' },
+              { shape: 'eiffel', cx: 658, scaleX: 1.15, hPx: 268, label: 'Torre Eiffel' },
+            ]
+          : [
+              {
+                shape: windMode,
+                cx: 410,
+                scaleX: 1.65,
+                hPx: 288,
+                label: windMode === 'eiffel' ? 'Torre Eiffel' : windMode === 'cone' ? 'Pirámide lineal' : 'Torre recta',
+              },
+            ];
+
+      shapesToDraw.forEach((item) => {
+        const st = windStatsAtHeight(item.shape, 0, windSpeedKmh);
+        const vib = Math.sin(simTime * (3.2 + windSpeedKmh / 65)) * 0.14 + 0.86;
+        const swayPx = Math.min(34, st.tipSwayCm * 0.55) * vib;
+        drawLatticeTower(ctx, item.cx, baseY, item.hPx, item.scaleX, item.shape, swayPx, st.shearRiskIndex);
+
+        const col = item.shape === 'eiffel' ? '#bef264' : item.shape === 'cone' ? '#fde68a' : '#fda4af';
+        ctx.fillStyle = col;
+        ctx.font = '800 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.label, item.cx, baseY + 24);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.fillText(`${fmtInt(st.bendingMomentMNm)} MN·m · ${fmt(st.tipSwayCm)} cm`, item.cx, baseY + 42);
+      });
+
+      // Actualizar métricas
+      const focusShape: TowerShape = windMode === 'all' ? 'eiffel' : windMode;
+      const fSt = windStatsAtHeight(focusShape, 0, windSpeedKmh);
+      const labelName = focusShape === 'eiffel' ? 'Eiffel' : focusShape === 'cone' ? 'Pirámide' : 'Recta';
+      wSpeedLbl.textContent = `${windSpeedKmh} km/h`;
+      wM1T.textContent = `Empuje total (${labelName})`;
+      wM1.textContent = `${fmtInt(fSt.windForceKN)} kN`;
+      wM2T.textContent = `Momento flector (${labelName})`;
+      wM2.textContent = `${fmtInt(fSt.bendingMomentMNm)} MN·m`;
+      wM2.className = focusShape === 'eiffel' ? 'hl-lime' : focusShape === 'cone' ? 'hl-amber' : 'hl-rose';
+      wM3T.textContent = `Balanceo cima (${labelName})`;
+      wM3.textContent = `${fmt(fSt.tipSwayCm)} cm`;
+      wBadge.textContent = `Viento ${windSpeedKmh} km/h · ${windMode === 'all' ? 'Eiffel reduce ~63 % la palanca vs recta' : labelName}`;
+    };
+
+    // ==================== PASO 02: LA PALANCA DEL VIENTO ====================
+    const leverCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-lever]')!;
+    const lvYInput = root.querySelector<HTMLInputElement>('[data-lv-y]')!;
+    const lvYLbl = root.querySelector<HTMLElement>('[data-lv-y-lbl]')!;
+    const lvFEl = root.querySelector<HTMLElement>('[data-lv-f]')!;
+    const lvDEl = root.querySelector<HTMLElement>('[data-lv-d]')!;
+    const lvMEl = root.querySelector<HTMLElement>('[data-lv-m]')!;
+    const lvBadge = root.querySelector<HTMLElement>('[data-lv-badge]')!;
+
+    const LV_BASE_Y = 382;
+    const LV_HEIGHT_PX = 310;
+
+    const renderLever = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(leverCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const st = windStatsAtHeight('eiffel', leverY, 120);
+      const cutYpx = LV_BASE_Y - (leverY / TOWER_HEIGHT_M) * LV_HEIGHT_PX;
+      const towerCx = 216;
+      const scaleX = 1.65;
+
+      // Suelo
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(40, LV_BASE_Y);
+      ctx.lineTo(392, LV_BASE_Y);
+      ctx.stroke();
+
+      drawLatticeTower(ctx, towerCx, LV_BASE_Y, LV_HEIGHT_PX, scaleX, 'eiffel', 0, st.shearRiskIndex, {
+        highlightFromY: leverY,
+        dimBelow: true,
+      });
+
+      // Línea horizontal de corte y
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(56, cutYpx);
+      ctx.lineTo(378, cutYpx);
+      ctx.stroke();
+      ctx.restore();
+
+      roundRect(ctx, 50, cutYpx - 12, 68, 22, 11);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.fillStyle = '#05210f';
+      ctx.font = '800 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`y = ${leverY} m`, 84, cutYpx + 3);
+
+      // Centro de presión del viento arriba + flecha F(y)
+      if (leverY < 292) {
+        const cpY = LV_BASE_Y - ((leverY + st.leverArmM) / TOWER_HEIGHT_M) * LV_HEIGHT_PX;
+        const arrLen = Math.min(92, Math.max(24, (st.windForceKN / 2400) * 90));
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(towerCx - arrLen - 26, cpY);
+        ctx.lineTo(towerCx - 22, cpY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(towerCx - 16, cpY);
+        ctx.lineTo(towerCx - 28, cpY - 7);
+        ctx.lineTo(towerCx - 28, cpY + 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#bae6fd';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`F = ${fmtInt(st.windForceKN)} kN`, towerCx - arrLen * 0.5 - 24, cpY - 11);
+
+        // Cota del brazo de palanca d(y)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        const bx = 356;
+        ctx.beginPath();
+        ctx.moveTo(bx, cpY);
+        ctx.lineTo(bx, cutYpx);
+        ctx.moveTo(bx - 5, cpY);
+        ctx.lineTo(bx + 5, cpY);
+        ctx.moveTo(bx - 5, cutYpx);
+        ctx.lineTo(bx + 5, cutYpx);
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.textAlign = 'left';
+        ctx.fillText(`d=${fmt(st.leverArmM)}m`, bx - 52, (cpY + cutYpx) / 2 + 4);
+      }
+
+      // Tangente de la pata derecha en el corte y
+      const hwCut = doubleExpHalfWidth(leverY);
+      const legX = towerCx + hwCut * scaleX;
+      const dxEps = (doubleExpHalfWidth(Math.min(300, leverY + 2)) - doubleExpHalfWidth(Math.max(0, leverY - 2))) / 4;
+      const dirX = dxEps * scaleX;
+      const dirY = -(LV_HEIGHT_PX / TOWER_HEIGHT_M);
+      const mag = Math.hypot(dirX, dirY) || 1;
+      const tx = (dirX / mag) * 44;
+      const ty = (dirY / mag) * 44;
+
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(legX - tx, cutYpx - ty);
+      ctx.lineTo(legX + tx, cutYpx + ty);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(legX, cutYpx, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+
+      // Panel derecho: gráfica M(y) y anchura 2x(y)
+      const gx = 438;
+      const gy = 68;
+      const gw = 348;
+      const gh = 314;
+      roundRect(ctx, gx - 16, gy - 28, gw + 32, gh + 66, 14);
+      ctx.fillStyle = 'rgba(7, 24, 32, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('MOMENTO FLECTOR M(y) vs ALTURA y', gx + gw / 2, gy - 8);
+
+      const mMax = windStatsAtHeight('eiffel', 0, 120).bendingMomentMNm * 1.08;
+      const yToPx = (yM: number) => gy + gh - (yM / TOWER_HEIGHT_M) * gh;
+      const mToPx = (m: number) => gx + (m / mMax) * gw;
+
+      // Rejilla
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      [0, 100, 200, 300].forEach((ym) => {
+        const py = yToPx(ym);
+        ctx.beginPath();
+        ctx.moveTo(gx, py);
+        ctx.lineTo(gx + gw, py);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${ym}`, gx - 6, py + 4);
+      });
+
+      // Curva M(y) en rosa/ámbar
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let y = 0; y <= 300; y += 6) {
+        const m = windStatsAtHeight('eiffel', y, 120).bendingMomentMNm;
+        const px = mToPx(m);
+        const py = yToPx(y);
+        if (y === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Curva semiancho x(y) normalizada en lima (para ver que se parecen!)
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      for (let y = 0; y <= 300; y += 6) {
+        const px = gx + (doubleExpHalfWidth(y) / BASE_HALF_WIDTH_M) * (gw * 0.9);
+        const py = yToPx(y);
+        if (y === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Punto actual en la gráfica
+      const curPy = yToPx(leverY);
+      const curPx = mToPx(st.bendingMomentMNm);
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(gx, curPy);
+      ctx.lineTo(gx + gw, curPy);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(curPx, curPy, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fb7185';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Leyenda
+      ctx.textAlign = 'left';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('━ Momento M(y) [MN·m]', gx + 4, gy + gh + 22);
+      ctx.fillStyle = '#a3e635';
+      ctx.fillText('--- Semiancho x(y) (escala)', gx + 168, gy + gh + 22);
+
+      // Sidebar metrics
+      lvYLbl.textContent = `${leverY} m`;
+      lvFEl.textContent = `${fmtInt(st.windForceKN)} kN`;
+      lvDEl.textContent = `${fmt(st.leverArmM)} m`;
+      lvMEl.textContent = `${fmtInt(st.bendingMomentMNm)} MN·m`;
+      lvBadge.textContent = `Corte a y = ${leverY} m · Momento = ${fmtInt(st.bendingMomentMNm)} MN·m`;
+    };
+
+    let draggingLever = false;
+    const setLeverFromPointer = (ev: PointerEvent) => {
+      const rect = leverCanvas.getBoundingClientRect();
+      const yl = ((ev.clientY - rect.top) / rect.height) * 440;
+      const frac = Math.max(0, Math.min(260 / TOWER_HEIGHT_M, (LV_BASE_Y - yl) / LV_HEIGHT_PX));
+      leverY = Math.round((frac * TOWER_HEIGHT_M) / 2) * 2;
+      lvYInput.value = String(leverY);
+      root.querySelectorAll<HTMLButtonElement>('[data-lv-preset]').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.lvPreset) === leverY));
+      renderLever();
+    };
+    leverCanvas.addEventListener('pointerdown', (ev) => {
+      draggingLever = true;
+      leverCanvas.setPointerCapture(ev.pointerId);
+      setLeverFromPointer(ev);
+    });
+    leverCanvas.addEventListener('pointermove', (ev) => { if (draggingLever) setLeverFromPointer(ev); });
+    leverCanvas.addEventListener('pointerup', () => { draggingLever = false; });
+    leverCanvas.addEventListener('pointercancel', () => { draggingLever = false; });
+
+    // ==================== PASO 03: AJUSTA LA EXPONENCIAL (GIRO A LOG) ====================
+    const curveCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-curve]')!;
+    const cvAInput = root.querySelector<HTMLInputElement>('[data-cv-a]')!;
+    const cvALbl = root.querySelector<HTMLElement>('[data-cv-a-lbl]')!;
+    const cvKInput = root.querySelector<HTMLInputElement>('[data-cv-k]')!;
+    const cvKLbl = root.querySelector<HTMLElement>('[data-cv-k-lbl]')!;
+    const cvTiltBtn = root.querySelector<HTMLButtonElement>('[data-cv-tilt]')!;
+    const cvDoubleBtn = root.querySelector<HTMLButtonElement>('[data-cv-double]')!;
+    const cvRmseEl = root.querySelector<HTMLElement>('[data-cv-rmse]')!;
+    const cvScoreEl = root.querySelector<HTMLElement>('[data-cv-score]')!;
+    const cvEqEl = root.querySelector<HTMLElement>('[data-cv-eq]')!;
+    const cvBadge = root.querySelector<HTMLElement>('[data-cv-badge]')!;
+
+    const renderCurve = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(curveCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const rmse = profileRmseM((y) => singleExpHalfWidth(y, paramA, paramK));
+      const score = fitScorePct(rmse);
+
+      // Centro de rotación para el giro animado de 0° (de pie, exp) -> 90° (tumbada, log)
+      ctx.save();
+      ctx.translate(W / 2, H / 2 + 12);
+      const angle = (tilt * Math.PI) / 2;
+      const scale = 1 - tilt * 0.08;
+      ctx.rotate(-angle);
+      ctx.scale(scale, scale);
+
+      const ox = 0;
+      const oy = 155;
+      const sX = 2.65;
+      const sY = 0.96;
+
+      // Eje central y base
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + 14);
+      ctx.lineTo(ox, oy - TOWER_HEIGHT_M * sY - 22);
+      ctx.moveTo(ox - 240, oy);
+      ctx.lineTo(ox + 240, oy);
+      ctx.stroke();
+
+      // Puntos reales medidos + plataformas
+      EIFFEL_PLATFORMS.forEach((pl) => {
+        const py = oy - pl.yM * sY;
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ox - pl.halfWidthM * sX - 18, py);
+        ctx.lineTo(ox + pl.halfWidthM * sX + 18, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      // Silueta real en blanco suave
+      ([-1, 1] as const).forEach((side) => {
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.28)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        REAL_EIFFEL_PROFILE.forEach((pt, idx) => {
+          const px = ox + side * pt.halfWidthM * sX;
+          const py = oy - pt.yM * sY;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      });
+
+      // Puntos reales exactos
+      REAL_EIFFEL_PROFILE.forEach((pt) => {
+        ([-1, 1] as const).forEach((side) => {
+          ctx.beginPath();
+          ctx.arc(ox + side * pt.halfWidthM * sX, oy - pt.yM * sY, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+        });
+      });
+
+      // Doble exponencial real opcional (cian discontinua)
+      if (showDouble) {
+        ([-1, 1] as const).forEach((side) => {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          for (let y = 0; y <= TOWER_HEIGHT_M; y += 4) {
+            const px = ox + side * doubleExpHalfWidth(y) * sX;
+            const py = oy - y * sY;
+            if (y === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+      }
+
+      // Curva exponencial editable en lima brillante
+      ([-1, 1] as const).forEach((side) => {
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let y = 0; y <= TOWER_HEIGHT_M; y += 4) {
+          const px = ox + side * singleExpHalfWidth(y, paramA, paramK) * sX;
+          const py = oy - y * sY;
+          if (y === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+
+      ctx.restore();
+
+      // Etiqueta contextual (recta en pantalla, nunca girada)
+      const isLog = tilt > 0.5;
+      roundRect(ctx, W - 268, 22, 244, 52, 12);
+      ctx.fillStyle = 'rgba(4, 18, 23, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isLog ? '#38bdf8' : '#a3e635';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = isLog ? '#7dd3fc' : '#bef264';
+      ctx.font = '800 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(isLog ? 'TORRE TUMBADA (LOGARITMO)' : 'TORRE DE PIE (EXPONENCIAL)', W - 252, 42);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(
+        isLog
+          ? `y = −${fmt(1 / paramK, 0)}·ln(x / ${fmt(paramA, 1)})`
+          : `x = ${fmt(paramA, 1)}·e^(−${fmt(paramK, 4)}·y)`,
+        W - 252,
+        61,
+      );
+
+      // Comprobar altura inversa en x = 20 m como dato extra en consola/etiqueta
+      const yAt20 = inverseLogHeight(20, paramA, paramK);
+
+      // Sidebar metrics
+      cvALbl.textContent = `${fmt(paramA, 1)} m`;
+      cvKLbl.textContent = `${fmt(paramK, 4)} m⁻¹`;
+      cvRmseEl.textContent = `${fmt(rmse, 2)} m`;
+      cvRmseEl.className = rmse < 2.2 ? 'hl-lime' : rmse < 5 ? 'hl-amber' : 'hl-rose';
+      cvScoreEl.textContent = `${fmt(score, 1)} %`;
+      cvEqEl.textContent = isLog
+        ? `y(20 m) = ${fmt(Math.max(0, yAt20), 0)} m`
+        : `x = ${fmt(paramA, 1)}·e^(−${fmt(paramK, 4)}·y)`;
+      cvBadge.textContent = isLog
+        ? 'Tumbada 90°: ¡la misma curva es un logaritmo ln(x)!'
+        : `De pie: precisión ${fmt(score, 1)} % frente a la torre real`;
+    };
+
+    // ==================== PASO 04: PESO, AIRE Y VERANO ====================
+    const factsCanvas = root.querySelector<HTMLCanvasElement>('[data-canvas-facts]')!;
+    const fxMeltInput = root.querySelector<HTMLInputElement>('[data-fx-melt]')!;
+    const fxMeltLbl = root.querySelector<HTMLElement>('[data-fx-melt-lbl]')!;
+    const fxTempInput = root.querySelector<HTMLInputElement>('[data-fx-temp]')!;
+    const fxTempLbl = root.querySelector<HTMLElement>('[data-fx-temp-lbl]')!;
+    const fxM1T = root.querySelector<HTMLElement>('[data-fx-m1-t]')!;
+    const fxM1 = root.querySelector<HTMLElement>('[data-fx-m1]')!;
+    const fxM2T = root.querySelector<HTMLElement>('[data-fx-m2-t]')!;
+    const fxM2 = root.querySelector<HTMLElement>('[data-fx-m2]')!;
+    const fxM3T = root.querySelector<HTMLElement>('[data-fx-m3-t]')!;
+    const fxM3 = root.querySelector<HTMLElement>('[data-fx-m3]')!;
+    const fxBadge = root.querySelector<HTMLElement>('[data-fx-badge]')!;
+
+    const renderFacts = () => {
+      const W = 820;
+      const H = 440;
+      const ctx = setupCanvas(factsCanvas, W, H);
+      ctx.fillStyle = '#041217';
+      ctx.fillRect(0, 0, W, H);
+
+      const baseY = 368;
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(30, baseY);
+      ctx.lineTo(W - 30, baseY);
+      ctx.stroke();
+
+      if (factTab === 'slab') {
+        const t = meltPct / 100;
+        const slabCm = ironSlabThicknessCm();
+        const curH = (1 - t) * 290 + t * 5;
+        const curScaleX = 1.55 + t * 1.15;
+
+        // Silueta fantasma original
+        if (t > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = 0.25;
+          drawLatticeTower(ctx, 300, baseY, 290, 1.55, 'eiffel', 0, 0);
+          ctx.restore();
+        }
+
+        if (t < 0.96) {
+          ctx.save();
+          ctx.globalAlpha = 1 - t * 0.7;
+          drawLatticeTower(ctx, 300, baseY, curH, curScaleX, 'eiffel', 0, 0);
+          ctx.restore();
+        }
+
+        // Plancha de hierro fundido creciendo en la base
+        const plateW = 194 + t * 130;
+        const plateH = 2 + t * 6;
+        ctx.fillStyle = '#a3e635';
+        ctx.fillRect(300 - plateW / 2, baseY - plateH, plateW, plateH);
+        ctx.fillStyle = '#ecfccb';
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Base 125 × 125 m · ${fmt(slabCm, 2)} cm de espesor`, 300, baseY + 28);
+
+        // Lupa derecha comparando 6 cm vs persona de 1,75 m
+        roundRect(ctx, 526, 68, 258, 278, 16);
+        ctx.fillStyle = 'rgba(7, 24, 32, 0.94)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#bef264';
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.fillText('LUPA A ESCALA REAL', 655, 96);
+
+        // Suelo lupa
+        const lFloor = 304;
+        ctx.fillStyle = '#a3e635';
+        ctx.fillRect(558, lFloor - 8, 194, 8);
+        ctx.fillStyle = '#bef264';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('6 cm de hierro', 558, lFloor + 20);
+
+        // Persona de 1,75 m (175 / 6 ≈ 29x más alta -> escalada a 170 px)
+        const px = 696;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(px, lFloor - 156, 12, 0, Math.PI * 2);
+        ctx.fill();
+        roundRect(ctx, px - 12, lFloor - 140, 24, 72, 8);
+        ctx.fill();
+        ctx.fillRect(px - 10, lFloor - 66, 8, 58);
+        ctx.fillRect(px + 2, lFloor - 66, 8, 58);
+        ctx.fillStyle = '#bae6fd';
+        ctx.textAlign = 'center';
+        ctx.fillText('1,75 m', px, lFloor + 20);
+
+        fxMeltLbl.textContent = `${meltPct} %`;
+        fxM1T.textContent = 'Grosor de la lámina';
+        fxM1.textContent = `${fmt(slabCm, 2)} cm`;
+        fxM2T.textContent = 'Altura persona vs lámina';
+        fxM2.textContent = '175 cm (29× más)';
+        fxM3T.textContent = 'Presión en cimientos';
+        fxM3.textContent = '≈ 1 persona sentada';
+        fxBadge.textContent = `🧱 7.300 t fundidas sobre 125 × 125 m = ${fmt(slabCm, 2)} cm`;
+      } else if (factTab === 'air') {
+        const stats = airVsIronStats();
+        const cylX = 114;
+        const cylW = 248;
+        const cylTop = 76;
+
+        // Cilindro traslúcido de aire
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.1)';
+        ctx.fillRect(cylX, cylTop, cylW, baseY - cylTop);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cylX, cylTop, cylW, baseY - cylTop);
+        ctx.beginPath();
+        ctx.ellipse(cylX + cylW / 2, cylTop, cylW / 2, 16, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fill();
+        ctx.stroke();
+
+        // Partículas de aire flotando
+        for (let i = 0; i < 36; i++) {
+          const px = cylX + 16 + ((i * 67 + simTime * 18) % (cylW - 32));
+          const py = cylTop + 26 + ((i * 43 + Math.sin(simTime + i) * 14) % (baseY - cylTop - 42));
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+          ctx.fill();
+        }
+
+        drawLatticeTower(ctx, cylX + cylW / 2, baseY, 276, 1.38, 'eiffel', 0, 0);
+
+        // Balanza animada a la derecha
+        const bx = 592;
+        const by = 244;
+        const tiltRad = 0.14 + Math.sin(simTime * 1.4) * 0.025;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx, baseY);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(-tiltRad);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-132, 0);
+        ctx.lineTo(132, 0);
+        ctx.stroke();
+
+        // Platillo izquierdo: AIRE (más pesado, baja)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-120, 0); ctx.lineTo(-120, 56);
+        ctx.stroke();
+        roundRect(ctx, -168, 56, 96, 46, 10);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '800 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('AIRE', -120, 76);
+        ctx.fillText(`${fmtInt(stats.airMassTons)} t`, -120, 94);
+
+        // Platillo derecho: HIERRO (más ligero, sube)
+        ctx.strokeStyle = '#a3e635';
+        ctx.beginPath();
+        ctx.moveTo(120, 0); ctx.lineTo(120, 56);
+        ctx.stroke();
+        roundRect(ctx, 72, 56, 96, 46, 10);
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.25)';
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ecfccb';
+        ctx.fillText('HIERRO', 120, 76);
+        ctx.fillText(`${fmtInt(stats.ironMassTons)} t`, 120, 94);
+        ctx.restore();
+
+        fxM1T.textContent = 'Masa del aire (cilindro)';
+        fxM1.textContent = `${fmtInt(stats.airMassTons)} t`;
+        fxM1.className = 'hl-cyan';
+        fxM2T.textContent = 'Hierro de la torre';
+        fxM2.textContent = `${fmtInt(stats.ironMassTons)} t`;
+        fxM2.className = 'hl-lime';
+        fxM3T.textContent = 'Proporción Aire / Hierro';
+        fxM3.textContent = `${fmt(stats.ratioAirToIron, 2)}×`;
+        fxBadge.textContent = `💨 ¡Gana el aire! ${fmtInt(stats.airMassTons)} t frente a ${fmtInt(stats.ironMassTons)} t de hierro`;
+      } else {
+        const deltaColdToHot = thermalExpansionCm(tempC, -5);
+        const deltaFrom15 = thermalExpansionCm(tempC, 15);
+        const leanPx = Math.max(0, (tempC - 10) * 0.45);
+        const growPx = deltaColdToHot * 1.9;
+
+        // Sol o nieve según temperatura
+        const isHot = tempC >= 22;
+        const isCold = tempC <= 4;
+        ctx.beginPath();
+        ctx.arc(138, 92, isHot ? 36 : 24, 0, Math.PI * 2);
+        ctx.fillStyle = isHot ? 'rgba(251, 191, 36, 0.28)' : isCold ? 'rgba(125, 211, 252, 0.22)' : 'rgba(254, 240, 138, 0.18)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(138, 92, 18, 0, Math.PI * 2);
+        ctx.fillStyle = isHot ? '#fbbf24' : isCold ? '#7dd3fc' : '#fef08a';
+        ctx.fill();
+
+        // Torre principal con crecimiento exagerado visualmente en la cima
+        drawLatticeTower(ctx, 312, baseY, 276 + growPx * 0.6, 1.5, 'eiffel', leanPx, 0);
+
+        // Lupa en la cúspide
+        roundRect(ctx, 514, 62, 268, 286, 16);
+        ctx.fillStyle = 'rgba(7, 24, 32, 0.94)';
+        ctx.fill();
+        ctx.strokeStyle = isHot ? '#fbbf24' : '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = isHot ? '#fde68a' : '#bae6fd';
+        ctx.font = '700 10.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('LUPA EN LA CÚSPIDE (300 m)', 648, 90);
+
+        // Línea de referencia a −5 °C
+        const refY = 266;
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(548, refY);
+        ctx.lineTo(748, refY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '600 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Ref. −5 °C', 548, refY + 14);
+
+        const barH = Math.max(4, deltaColdToHot * 7.2);
+        ctx.fillStyle = isHot ? '#fbbf24' : '#a3e635';
+        ctx.fillRect(622, refY - barH, 52, barH);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '800 14px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${deltaColdToHot >= 0 ? '+' : '−'}${fmt(Math.abs(deltaColdToHot), 1)} cm`, 648, refY - barH - 12);
+
+        fxTempLbl.textContent = `${tempC} °C`;
+        fxM1T.textContent = 'Cambio vs −5 °C';
+        fxM1.textContent = `${deltaColdToHot >= 0 ? '+' : '−'}${fmt(Math.abs(deltaColdToHot), 1)} cm`;
+        fxM1.className = isHot ? 'hl-amber' : 'hl-cyan';
+        fxM2T.textContent = 'Cambio vs 15 °C';
+        fxM2.textContent = `${deltaFrom15 >= 0 ? '+' : '−'}${fmt(Math.abs(deltaFrom15), 1)} cm`;
+        fxM3T.textContent = 'Inclinación al sol';
+        fxM3.textContent = tempC > 20 ? `~${fmt((tempC - 15) * 0.4, 0)} cm (sombra)` : 'Casi vertical';
+        fxBadge.textContent = `☀️ ${tempC} °C · ΔL = ${deltaColdToHot >= 0 ? '+' : '−'}${fmt(Math.abs(deltaColdToHot), 1)} cm respecto a −5 °C`;
+      }
+    };
+
+    // ==================== PESTAÑAS Y EVENTOS ====================
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-eif-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-eif-panel]');
+
+    const renderActiveTab = () => {
+      if (activeTab === 'wind') renderWind();
+      else if (activeTab === 'lever') renderLever();
+      else if (activeTab === 'curve') renderCurve();
+      else renderFacts();
+    };
+
+    const setTab = (id: string) => {
+      activeTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.eifTab === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      panels.forEach((p) => p.classList.toggle('is-active', p.dataset.eifPanel === id));
+      renderActiveTab();
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => setTab(t.dataset.eifTab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-eif-goto]').forEach((b) => {
+      b.addEventListener('click', () => {
+        setTab(b.dataset.eifGoto!);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Paso 01 eventos
+    root.querySelectorAll<HTMLButtonElement>('[data-w-mode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        windMode = b.dataset.wMode as typeof windMode;
+        root.querySelectorAll<HTMLButtonElement>('[data-w-mode]').forEach((x) => x.classList.toggle('is-active', x === b));
+        renderWind();
+      });
+    });
+    wSpeedInput.addEventListener('input', () => {
+      windSpeedKmh = Number(wSpeedInput.value);
+      root.querySelectorAll<HTMLButtonElement>('[data-w-preset]').forEach((x) => x.classList.toggle('is-active', Number(x.dataset.wPreset) === windSpeedKmh));
+      renderWind();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-w-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        windSpeedKmh = Number(b.dataset.wPreset);
+        wSpeedInput.value = String(windSpeedKmh);
+        root.querySelectorAll<HTMLButtonElement>('[data-w-preset]').forEach((x) => x.classList.toggle('is-active', x === b));
+        renderWind();
+      });
+    });
+
+    // Paso 02 eventos
+    lvYInput.addEventListener('input', () => {
+      leverY = Number(lvYInput.value);
+      root.querySelectorAll<HTMLButtonElement>('[data-lv-preset]').forEach((x) => x.classList.toggle('is-active', Number(x.dataset.lvPreset) === leverY));
+      renderLever();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-lv-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        leverY = Number(b.dataset.lvPreset);
+        lvYInput.value = String(leverY);
+        root.querySelectorAll<HTMLButtonElement>('[data-lv-preset]').forEach((x) => x.classList.toggle('is-active', x === b));
+        renderLever();
+      });
+    });
+
+    // Paso 03 eventos
+    cvAInput.addEventListener('input', () => { paramA = Number(cvAInput.value); renderCurve(); });
+    cvKInput.addEventListener('input', () => { paramK = Number(cvKInput.value); renderCurve(); });
+    cvTiltBtn.addEventListener('click', () => {
+      targetTilt = targetTilt === 0 ? 1 : 0;
+      cvTiltBtn.classList.toggle('is-active', targetTilt === 1);
+      cvTiltBtn.setAttribute('aria-pressed', String(targetTilt === 1));
+      cvTiltBtn.textContent = targetTilt === 1 ? '🗼 Poner de pie (exponencial)' : '🔄 Tumbar la torre (ver logaritmo)';
+      if (reduceMotion) { tilt = targetTilt; renderCurve(); }
+    });
+    cvDoubleBtn.addEventListener('click', () => {
+      showDouble = !showDouble;
+      cvDoubleBtn.classList.toggle('is-active', showDouble);
+      cvDoubleBtn.setAttribute('aria-pressed', String(showDouble));
+      renderCurve();
+    });
+    root.querySelector<HTMLButtonElement>('[data-cv-opt]')!.addEventListener('click', () => {
+      paramA = 62.5;
+      paramK = 0.0088;
+      cvAInput.value = '62.5';
+      cvKInput.value = '0.0088';
+      renderCurve();
+    });
+
+    // Paso 04 eventos
+    root.querySelectorAll<HTMLButtonElement>('[data-fx-tab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        factTab = b.dataset.fxTab as typeof factTab;
+        root.querySelectorAll<HTMLButtonElement>('[data-fx-tab]').forEach((x) => x.classList.toggle('is-active', x === b));
+        root.querySelectorAll<HTMLElement>('[data-fx-ctrl]').forEach((el) => {
+          el.hidden = el.dataset.fxCtrl !== factTab;
+        });
+        renderFacts();
+      });
+    });
+    fxMeltInput.addEventListener('input', () => { meltPct = Number(fxMeltInput.value); renderFacts(); });
+    fxTempInput.addEventListener('input', () => {
+      tempC = Number(fxTempInput.value);
+      root.querySelectorAll<HTMLButtonElement>('[data-fx-tpreset]').forEach((x) => x.classList.toggle('is-active', Number(x.dataset.fxTpreset) === tempC));
+      renderFacts();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-fx-tpreset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        tempC = Number(b.dataset.fxTpreset);
+        fxTempInput.value = String(tempC);
+        root.querySelectorAll<HTMLButtonElement>('[data-fx-tpreset]').forEach((x) => x.classList.toggle('is-active', x === b));
+        renderFacts();
+      });
+    });
+
+    // ==================== BUCLE DE ANIMACIÓN ====================
+    let lastTs = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      if (!isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+
+      let dirty = false;
+      if (!reduceMotion) {
+        simTime += dt;
+        if (activeTab === 'wind' || (activeTab === 'facts' && factTab === 'air')) {
+          dirty = true;
+        }
+        if (Math.abs(targetTilt - tilt) > 0.002) {
+          tilt += (targetTilt - tilt) * Math.min(1, dt * 6);
+          if (activeTab === 'curve') dirty = true;
+        } else if (tilt !== targetTilt) {
+          tilt = targetTilt;
+          if (activeTab === 'curve') dirty = true;
+        }
+      }
+
+      if (dirty) renderActiveTab();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      lastTs = performance.now();
+      if (!rafId && isVisible && !document.hidden) rafId = requestAnimationFrame(tick);
+    };
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries.some((e) => e.isIntersecting);
+          if (isVisible) startLoop();
+        },
+        { threshold: 0.02 },
+      );
+      io.observe(root);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) startLoop();
+    });
+
+    renderWind();
+    renderLever();
+    renderCurve();
+    renderFacts();
+    startLoop();
+  }
+</script>
+
+<style>
+  .eiflab {
+    --world-accent: #84cc16;
+    --world-accent-ink: #3f6212;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global([data-theme="dark"]) .eiflab {
+    --world-accent-ink: #a3e635;
+  }
+
+  .eiflab :global(.hl-lime) { color: #3f6212; font-weight: 800; }
+  :global([data-theme="dark"]) .eiflab :global(.hl-lime) { color: #a3e635; }
+  .eiflab :global(.hl-cyan) { color: #0369a1; font-weight: 800; }
+  :global([data-theme="dark"]) .eiflab :global(.hl-cyan) { color: #38bdf8; }
+  .eiflab :global(.hl-amber) { color: #b45309; font-weight: 800; }
+  :global([data-theme="dark"]) .eiflab :global(.hl-amber) { color: #fbbf24; }
+  .eiflab :global(.hl-rose) { color: #be123c; font-weight: 800; }
+  :global([data-theme="dark"]) .eiflab :global(.hl-rose) { color: #fb7185; }
+
+  .eiflab-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .eiflab-tab {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.74rem/1 var(--mono);
+    gap: 0.4rem;
+    padding: 0.56rem 0.9rem;
+    white-space: nowrap;
+  }
+  .eiflab-tab.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #091406; }
+  .tab-num { background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; font-size: 0.66rem; padding: 0.18rem 0.42rem; }
+
+  .eiflab-panel { display: none; }
+  .eiflab-panel.is-active { display: block; }
+
+  .eiflab-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding: 1.4rem;
+  }
+  .step-kicker { color: var(--world-accent-ink); display: block; font: 700 0.68rem/1 var(--mono); letter-spacing: 0.08em; margin-bottom: 0.4rem; text-transform: uppercase; }
+  .eiflab-head h2 { color: var(--ink-strong); font-family: var(--display); font-size: clamp(1.22rem, 2.3vw, 1.6rem); line-height: 1.2; margin: 0; }
+  .subdesc { color: var(--muted); font-size: 0.92rem; line-height: 1.56; margin: 0.4rem 0 0; max-width: 72ch; }
+
+  .fact-selector { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .fact-chip {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.74rem/1 var(--mono);
+    padding: 0.54rem 0.95rem;
+  }
+  .fact-chip.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .lab-stage { align-items: stretch; display: grid; gap: 0.95rem; grid-template-columns: 268px minmax(0, 1fr); }
+  .lab-sidebar {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+  .sb-group { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sb-group[hidden] { display: none !important; }
+  .sb-group + .sb-group { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .sb-label { color: var(--muted); font: 700 0.64rem/1.1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sb-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.42; }
+
+  .vol-grid { display: grid; gap: 0.35rem; grid-template-columns: repeat(3, 1fr); }
+  .preset-grid-2 { display: grid; gap: 0.35rem; grid-template-columns: repeat(2, 1fr); }
+
+  .mini-btn {
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.71rem/1.15 var(--mono);
+    padding: 0.5rem 0.35rem;
+  }
+  .mini-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  .sb-btn, .sb-action-btn {
+    align-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: 700 0.72rem/1.2 var(--mono);
+    gap: 0.42rem;
+    justify-content: center;
+    padding: 0.56rem 0.74rem;
+    width: 100%;
+  }
+  .sb-btn.is-active { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+  .sb-action-btn.is-primary { background: color-mix(in srgb, #38bdf8 16%, var(--bg-raised)); border-color: #38bdf8; color: #0369a1; }
+  :global([data-theme="dark"]) .sb-action-btn.is-primary { color: #7dd3fc; }
+  .sb-action-btn.is-primary.is-active { background: #38bdf8; color: #041523; }
+
+  .slider-top { align-items: center; display: flex; justify-content: space-between; }
+  .slider-pill { border-radius: 999px; font: 800 0.7rem/1 var(--mono); padding: 0.24rem 0.56rem; }
+  .slider-pill.is-lime { background: color-mix(in srgb, #84cc16 18%, transparent); border: 1px solid #84cc16; color: var(--world-accent-ink); }
+  .slider-pill.is-cyan { background: color-mix(in srgb, #38bdf8 18%, transparent); border: 1px solid #38bdf8; color: #0369a1; }
+  :global([data-theme="dark"]) .slider-pill.is-cyan { color: #7dd3fc; }
+  .slider-pill.is-amber { background: color-mix(in srgb, #f59e0b 18%, transparent); border: 1px solid #f59e0b; color: #b45309; }
+  :global([data-theme="dark"]) .slider-pill.is-amber { color: #fbbf24; }
+  .lab-slider { cursor: pointer; width: 100%; }
+  .lab-slider.is-lime { accent-color: #84cc16; }
+  .lab-slider.is-cyan { accent-color: #38bdf8; }
+  .lab-slider.is-amber { accent-color: #f59e0b; }
+
+  .metric-stack { display: flex; flex-direction: column; gap: 0.42rem; }
+  .eiflab :global(.m-card) { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 0.14rem; padding: 0.52rem 0.72rem; }
+  .eiflab :global(.m-card span) { color: var(--muted); font: 700 0.62rem/1 var(--mono); text-transform: uppercase; }
+  .eiflab :global(.m-card strong) { color: var(--ink-strong); font: 800 0.84rem/1.15 var(--mono); }
+
+  .canvas-shell { align-items: center; background: #041217; border: 1px solid color-mix(in srgb, var(--world-accent) 32%, var(--line)); border-radius: 14px; display: flex; overflow: hidden; position: relative; }
+  .lab-canvas { display: block; height: auto; width: 100%; }
+  .lab-canvas.is-vdrag { cursor: ns-resize; touch-action: none; }
+  .canvas-badge-tl {
+    backdrop-filter: blur(8px);
+    background: rgba(3, 18, 22, 0.86);
+    border: 1px solid rgba(163, 230, 53, 0.34);
+    border-radius: 999px;
+    color: #ecfccb;
+    font: 600 0.64rem/1 var(--mono);
+    left: 0.75rem;
+    padding: 0.34rem 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 0.7rem;
+  }
+
+  .formula-grid-2 { display: grid; gap: 0.8rem; grid-template-columns: repeat(2, 1fr); }
+  .eng-cards { display: grid; gap: 0.8rem; grid-template-columns: repeat(3, 1fr); }
+  .df-card { background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem; }
+  .df-label { color: var(--world-accent-ink); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .df-math { color: var(--ink-strong); overflow-x: auto; }
+  .df-math :global(.katex-display) { margin: 0.25rem 0; }
+  .df-math :global(.katex) { font-size: 0.92rem; }
+  .df-card small { color: var(--muted); font-size: 0.74rem; line-height: 1.42; }
+
+  .w-card {
+    background: var(--bg-sunken);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--world-accent);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    padding: 0.95rem 1.1rem;
+  }
+  .w-card.is-con { border-top-color: #f43f5e; }
+  .w-card.is-info { border-top-color: #38bdf8; }
+  .w-kicker { color: var(--muted); font: 700 0.64rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .w-card h3 { color: var(--ink-strong); font-family: var(--display); font-size: 0.98rem; line-height: 1.28; margin: 0; }
+  .w-card p { color: var(--muted); font-size: 0.85rem; line-height: 1.56; margin: 0; }
+
+  .didactic-box {
+    background: color-mix(in srgb, var(--world-accent) 9%, var(--bg-sunken));
+    border: 1px solid color-mix(in srgb, var(--world-accent) 30%, var(--line));
+    border-left: 3px solid var(--world-accent);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding: 0.95rem 1.1rem;
+  }
+  .didactic-box p { color: var(--muted); margin: 0.35rem 0 0; }
+
+  .stepper-footer { align-items: center; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; padding-top: 0.95rem; }
+  .step-nav-btn { background: var(--bg-sunken); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 0.76rem/1 var(--mono); padding: 0.62rem 1.05rem; }
+  .step-nav-btn.is-next { background: var(--world-accent); border-color: var(--world-accent); color: #071406; }
+
+  @media (max-width: 960px) {
+    .lab-stage, .formula-grid-2, .eng-cards { grid-template-columns: 1fr; }
+  }
+</style>

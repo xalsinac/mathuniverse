@@ -1,0 +1,720 @@
+---
+import { ADA_DICTIONARY } from '../lib/adaEngineMath';
+---
+
+<!-- ============ WIDGET 1: MÁQUINA ANALÍTICA DE 1843 ============ -->
+<div class="al-lab" data-ada-lab>
+  <div class="al-head">
+    <div>
+      <span class="al-kicker">Laboratorio interactivo · Ejecución paso a paso</span>
+      <h3>Ejecuta la Máquina Analítica de 1843</h3>
+      <p class="al-sub">
+        Elige un programa de tarjetas perforadas y pulsa <strong>Paso siguiente</strong>. Observa cómo cooperan las tarjetas, el <strong>Molino</strong> (CPU) y el <strong>Almacén</strong> (RAM).
+      </p>
+    </div>
+    <button type="button" class="al-sound-btn" data-al-sound aria-pressed="true" hidden>
+      🔊 Sonido: ON
+    </button>
+  </div>
+
+  <!-- Pestañas de programa -->
+  <div class="al-tabs" role="tablist" aria-label="Elegir programa para la Máquina Analítica">
+    <button type="button" role="tab" aria-selected="true" class="al-tab is-active" data-al-prog="triangulares">
+      1. Bucle simple
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="al-tab" data-al-prog="bernoulli">
+      2. Nota G · Bernoulli
+    </button>
+    <button type="button" role="tab" aria-selected="false" class="al-tab" data-al-prog="musica">
+      3. Visión de Ada · Música ♪
+    </button>
+  </div>
+
+  <!-- Controles de reproducción -->
+  <div class="al-controls">
+    <button type="button" class="al-btn is-primary" data-al-next>Paso siguiente →</button>
+    <button type="button" class="al-btn" data-al-auto aria-pressed="false">▶ Automático</button>
+    <button type="button" class="al-btn" data-al-reset>↺ Reiniciar</button>
+    <span class="al-step-pill" data-al-counter>Paso 1 / 5</span>
+  </div>
+
+  <!-- Tres bloques mecánicos: Tarjeta · Molino · Almacén -->
+  <div class="al-stage">
+    <!-- 1. Tarjeta perforada -->
+    <div class="al-module">
+      <div class="al-mod-head">
+        <span>1 · Tarjeta perforada</span>
+        <strong data-al-card-label>Tarjeta 1</strong>
+      </div>
+      <div class="al-punch-grid" data-al-holes aria-label="Rejilla de perforaciones de la tarjeta"></div>
+      <p class="al-mod-foot">Cada agujero indica al mecanismo qué columna leer y qué operación ejecutar.</p>
+    </div>
+
+    <!-- 2. El Molino (CPU) -->
+    <div class="al-module is-mill">
+      <div class="al-mod-head">
+        <span>2 · El Molino (CPU)</span>
+        <strong>Procesador</strong>
+      </div>
+      <div class="al-mill-body">
+        <svg viewBox="0 0 84 84" class="al-gear-svg" data-al-gear aria-hidden="true">
+          <circle cx="42" cy="42" r="32" fill="none" stroke="currentColor" stroke-width="10" stroke-dasharray="9 7" opacity="0.35" />
+          <circle cx="42" cy="42" r="22" fill="none" stroke="currentColor" stroke-width="2.2" />
+          <line x1="20" y1="42" x2="64" y2="42" stroke="currentColor" stroke-width="2" />
+          <line x1="42" y1="20" x2="42" y2="64" stroke="currentColor" stroke-width="2" />
+          <circle cx="42" cy="42" r="6" fill="currentColor" />
+        </svg>
+        <div class="al-op-box" data-al-op>0 + 1 = 1</div>
+      </div>
+      <div class="al-out-pill">
+        <span>Salida actual:</span>
+        <strong data-al-output>1</strong>
+      </div>
+    </div>
+
+    <!-- 3. El Almacén (RAM) -->
+    <div class="al-module">
+      <div class="al-mod-head">
+        <span>3 · El Almacén (RAM)</span>
+        <strong>Columnas</strong>
+      </div>
+      <div class="al-store-cols">
+        <div class="al-reg"><small>V₁</small><strong data-al-v1>1</strong></div>
+        <div class="al-reg"><small>V₂</small><strong data-al-v2>1</strong></div>
+        <div class="al-reg"><small>V₃</small><strong data-al-v3>1</strong></div>
+      </div>
+      <div class="al-tape-wrap">
+        <span class="al-tape-label">Registro impreso:</span>
+        <div class="al-tape" data-al-tape></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nota explicativa del paso -->
+  <div class="al-banner" data-al-note>
+    El Almacén guarda el contador (V₁ = 1) y la suma acumulada (V₂ = 1).
+  </div>
+</div>
+
+<!-- ============ WIDGET 2: DE 1843 A TU BOLSILLO ============ -->
+<div class="al-dict-lab" data-ada-bridge>
+  <div class="al-head is-compact">
+    <div>
+      <span class="al-kicker">Puente conceptual · 1843 → hoy</span>
+      <h3>De 1843 a tu bolsillo</h3>
+      <p class="al-sub">Cada pieza de la máquina de vapor de Babbage y Ada tiene un equivalente exacto en tu ordenador o teléfono.</p>
+    </div>
+  </div>
+
+  <div class="al-tabs" role="tablist" aria-label="Diccionario de la Máquina Analítica">
+    {ADA_DICTIONARY.map((item, i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={i === 0 ? 'true' : 'false'}
+        class={`al-tab ${i === 0 ? 'is-active' : ''}`}
+        data-ab-btn={item.id}
+      >
+        {item.tabLabel}
+      </button>
+    ))}
+  </div>
+
+  <div class="al-dict-card">
+    <div class="al-dict-cols">
+      <div class="al-dict-box is-then">
+        <small>En 1843 (Londres)</small>
+        <strong data-ab-then>{ADA_DICTIONARY[0].thenTitle}</strong>
+      </div>
+      <div class="al-dict-arrow" aria-hidden="true">→</div>
+      <div class="al-dict-box is-now">
+        <small>En tu ordenador hoy</small>
+        <strong data-ab-now>{ADA_DICTIONARY[0].nowTitle}</strong>
+      </div>
+    </div>
+    <p class="al-dict-sum" data-ab-sum>{ADA_DICTIONARY[0].summary}</p>
+    <p class="al-dict-ana" data-ab-ana>{ADA_DICTIONARY[0].analogy}</p>
+  </div>
+</div>
+
+<script>
+  import {
+    ADA_DICTIONARY,
+    getAdaProgramSteps,
+    type AdaProgramId,
+  } from '../lib/adaEngineMath';
+
+  // ---------- WIDGET 1: MÁQUINA ANALÍTICA ----------
+  const lab = document.querySelector<HTMLElement>('[data-ada-lab]');
+  if (lab) {
+    const progBtns = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-al-prog]'));
+    const nextBtn = lab.querySelector<HTMLButtonElement>('[data-al-next]')!;
+    const autoBtn = lab.querySelector<HTMLButtonElement>('[data-al-auto]')!;
+    const resetBtn = lab.querySelector<HTMLButtonElement>('[data-al-reset]')!;
+    const soundBtn = lab.querySelector<HTMLButtonElement>('[data-al-sound]')!;
+    const counterEl = lab.querySelector<HTMLElement>('[data-al-counter]')!;
+    const cardLabelEl = lab.querySelector<HTMLElement>('[data-al-card-label]')!;
+    const holesEl = lab.querySelector<HTMLElement>('[data-al-holes]')!;
+    const gearEl = lab.querySelector<SVGElement>('[data-al-gear]')!;
+    const opEl = lab.querySelector<HTMLElement>('[data-al-op]')!;
+    const outputEl = lab.querySelector<HTMLElement>('[data-al-output]')!;
+    const v1El = lab.querySelector<HTMLElement>('[data-al-v1]')!;
+    const v2El = lab.querySelector<HTMLElement>('[data-al-v2]')!;
+    const v3El = lab.querySelector<HTMLElement>('[data-al-v3]')!;
+    const tapeEl = lab.querySelector<HTMLElement>('[data-al-tape]')!;
+    const noteEl = lab.querySelector<HTMLElement>('[data-al-note]')!;
+
+    let currentProg: AdaProgramId = 'triangulares';
+    let steps = getAdaProgramSteps(currentProg);
+    let idx = 0;
+    let gearDeg = 0;
+    let autoTimer = 0;
+    let soundOn = true;
+    let audioCtx: AudioContext | null = null;
+
+    const playTone = (freq?: number) => {
+      if (!soundOn || !freq) return;
+      try {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.11, audioCtx.currentTime + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.42);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.45);
+      } catch {
+        // Silencio seguro si el navegador bloquea audio
+      }
+    };
+
+    const stopAuto = () => {
+      if (autoTimer) {
+        window.clearInterval(autoTimer);
+        autoTimer = 0;
+      }
+      autoBtn.setAttribute('aria-pressed', 'false');
+      autoBtn.textContent = '▶ Automático';
+    };
+
+    const renderStep = (withSound = false) => {
+      const s = steps[idx];
+      counterEl.textContent = `Paso ${idx + 1} / ${steps.length}`;
+      cardLabelEl.textContent = s.cardLabel;
+      opEl.textContent = s.millOp;
+      outputEl.textContent = s.output;
+      v1El.textContent = s.v1;
+      v2El.textContent = s.v2;
+      v3El.textContent = s.v3;
+      noteEl.textContent = s.note;
+
+      // Rejilla de 12 perforaciones (4×3)
+      const activeSet = new Set(s.holes);
+      holesEl.innerHTML = Array.from({ length: 12 }, (_, i) => {
+        const punched = activeSet.has(i);
+        return `<span class="al-hole ${punched ? 'is-punched' : ''}" aria-hidden="true"></span>`;
+      }).join('');
+
+      // Cinta de salida acumulada hasta el paso actual
+      tapeEl.innerHTML = steps
+        .slice(0, idx + 1)
+        .map((st, i) => `<span class="al-chip ${i === idx ? 'is-cur' : ''}">${st.output}</span>`)
+        .join('');
+
+      nextBtn.disabled = idx >= steps.length - 1;
+      gearDeg += 60;
+      gearEl.style.transform = `rotate(${gearDeg}deg)`;
+
+      soundBtn.hidden = currentProg !== 'musica';
+      if (withSound && s.freqHz) playTone(s.freqHz);
+    };
+
+    const switchProg = (id: AdaProgramId) => {
+      stopAuto();
+      currentProg = id;
+      steps = getAdaProgramSteps(id);
+      idx = 0;
+      progBtns.forEach((b) => {
+        const on = b.dataset.alProg === id;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      renderStep(false);
+    };
+
+    progBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchProg(btn.dataset.alProg as AdaProgramId);
+      });
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (idx < steps.length - 1) {
+        idx++;
+        renderStep(true);
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      stopAuto();
+      idx = 0;
+      renderStep(false);
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundBtn.setAttribute('aria-pressed', String(soundOn));
+      soundBtn.textContent = soundOn ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
+    });
+
+    autoBtn.addEventListener('click', () => {
+      if (autoTimer) {
+        stopAuto();
+        return;
+      }
+      if (idx >= steps.length - 1) {
+        idx = 0;
+        renderStep(true);
+      } else {
+        playTone(steps[idx].freqHz);
+      }
+      autoBtn.setAttribute('aria-pressed', 'true');
+      autoBtn.textContent = '⏸ Pausar';
+      autoTimer = window.setInterval(() => {
+        if (idx < steps.length - 1) {
+          idx++;
+          renderStep(true);
+        } else {
+          stopAuto();
+        }
+      }, 950);
+    });
+
+    renderStep(false);
+  }
+
+  // ---------- WIDGET 2: DICCIONARIO 1843 -> HOY ----------
+  const bridge = document.querySelector<HTMLElement>('[data-ada-bridge]');
+  if (bridge) {
+    const btns = Array.from(bridge.querySelectorAll<HTMLButtonElement>('[data-ab-btn]'));
+    const thenEl = bridge.querySelector<HTMLElement>('[data-ab-then]')!;
+    const nowEl = bridge.querySelector<HTMLElement>('[data-ab-now]')!;
+    const sumEl = bridge.querySelector<HTMLElement>('[data-ab-sum]')!;
+    const anaEl = bridge.querySelector<HTMLElement>('[data-ab-ana]')!;
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = ADA_DICTIONARY.find((d) => d.id === btn.dataset.abBtn);
+        if (!found) return;
+        btns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        thenEl.textContent = found.thenTitle;
+        nowEl.textContent = found.nowTitle;
+        sumEl.textContent = found.summary;
+        anaEl.textContent = found.analogy;
+      });
+    });
+  }
+</script>
+
+<style>
+  .al-lab,
+  .al-dict-lab {
+    --al-accent: #be123c;
+    --al-gold: #b45309;
+    --al-blue: #0284c7;
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  :global([data-theme="dark"]) .al-lab,
+  :global([data-theme="dark"]) .al-dict-lab {
+    --al-accent: #fb7185;
+    --al-gold: #fbbf24;
+    --al-blue: #38bdf8;
+  }
+
+  .al-dict-lab {
+    margin-top: 1.4rem;
+  }
+
+  .al-head {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    justify-content: space-between;
+    margin-bottom: 0.9rem;
+  }
+
+  .al-head.is-compact {
+    margin-bottom: 0.85rem;
+  }
+
+  .al-kicker {
+    color: var(--al-accent);
+    display: block;
+    font: 800 0.64rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .al-lab h3,
+  .al-dict-lab h3 {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: clamp(1.38rem, 2.2vw, 1.72rem);
+    font-weight: 400;
+    line-height: 1.12;
+    margin: 0 0 0.3rem;
+  }
+
+  .al-sub {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  .al-sound-btn {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 999px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.7rem/1 var(--mono);
+    padding: 0.48rem 0.8rem;
+  }
+
+  .al-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .al-tab {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 999px;
+    color: var(--ink);
+    cursor: pointer;
+    font: 700 0.71rem/1 var(--mono);
+    padding: 0.48rem 0.84rem;
+  }
+
+  .al-tab.is-active {
+    background: color-mix(in srgb, var(--al-accent) 18%, var(--bg-raised));
+    border-color: var(--al-accent);
+    color: var(--ink-strong);
+  }
+
+  .al-controls {
+    align-items: center;
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.7rem;
+    margin-bottom: 0.95rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .al-btn {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 8px;
+    color: var(--ink-strong);
+    cursor: pointer;
+    font: 700 0.72rem/1 var(--mono);
+    padding: 0.52rem 0.82rem;
+  }
+
+  .al-btn.is-primary {
+    background: linear-gradient(135deg, #be123c, #b45309);
+    border-color: transparent;
+    color: #fff8eb;
+  }
+
+  .al-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .al-step-pill {
+    color: var(--al-gold);
+    font: 800 0.72rem/1 var(--mono);
+    margin-left: auto;
+  }
+
+  .al-stage {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .al-module {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.85rem;
+  }
+
+  .al-module.is-mill {
+    border-top: 3px solid var(--al-gold);
+  }
+
+  .al-mod-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+  }
+
+  .al-mod-head span {
+    color: var(--muted);
+    font: 700 0.62rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .al-mod-head strong {
+    color: var(--ink-strong);
+    font: 700 0.82rem/1.2 var(--display);
+  }
+
+  .al-punch-grid {
+    background: color-mix(in srgb, #d97706 10%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--al-gold) 35%, transparent);
+    border-radius: 8px;
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0.72rem;
+    place-items: center;
+  }
+
+  :global(.al-hole) {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent);
+    border-radius: 999px;
+    height: 18px;
+    transition: background 0.2s ease, transform 0.2s ease;
+    width: 18px;
+  }
+
+  :global(.al-hole.is-punched) {
+    background: #be123c;
+    border: 2px solid #fbbf24;
+    transform: scale(1.08);
+  }
+
+  .al-mod-foot {
+    color: var(--muted);
+    font-size: 0.74rem;
+    line-height: 1.38;
+    margin: 0;
+  }
+
+  .al-mill-body {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .al-gear-svg {
+    color: var(--al-gold);
+    flex-shrink: 0;
+    height: 62px;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 62px;
+  }
+
+  .al-op-box {
+    color: var(--ink-strong);
+    font: 800 0.88rem/1.3 var(--mono);
+  }
+
+  .al-out-pill {
+    align-items: center;
+    background: color-mix(in srgb, var(--al-blue) 12%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--al-blue) 36%, transparent);
+    border-radius: 8px;
+    display: flex;
+    font: 700 0.76rem/1 var(--mono);
+    justify-content: space-between;
+    margin-top: auto;
+    padding: 0.52rem 0.68rem;
+  }
+
+  .al-out-pill span {
+    color: var(--muted);
+  }
+
+  .al-out-pill strong {
+    color: var(--al-blue);
+    font-size: 0.92rem;
+  }
+
+  .al-store-cols {
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .al-reg {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.48rem 0.42rem;
+    text-align: center;
+  }
+
+  .al-reg small {
+    color: var(--muted);
+    font: 700 0.62rem/1 var(--mono);
+  }
+
+  .al-reg strong {
+    color: var(--ink-strong);
+    font: 800 0.74rem/1.15 var(--mono);
+    overflow-wrap: anywhere;
+  }
+
+  .al-tape-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: auto;
+  }
+
+  .al-tape-label {
+    color: var(--muted);
+    font: 600 0.62rem/1 var(--mono);
+  }
+
+  .al-tape {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  :global(.al-chip) {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+    border-radius: 5px;
+    color: var(--muted);
+    font: 700 0.68rem/1 var(--mono);
+    padding: 0.28rem 0.46rem;
+  }
+
+  :global(.al-chip.is-cur) {
+    background: color-mix(in srgb, var(--al-accent) 20%, var(--bg-raised));
+    border-color: var(--al-accent);
+    color: var(--ink-strong);
+  }
+
+  .al-banner {
+    background: color-mix(in srgb, var(--al-gold) 10%, var(--bg-sunken));
+    border-left: 3px solid var(--al-gold);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin-top: 0.85rem;
+    padding: 0.7rem 0.9rem;
+  }
+
+  /* WIDGET 2: DICCIONARIO */
+  .al-dict-card {
+    background: var(--bg-sunken);
+    border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+
+  .al-dict-cols {
+    align-items: center;
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: 1fr auto 1fr;
+    margin-bottom: 0.8rem;
+  }
+
+  .al-dict-box {
+    background: var(--bg-raised);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.68rem 0.85rem;
+  }
+
+  .al-dict-box.is-then { border-top: 3px solid var(--al-gold); }
+  .al-dict-box.is-now { border-top: 3px solid var(--al-blue); }
+
+  .al-dict-box small {
+    color: var(--muted);
+    font: 700 0.62rem/1 var(--mono);
+    text-transform: uppercase;
+  }
+
+  .al-dict-box strong {
+    color: var(--ink-strong);
+    font-family: var(--serif);
+    font-size: 1.24rem;
+    font-weight: 400;
+  }
+
+  .al-dict-arrow {
+    color: var(--al-accent);
+    font: 800 1.2rem/1 var(--mono);
+  }
+
+  .al-dict-sum {
+    color: var(--ink);
+    font-size: 0.88rem;
+    line-height: 1.54;
+    margin: 0 0 0.45rem;
+  }
+
+  .al-dict-ana {
+    color: var(--al-gold);
+    font-family: var(--serif);
+    font-size: 1.08rem;
+    font-style: italic;
+    margin: 0;
+  }
+
+  @media (max-width: 760px) {
+    .al-stage,
+    .al-dict-cols {
+      grid-template-columns: 1fr;
+    }
+    .al-dict-arrow {
+      text-align: center;
+      transform: rotate(90deg);
+    }
+  }
+</style>

@@ -1,0 +1,182 @@
+---
+interface Props {
+  variant?: 'cover' | 'hero';
+}
+
+const { variant = 'hero' } = Astro.props;
+const uid = variant === 'cover' ? 'rtp-c' : 'rtp-h';
+const isCover = variant === 'cover';
+const vb = isCover ? '150 22 520 356' : '0 0 820 420';
+---
+
+<svg
+  viewBox={vb}
+  class={`rtp-svg is-${variant}`}
+  role="img"
+  aria-label="Lámina grabada en plancha de cobre de Cambridge en 1919: placa de taxi londinense número 1729 flanqueada por cubos isométricos que ilustran 1³ + 12³ = 9³ + 10³ = 1729"
+>
+  <defs>
+    <linearGradient id={`${uid}-parch`} x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5ecd6" />
+      <stop offset="52%" stop-color="#ead9b6" />
+      <stop offset="100%" stop-color="#d8c194" />
+    </linearGradient>
+
+    <radialGradient id={`${uid}-vignette`} cx="50%" cy="50%" r="72%">
+      <stop offset="56%" stop-color="#2a1a10" stop-opacity="0" />
+      <stop offset="100%" stop-color="#2a1a10" stop-opacity="0.34" />
+    </radialGradient>
+
+    <pattern id={`${uid}-hatch`} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#7d5c3b" stroke-opacity="0.14" stroke-width="0.9" />
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="820" height="420" fill={`url(#${uid}-parch)`} />
+  <rect x="20" y="20" width="780" height="380" fill={`url(#${uid}-hatch)`} opacity="0.5" />
+
+  <!-- Retícula circular de fondo -->
+  <g transform="translate(410, 206)" fill="none" stroke="#5c3f26">
+    <circle r="158" stroke-opacity="0.16" stroke-width="1.2" />
+    <circle r="144" stroke-opacity="0.22" stroke-width="0.9" stroke-dasharray="3 6" />
+    <line x1="-235" y1="0" x2="235" y2="0" stroke-opacity="0.14" stroke-dasharray="6 5" />
+  </g>
+
+  <!-- === CUBOS ISOMÉTRICOS IZQUIERDOS: 1³ + 12³ === -->
+  <g transform="translate(248, 210)">
+    <!-- Cubo grande 12³ (azul prusiano) -->
+    <g transform="translate(0, 6)">
+      <polygon points="0,-46 42,-24 0,-2 -42,-24" fill="#3a6078" stroke="#1e293b" stroke-width="1.6" />
+      <polygon points="-42,-24 0,-2 0,46 -42,24" fill="#284356" stroke="#1e293b" stroke-width="1.6" />
+      <polygon points="42,-24 0,-2 0,46 42,24" fill="#1e3444" stroke="#1e293b" stroke-width="1.6" />
+      <text x="-21" y="23" text-anchor="middle" font-family="Geist Mono, monospace" font-size="11" font-weight="800" fill="#fde68a">12³</text>
+      <text x="21" y="23" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.2" fill="#dbeafe">1728</text>
+    </g>
+    <!-- Cubito pequeño 1³ (oro antiguo) -->
+    <g transform="translate(-32, -52)">
+      <polygon points="0,-10 9,-5 0,0 -9,-5" fill="#fde68a" stroke="#7c2d12" stroke-width="1.2" />
+      <polygon points="-9,-5 0,0 0,10 -9,5" fill="#d97706" stroke="#7c2d12" stroke-width="1.2" />
+      <polygon points="9,-5 0,0 0,10 9,5" fill="#b45309" stroke="#7c2d12" stroke-width="1.2" />
+      <text x="0" y="-15" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" font-weight="800" fill="#7c2d12">1³</text>
+    </g>
+    <text x="0" y="76" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="800" fill="#284356">1 + 1728</text>
+  </g>
+
+  <!-- === CUBOS ISOMÉTRICOS DERECHOS: 9³ + 10³ === -->
+  <g transform="translate(572, 210)">
+    <!-- Cubo 10³ (carmín) -->
+    <g transform="translate(16, 10)">
+      <polygon points="0,-36 32,-18 0,0 -32,-18" fill="#be123c" stroke="#3a120d" stroke-width="1.5" />
+      <polygon points="-32,-18 0,0 0,38 -32,20" fill="#9f1239" stroke="#3a120d" stroke-width="1.5" />
+      <polygon points="32,-18 0,0 0,38 32,20" fill="#7c0f2d" stroke="#3a120d" stroke-width="1.5" />
+      <text x="-16" y="19" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="800" fill="#ffe4e6">10³</text>
+      <text x="16" y="19" text-anchor="middle" font-family="Geist Mono, monospace" font-size="7.8" fill="#fecdd3">1000</text>
+    </g>
+    <!-- Cubo 9³ (oro antiguo) -->
+    <g transform="translate(-28, -28)">
+      <polygon points="0,-28 25,-14 0,0 -25,-14" fill="#fbbf24" stroke="#7c2d12" stroke-width="1.4" />
+      <polygon points="-25,-14 0,0 0,29 -25,15" fill="#d97706" stroke="#7c2d12" stroke-width="1.4" />
+      <polygon points="25,-14 0,0 0,29 25,15" fill="#b45309" stroke="#7c2d12" stroke-width="1.4" />
+      <text x="-12" y="15" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" font-weight="800" fill="#2c190c">9³</text>
+      <text x="12" y="15" text-anchor="middle" font-family="Geist Mono, monospace" font-size="7.4" fill="#fef3c7">729</text>
+    </g>
+    <text x="0" y="76" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="800" fill="#9f1239">729 + 1000</text>
+  </g>
+
+  <!-- === PLACA CENTRAL DE TAXI LONDINENSE № 1729 === -->
+  <g transform="translate(410, 206)">
+    <circle r="88" fill="#f7efdd" fill-opacity="0.96" stroke="#3a2312" stroke-width="2.6" />
+    <circle r="80" fill="none" stroke="#9f1239" stroke-opacity="0.6" stroke-width="1.1" stroke-dasharray="4 3" />
+    <!-- Placa esmaltada tipo taxi -->
+    <rect x="-66" y="-42" width="132" height="84" rx="10" fill="#1f1612" stroke="#b45309" stroke-width="2.6" />
+    <rect x="-60" y="-36" width="120" height="72" rx="6" fill="none" stroke="#fde68a" stroke-opacity="0.52" stroke-width="0.9" />
+    <text x="0" y="-17" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="8.6" font-weight="700" letter-spacing="1.6" fill="#fbbf24">
+      LONDON CAB · №
+    </text>
+    <text x="0" y="25" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="54" fill="#fdf8ec">
+      1729
+    </text>
+    <circle cx="-51" cy="-27" r="2.2" fill="#fbbf24" />
+    <circle cx="51" cy="-27" r="2.2" fill="#fbbf24" />
+    <circle cx="-51" cy="27" r="2.2" fill="#fbbf24" />
+    <circle cx="51" cy="27" r="2.2" fill="#fbbf24" />
+  </g>
+
+  {!isCover ? (
+    <>
+      <!-- Cartucho superior izquierdo -->
+      <g transform="translate(34, 30)">
+        <rect width="248" height="58" rx="4" fill="#f8f1df" stroke="#5c3f26" stroke-width="1.8" />
+        <rect x="4" y="4" width="240" height="50" rx="2" fill="none" stroke="#9f1239" stroke-opacity="0.55" stroke-width="0.9" />
+        <text x="124" y="26" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="19.5" letter-spacing="1" fill="#2c190c">
+          CAMBRIDGE · 1919
+        </text>
+        <text x="124" y="42" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="8.2" letter-spacing="1.1" fill="#9f1239">
+          RAMANUJAN Y EL TAXI 1729
+        </text>
+      </g>
+
+      <!-- Leyenda superior derecha -->
+      <g transform="translate(596, 34)" font-family="Geist Mono, ui-monospace, monospace" font-size="8.8" fill="#3a2312">
+        <rect width="190" height="60" rx="3" fill="#f8f1df" fill-opacity="0.94" stroke="#5c3f26" stroke-width="1.2" />
+        <text x="95" y="21" text-anchor="middle" font-weight="800" fill="#9f1239">NÚMERO TAXICAB Ta(2)</text>
+        <text x="95" y="37" text-anchor="middle">1³ + 12³ = 9³ + 10³</text>
+        <text x="95" y="51" text-anchor="middle" fill="#7c2d12">Menor entero de 2 sumas</text>
+      </g>
+
+      <!-- Cartelas inferiores -->
+      <g transform="translate(34, 340)">
+        <rect width="218" height="46" rx="3" fill="#f8f1df" fill-opacity="0.94" stroke="#5c3f26" stroke-width="1.3" />
+        <text x="109" y="21" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10.2" font-weight="700" fill="#284356">
+          1³ + 12³ = 1729
+        </text>
+        <text x="109" y="36" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="12.5" fill="#5c3f26">
+          1 + 1728
+        </text>
+      </g>
+
+      <g transform="translate(568, 340)">
+        <rect width="218" height="46" rx="3" fill="#f8f1df" fill-opacity="0.94" stroke="#5c3f26" stroke-width="1.3" />
+        <text x="109" y="21" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="10.2" font-weight="700" fill="#9f1239">
+          9³ + 10³ = 1729
+        </text>
+        <text x="109" y="36" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="12.5" fill="#5c3f26">
+          729 + 1000
+        </text>
+      </g>
+
+      <rect x="0" y="0" width="820" height="420" fill={`url(#${uid}-vignette)`} pointer-events="none" />
+      <rect x="8" y="8" width="804" height="404" fill="none" stroke="#3a2312" stroke-width="2" />
+      <rect x="14" y="14" width="792" height="392" fill="none" stroke="#7c2d12" stroke-opacity="0.55" stroke-width="0.9" />
+    </>
+  ) : (
+    <>
+      <g transform="translate(292, 326)">
+        <rect width="236" height="34" rx="3" fill="#f8f1df" fill-opacity="0.95" stroke="#5c3f26" stroke-width="1.6" />
+        <text x="118" y="22" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="13.2" font-weight="700" letter-spacing="0.8" fill="#2c190c">
+          1³+12³ = 9³+10³
+        </text>
+      </g>
+      <rect x="158" y="30" width="504" height="340" fill="none" stroke="#3a2312" stroke-width="3" />
+      <rect x="166" y="38" width="488" height="324" fill="none" stroke="#7c2d12" stroke-opacity="0.55" stroke-width="1.2" />
+    </>
+  )}
+</svg>
+
+<style>
+  .rtp-svg {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+
+  .rtp-svg.is-cover {
+    object-fit: cover;
+  }
+
+  .rtp-svg.is-hero {
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 6px;
+    height: auto;
+  }
+</style>
