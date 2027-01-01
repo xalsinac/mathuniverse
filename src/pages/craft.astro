@@ -37,6 +37,8 @@ const studentProjects = craftProjects.filter((p) => p.authorType === 'student');
 const arcadeProjects = craftProjects.filter((p) => arcadeIds.includes(p.id));
 const paradoxProjects = craftProjects.filter((p) => paradoxIds.includes(p.id));
 const geometryProjects = craftProjects.filter((p) => geometryIds.includes(p.id));
+const boardIds = ['pizarra-de-combate'];
+const boardProjects = craftProjects.filter((p) => boardIds.includes(p.id));
 ---
 
 <BaseLayout
@@ -116,6 +118,10 @@ const geometryProjects = craftProjects.filter((p) => geometryIds.includes(p.id))
               <a href="#shelf-students" class="shelf-nav-pill is-rose">
                 <span class="nav-pill-dot"></span>
                 <span>🎒 Juegos de Alumnos</span>
+              </a>
+              <a href="#shelf-board" class="shelf-nav-pill is-lime">
+                <span class="nav-pill-dot"></span>
+                <span>🧑‍🏫 Pizarras</span>
               </a>
             </nav>
           </div>
@@ -606,6 +612,87 @@ const geometryProjects = craftProjects.filter((p) => geometryIds.includes(p.id))
         </div>
       </section>
 
+      <!-- ESTANTERÍA 6: ESPECIAL PARA PIZARRAS DIGITALES -->
+      <section class="game-shelf shelf-board" id="shelf-board" data-shelf="board" style="--shelf-accent: #22c55e;">
+        <div class="shelf-header">
+          <div class="shelf-title-wrap">
+            <div class="shelf-glass-pill is-lime">
+              <span class="pill-badge-icon">🧑‍🏫</span>
+              <span class="pill-badge-title">ESPECIAL PIZARRAS</span>
+              <span class="pill-badge-sep" aria-hidden="true">·</span>
+              <span class="pill-badge-subtitle">Solo para pizarra digital de aula</span>
+            </div>
+            <h2 class="shelf-title">Juegos para Pizarra Digital</h2>
+            <p class="shelf-desc">
+              Experiencias pensadas exclusivamente para usarse en pantallas táctiles grandes y pizarras interactivas en clase, compitiendo por equipos.
+            </p>
+          </div>
+          <span class="shelf-count-badge" data-shelf-count>{boardProjects.length} juego</span>
+        </div>
+
+        <div class="app-tiles-grid">
+          {boardProjects.map((project) => (
+            <article
+              class="app-tile"
+              data-craft-tile
+              data-id={project.id}
+              data-author={project.authorType}
+              data-title={project.title.toLowerCase()}
+              data-desc={project.description.toLowerCase()}
+              data-topic={project.mathTopic.toLowerCase()}
+              data-tags={project.tags.join(',').toLowerCase()}
+              data-author-name={project.authorName.toLowerCase()}
+              style={`--accent-color:${project.color}`}
+            >
+              <div class="tile-icon-container">
+                <CraftAppIcon id={project.id} />
+              </div>
+
+              <div class="tile-info">
+                <div class="tile-top-row">
+                  <h3 class="tile-title">
+                    <a
+                      href={project.url}
+                      target={project.isExternal ? '_blank' : undefined}
+                      rel={project.isExternal ? 'noopener noreferrer' : undefined}
+                      class="stretched-link"
+                    >
+                      {project.title}
+                    </a>
+                  </h3>
+                  <button
+                    type="button"
+                    class="fav-star-btn"
+                    data-fav-btn={project.id}
+                    title="Guardar en favoritos"
+                    aria-label={`Añadir ${project.title} a favoritos`}
+                  >
+                    <svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                  </button>
+                </div>
+
+                <p class="tile-desc" title={project.shortDescription || project.description}>
+                  {project.shortDescription || project.description}
+                </p>
+
+                <div class="tile-meta-row">
+                  <span class="author-badge is-teacher">Solo pizarra digital</span>
+                  <span class="topic-tag">{project.mathTopic.split(',')[0]}</span>
+                  <span class="tile-play-indicator" aria-hidden="true">
+                    <span>Jugar</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <!-- Mensaje cuando la búsqueda no devuelve resultados -->
       <div class="craft-empty-state" data-empty-state hidden>
         <div class="empty-icon">🔍</div>
@@ -846,6 +933,14 @@ const geometryProjects = craftProjects.filter((p) => geometryIds.includes(p.id))
     color: #e11d48;
   }
   :root.theme-dark .shelf-nav-pill.is-rose:hover { color: #fb7185; }
+
+  .shelf-nav-pill.is-lime .nav-pill-dot { background: #22c55e; }
+  .shelf-nav-pill.is-lime:hover {
+    border-color: #22c55e;
+    background: color-mix(in srgb, #22c55e 14%, var(--bg-raised));
+    color: #15803d;
+  }
+  :root.theme-dark .shelf-nav-pill.is-lime:hover { color: #4ade80; }
 
   /* Fila Inferior de Toolbar */
   .toolbar-bottom-row {
@@ -1116,6 +1211,15 @@ const geometryProjects = craftProjects.filter((p) => geometryIds.includes(p.id))
   }
   :root.theme-dark .shelf-glass-pill.is-rose {
     color: #fda4af;
+  }
+
+  .shelf-glass-pill.is-lime {
+    background: color-mix(in srgb, #22c55e 16%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, #22c55e 45%, transparent);
+    color: #15803d;
+  }
+  :root.theme-dark .shelf-glass-pill.is-lime {
+    color: #86efac;
   }
 
   .pill-badge-icon {
