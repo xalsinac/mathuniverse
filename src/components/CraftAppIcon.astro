@@ -591,6 +591,41 @@ const { id, class: className = '' } = Astro.props;
       <circle cx="18" cy="42" r="2.5" fill="#fff" opacity="0.8" />
     </svg>
   )}
+
+  {id === 'pizarra-de-combate' && (
+    <svg viewBox="0 0 100 100" fill="none">
+      <defs>
+        <linearGradient id="g-pizarra-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#14532d" />
+          <stop offset="55%" stop-color="#166534" />
+          <stop offset="100%" stop-color="#052e16" />
+        </linearGradient>
+        <linearGradient id="g-pizarra-frame" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#d97706" />
+          <stop offset="100%" stop-color="#92400e" />
+        </linearGradient>
+      </defs>
+      <!-- Marco exterior de madera de pizarra -->
+      <rect width="100" height="100" rx="24" fill="url(#g-pizarra-frame)" />
+      <!-- Superficie verde pizarra -->
+      <rect x="8" y="8" width="84" height="84" rx="16" fill="url(#g-pizarra-bg)" stroke="#052e16" stroke-width="2" />
+      <!-- Línea divisoria de duelo (tiza punteada) -->
+      <line x1="50" y1="16" x2="50" y2="84" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="4 4" />
+      <!-- Lado izquierdo: equipo azul -->
+      <rect x="16" y="24" width="26" height="44" rx="7" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="2.2" />
+      <text x="29" y="54" font-family="ui-monospace, monospace" font-size="22" font-weight="800" fill="#bae6fd" text-anchor="middle">+</text>
+      <!-- Lado derecho: equipo ámbar -->
+      <rect x="58" y="24" width="26" height="44" rx="7" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="2.2" />
+      <text x="71" y="54" font-family="ui-monospace, monospace" font-size="22" font-weight="800" fill="#fef08a" text-anchor="middle">×</text>
+      <!-- Chispa / VS central -->
+      <circle cx="50" cy="46" r="12" fill="#052e16" stroke="#fde047" stroke-width="2.2" />
+      <text x="50" y="50" font-family="ui-monospace, monospace" font-size="9.5" font-weight="900" fill="#fde047" text-anchor="middle">VS</text>
+      <!-- Bandeja de tizas inferior -->
+      <rect x="20" y="77" width="60" height="5" rx="2.5" fill="rgba(255,255,255,0.22)" />
+      <rect x="26" y="75" width="14" height="4" rx="2" fill="#f8fafc" />
+      <rect x="60" y="75" width="10" height="4" rx="2" fill="#fde047" />
+    </svg>
+  )}
 </div>
 
 <style>
